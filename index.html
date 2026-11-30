@@ -3293,7 +3293,8 @@ CH['ai-sel'] = el => { const { rec } = curCtx(); const sel = aiSelOf(rec); if (e
 CH['ai-sel-all'] = el => { const { rec } = curCtx(); const sel = aiSelOf(rec); recStudents(rec).forEach(x => { if (el.checked) sel[x.id] = true; else delete sel[x.id]; }); document.querySelectorAll('input[data-ch="ai-sel"]').forEach(c => { c.checked = el.checked; }); aiBtnRefresh(rec); };
 /* ===== 누적테스트 회차 범위 분석 → 학부모 문자의 {AI문장} 칸 =====
    고른 회차(예: 1~6회)의 점수 추이·반 평균·약한 단원·영역별 정답률·미완료 과제를 규칙으로 정리해요 (AI를 쓰지 않아 항상 같은 결과가 나와요) */
-const aiRngOf = rec => { const m = (S.ui.aiRng = S.ui.aiRng || {}); const r = m[rec.id] || {}; const n = Math.max(1, +rec.n || 1); let a = Math.min(Math.max(1, +r.a || 1), n), bb = Math.min(Math.max(1, +r.b || n), n); if (a > bb) a = bb; return { a, b: bb }; };
+const aiAutoA = rec => { let m = 0; Object.values(S.sess).forEach(x => { if (x && x.sent && x.cls === rec.cls && x.c === rec.c && +x.n < +rec.n && x.r && Object.values(x.r).some(q => q && String(q.ai || '').trim())) m = Math.max(m, +x.n); }); return m + 1; };
+const aiRngOf = rec => { const m = (S.ui.aiRng = S.ui.aiRng || {}); const r = m[rec.id] || {}; const n = Math.max(1, +rec.n || 1); let a = Math.min(Math.max(1, +r.a || aiAutoA(rec)), n), bb = Math.min(Math.max(1, +r.b || n), n); if (a > bb) a = bb; return { a, b: bb }; };
 CH['ai-rng'] = el => { const { rec } = curCtx(); const cur = aiRngOf(rec); const m = (S.ui.aiRng = S.ui.aiRng || {}); const v = +el.value; const nx = { a: cur.a, b: cur.b }; nx[el.dataset.w] = v; if (nx.a > nx.b) { if (el.dataset.w === 'a') nx.b = nx.a; else nx.a = nx.b; } m[rec.id] = nx; const y = window.scrollY; render(); window.scrollTo(0, y); };
 function rangeMsg(rec, s, a, bb) {
   const NL = String.fromCharCode(10), cls = clsById(rec.cls), course = rec.c, today = todayStr();
@@ -7835,7 +7836,8 @@ function rptHwOpen(s, filt) {
   const out = [];
   Object.values(S.sess).forEach(rec => {
     const r = rec.r && rec.r[s.id]; if (!r || !r.hwc || !filt(rec)) return;
-    Object.entries(r.hwc).forEach(([k, v]) => { if (HWC_T[v]) out.push({ d: rec.d || '', c: rec.c, n: rec.n, item: k, st: HWC_T[v] }); });
+    const hit = (S.hw.items || []).find(x => x.src === 'ha_' + rec.id + '_' + s.id);
+    Object.entries(r.hwc).forEach(([k, v]) => { if (hit && (hit.done || Object.keys(hit.chk || {}).some(p => p.includes(k)))) return; if (HWC_T[v]) out.push({ d: rec.d || '', c: rec.c, n: rec.n, item: k, st: HWC_T[v] }); });
   });
   return out.sort((a, b) => a.d.localeCompare(b.d) || a.n - b.n);
 }
