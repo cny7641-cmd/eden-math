@@ -2686,7 +2686,7 @@ function hwStuChipsHtml(cid, name) {
     const bl = [...buckets.values()].sort((a, b) => COURSES.indexOf(a.c) - COURSES.indexOf(b.c)); const multi = bl.length > 1 || (bl[0] && bl[0].c && bl[0].c !== hwCurC(cid)); const cedit = S.ui.hwCEdit === cid + '|' + name;
     const body = bl.map(g => {
       const bo = c => { const x = HW_BOOKS.indexOf(c.b); return x < 0 ? 99 : x; };
-      const chips = g.chips.sort((a, b) => bo(a) - bo(b)).map(c => { const p = hwPartSplit(c.x, c.st); const bk = p.book || (c.b && c.b !== '기타' ? c.b : ''); const lab = ((bk ? bk + ' ' : '') + p.range + (p.status ? ' ' + p.status : '')).trim() || c.x; const key = c.id + '|' + c.i;
+      const chips = g.chips.sort((a, b) => bo(a) - bo(b)).map(c => { const p = hwPartSplit(c.x, c.st); const bk = p.book || (c.b && c.b !== '기타' ? c.b : ''); const lab = ((bk && !p.range.startsWith(bk) ? bk + ' ' : '') + p.range + (p.status ? ' ' + p.status : '')).trim() || c.x; const key = c.id + '|' + c.i;
         const it0 = S.hw.items.find(x => x.id === c.id); const on = !!(it0 && it0.chk && it0.chk[c.x]);
         return `<button type="button" class="rchip rsel${clsC(c)}${on ? ' on hw-ok' : ''}" data-act="hw-chip" data-key="${esc(key)}" aria-pressed="${on}" data-rs="${c.rs ? '1' : ''}" title="${c.rs ? esc('미흡 사유\n' + c.rs) + '\n\n' : ''}${on ? '눌러서 체크 취소' : (!/미흡/.test(c.x) && (/미제출|결석|보류/.test(c.x) || /미제출|결석|보류/.test(c.st || ''))) ? '눌러서 미제출 → 미흡 (한 번 더 누르면 완료)' : '눌러서 완료 체크 (자동 저장)'}">${on ? (it0.pz && it0.pz[c.x] ? '패스 ' : '✓ ') : ''}${esc(lab)}</button>${cedit ? hwCcSel(c) : ''}`; }).join('');
       return `<div class="hwst-g">${(multi || cedit) && g.c ? `<span class="cc">${esc(cn(g.c))}</span>` : ''}${chips}</div>`; }).join('');
