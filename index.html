@@ -194,6 +194,11 @@ tr.rp-dh>td{background:var(--surface2,#f3f5f8);padding:6px 10px;border-top:1px s
 .set-wrap .set-nav button{text-align:left;border:0;border-radius:8px;padding:9px 12px;border-bottom:0!important;margin:0}.set-wrap .set-nav button[aria-pressed=true]{background:var(--accent-soft);color:var(--accent);font-weight:700}
 @media (max-width:900px){.set-wrap{grid-template-columns:minmax(0,1fr)}.set-wrap .set-nav.seg.tabx{flex-direction:row;overflow-x:auto;position:static}}
 .spk{vertical-align:middle;margin-left:6px}
+.camp-sticky{position:sticky;top:var(--topH,0px);z-index:18;background:var(--bg);padding:6px 0 8px;display:flex;flex-direction:column;gap:8px}
+.bg-3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;align-items:start}.bg-3>.card{min-width:0}.bg-3 td,.bg-3 th{white-space:normal!important}.bg-3 td:last-child{text-align:left!important}.bg-3 .btn.sm{margin:1px 0}@media (max-width:1100px){.bg-3{grid-template-columns:minmax(0,1fr)}}
+.cal-two{display:grid;grid-template-columns:minmax(0,1.45fr) minmax(400px,1fr);gap:16px;align-items:start}.cal-r{border:1px solid var(--line);border-radius:14px;padding:12px 14px;background:var(--surface);min-width:0;position:sticky;top:calc(var(--topH,0px) + 8px)}.cal-r>.stack{margin-top:0!important}
+.wcal-cnt{display:none}.cal-l{min-width:0;overflow:hidden}.cal-sec .wcal-g{width:100%}.cal-sec .wcal-d,.cal-sec .wcal-d.mon{min-height:0;min-width:0;width:100%;align-self:start;aspect-ratio:1.08/1;overflow:hidden;cursor:pointer;position:relative;padding:4px;box-sizing:border-box}.cal-sec .wcal-d:hover{border-color:var(--accent)}.cal-sec .wcal-d.sel{border-color:var(--accent);box-shadow:0 0 0 2px var(--accent)}.cal-sec .wcal-cnt{display:inline-block;position:absolute;top:5px;right:6px;font-size:11px;font-weight:700;background:var(--accent-soft);color:var(--accent);border-radius:99px;padding:0 7px}.cal-sec .wcal-d .wcal-t{font-size:10.5px;padding:1px 4px}.cal-sec .wcal-d .wcal-t:nth-of-type(n+4){display:none}.cal-sec .wcal-d .wcal-more{display:none}.cal-sec .wcal-g{gap:4px}.cal-sec .wcal-h{font-size:12px;padding:4px 0}
+@media (max-width:1300px){.cal-two{grid-template-columns:minmax(0,1fr)}.cal-r{position:static}}
 .pits .pit.pit1{min-height:0;padding:7px 10px;border-radius:10px;background:var(--surface);border:1px solid var(--line);border-left:5px solid var(--hi);box-shadow:none;gap:6px}.pits .pit.pit1:hover{transform:none}
 .pit1-row{display:flex;align-items:center;gap:8px;min-width:0}.pit1-t{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;cursor:pointer;font-size:14px}.pit1-t em{color:var(--muted);font-style:normal}.pit1.done .pit1-t{text-decoration:line-through;color:var(--muted)}
 .pit1-m{border:0;background:none;color:var(--accent);font:inherit;font-size:12.5px;cursor:pointer;flex:none;padding:2px 4px}.pit1-ft{display:flex;align-items:center;gap:8px}.pit1-del{border:0;background:none;color:var(--bad,#b3382c);font:inherit;font-size:12.5px;cursor:pointer}
@@ -2196,7 +2201,7 @@ R.home = () => {
   const hwOpen = S.hw.items.filter(i => !i.done && !(clsById(i.cls) || {}).hidden).length; let cns = 0, bg = 0; try { cns = cnsAlertCount(); } catch (e) { } try { bg = bgAlertCount(); } catch (e) { }
   const alerts = S.roster.students.filter(isLive).map(s => ({ s, c: stuCns(s) })).filter(x => x.c.lv).sort((a, b) => b.c.lv - a.c.lv).slice(0, 8);
   const top = open.filter(t => t.date === date).slice(0, 5).concat(open.filter(t => t.date < date)).slice(0, 5);
-  const todoBtn = t => ({ bg: '보강 열기', makeup: '보강 열기', clinic: '클리닉 열기', hw: '숙제 열기', msg: '문자 확인', absent: '수업 기록', grade: '수업 기록', finres: '총괄 문자' })[t.kind] || '업무보고';
+  const todoBtn = t => ({ bg: '보강 열기', makeup: '보강 열기', clinic: '클리닉 열기', hw: '수업관리 열기', msg: '문자 확인', absent: '수업 기록', grade: '수업 기록', finres: '총괄 문자' })[t.kind] || '업무보고';
   const homeTodoRow = t => `<div class="hrow">${catChip(t) || '<span></span>'}${t.cls ? cchip(t.cls) : '<span></span>'}<span class="grow">${esc(t.text)}</span>${t.date < date ? `<span class="pill warn">${md(t.date)}</span>` : '<span></span>'}<button class="btn sm" data-act="home-task" data-k="${esc(t.kind || '')}" data-cls="${esc(t.cls || '')}" data-d="${t.date}">${todoBtn(t)}</button></div>`;
   const hello = helloLine();
   const taskRow = t => `<div class="hrow">${catChip(t)}${t.cls ? cchip(t.cls) : ''}<span class="grow">${esc(t.text)}</span>${t.date < date ? `<span class="pill warn">${md(t.date)}</span>` : ''}</div>`;
@@ -2210,7 +2215,7 @@ R.home = () => {
     ${open.length > top.length ? `<div class="small muted">그 밖에 ${open.length - top.length}건 · <a href="#" data-act="tab" data-k="report">업무보고에서 전체 보기</a></div>` : ''}</section>${campDash(date) || '<div></div>'}${memoCard()}</div>
   ${(() => { try { return oeCard(); } catch (e) { return ''; } })()}
   <section class="card cal-sec"><div class="card-h"><h3>업무 달력</h3>${(() => { const ym = calYmOf(date); return `<button class="btn sm" data-act="cal-mon" data-n="-1" aria-label="이전 달">‹</button><b>${ym.slice(0, 4)}년 ${+ym.slice(5, 7)}월</b><button class="btn sm" data-act="cal-mon" data-n="1" aria-label="다음 달">›</button><button class="btn sm" data-act="cal-mon" data-n="0">이번 달</button>`; })()}<span class="sub">업무를 누르면 관련 화면으로 이동해요 (보강→보강, 클리닉→클리닉, 그 외→업무보고)</span><span class="grow"></span></div>
-    ${weekCalHtml(date)}${calDayList(date)}</section></div>`;
+    ${(() => { const sel = S.ui.calSel || date; return `<div class="cal-two"><div class="cal-l">${weekCalHtml(date, sel)}</div><div class="cal-r">${calDayList(sel)}</div></div>`; })()}</section></div>`;
 };
 
 /* 홈: 반별 요약표 (최근 진도 · 최근 평균 · 상담 필요 · 최근 공지) */
@@ -2383,15 +2388,15 @@ const calYmOf = date => (S.ui.calYm && S.ui.calFor === date) ? S.ui.calYm : date
 
 /* 달력은 보기 전용: 업무를 누르면 관련 화면으로 이동해서 거기서 완료·수정 */
 ACT['home-task'] = b => { const k = b.dataset.k || '', d = b.dataset.d || S.ui.date, cls = b.dataset.cls || '';
-  if (k === 'bg' || k === 'makeup') S.ui.tab = 'makeup'; else if (k === 'clinic') { S.ui.cdate = d; S.ui.tab = 'clinic'; } else if (k === 'hw') S.ui.tab = 'hw';
-  else if (['grade', 'msg', 'absent', 'finres'].includes(k)) { S.ui.date = d; if (cls) S.ui.cls = cls; S.ui.tab = 'session'; } else { S.ui.date = d; S.ui.tab = 'report'; }
+  if (k === 'bg' || k === 'makeup') S.ui.tab = 'makeup'; else if (k === 'clinic') { S.ui.cdate = d; S.ui.tab = 'clinic'; }
+  else if (['hw', 'grade', 'msg', 'absent', 'finres'].includes(k)) { if (k === 'hw') S.ui.sjTab = 'lesson'; S.ui.date = d; if (cls) S.ui.cls = cls; S.ui.tab = 'session'; } else { S.ui.date = d; S.ui.tab = 'report'; }
   S.ui.arm = null; render(); window.scrollTo(0, 0); };
 function calGo(el) {
   const c = el.closest('.wcal-d[data-d]'); const d = c ? c.dataset.d : S.ui.date; const k = el.dataset.k || ''; const cls = el.dataset.cls || '';
   if (k === 'bg' || k === 'makeup') S.ui.tab = 'makeup';
   else if (k === 'clinic') { S.ui.cdate = d; S.ui.tab = 'clinic'; }
-  else if (k === 'hw') S.ui.tab = 'hw';
-  else if (['grade', 'msg', 'absent', 'finres'].includes(k)) { S.ui.date = d; if (cls) S.ui.cls = cls; S.ui.tab = 'session'; }
+ 
+  else if (['hw', 'grade', 'msg', 'absent', 'finres'].includes(k)) { if (k === 'hw') S.ui.sjTab = 'lesson'; S.ui.date = d; if (cls) S.ui.cls = cls; S.ui.tab = 'session'; }
   else { S.ui.date = d; S.ui.tab = 'report'; }
   S.ui.arm = null; render(); window.scrollTo(0, 0);
 }
@@ -2399,12 +2404,13 @@ document.addEventListener('click', e => { const t = e.target; if (!t.closest || 
 /* 달력 아래: 선택한 날짜의 업무 목록 — 업무 추가 · 수정(내용·날짜·반) · 삭제(되돌리기) · 완료 체크 */
 function calDayList(date) {
   const its = calItems(date).filter(t => !t.ghost);
-  const lab = t => ({ bg: '보강 열기', makeup: '보강 열기', clinic: '클리닉 열기', hw: '숙제 열기', msg: '문자 확인', absent: '수업 기록', grade: '수업 기록', finres: '총괄 문자' })[t.kind] || '업무보고';
+  const lab = t => ({ bg: '보강 열기', makeup: '보강 열기', clinic: '클리닉 열기', hw: '수업관리 열기', msg: '문자 확인', absent: '수업 기록', grade: '수업 기록', finres: '총괄 문자' })[t.kind] || '업무보고';
   const clsOpts = sel => `<option value="">반 없음</option>` + liveCls().map(c => `<option value="${c.id}"${c.id === sel ? ' selected' : ''}>${esc(c.name)}</option>`).join('');
+  const passB = t => { const ps = taskPassed(t); return (ps ? '<span class="pill">패스</span> ' : '') + `<button class="btn sm" data-act="task-pass" data-key="${esc(t.key)}" data-text="${esc(t.text)}" title="이 업무를 하지 않고 넘겨요">${ps ? '패스 취소' : '패스'}</button>`; };
   const row = t => { const done = taskDone(t); const chk = `<input type="checkbox" data-ch="task" data-key="${esc(t.key)}" data-text="${esc(t.text)}" aria-label="완료"${done ? ' checked' : ''}>`;
     if (t.kind === 'manual') { const m = (S.work.manual || []).find(x => x.id === t.mid); if (!m) return '';
-      return `<div class="hrow" style="flex-wrap:wrap;gap:6px">${chk}${catChip(t)}<input type="text" class="grow" style="min-width:200px${done ? ';text-decoration:line-through;opacity:.6' : ''}" aria-label="업무 내용" data-ch="cal-mt" data-id="${esc(m.id)}" value="${esc(m.text || '')}" placeholder="업무 내용"><input type="date" style="width:150px" aria-label="날짜" data-ch="cal-md" data-id="${esc(m.id)}" value="${esc(m.date || date)}"><select style="width:auto" aria-label="반" data-ch="cal-mc" data-id="${esc(m.id)}">${clsOpts(m.cls)}</select><button class="btn sm danger" data-act="cal-del" data-id="${esc(m.id)}" aria-label="업무 삭제">삭제</button></div>`; }
-    return `<div class="hrow" style="flex-wrap:wrap;gap:6px">${chk}${catChip(t)}${t.cls ? cchip(t.cls) : ''}<span class="grow"${done ? ' style="text-decoration:line-through;opacity:.6"' : ''}>${esc(t.text)}</span><button class="btn sm" data-act="home-task" data-k="${esc(t.kind || '')}" data-cls="${esc(t.cls || '')}" data-d="${date}">${lab(t)}</button>${t.kind === 'bg' ? '' : `<button class="btn sm" data-act="cal-hide" data-key="${esc(t.key)}" title="이 날 이 자동 업무를 숨겨요">숨기기</button>`}</div>`; };
+      return `<div class="hrow" style="flex-wrap:wrap;gap:6px">${chk}${catChip(t)}<input type="text" class="grow" style="min-width:200px${done ? ';text-decoration:line-through;opacity:.6' : ''}" aria-label="업무 내용" data-ch="cal-mt" data-id="${esc(m.id)}" value="${esc(m.text || '')}" placeholder="업무 내용"><input type="date" style="width:150px" aria-label="날짜" data-ch="cal-md" data-id="${esc(m.id)}" value="${esc(m.date || date)}"><select style="width:auto" aria-label="반" data-ch="cal-mc" data-id="${esc(m.id)}">${clsOpts(m.cls)}</select>${passB(t)}<button class="btn sm danger" data-act="cal-del" data-id="${esc(m.id)}" aria-label="업무 삭제">삭제</button></div>`; }
+    return `<div class="hrow" style="flex-wrap:wrap;gap:6px">${chk}${catChip(t)}${t.cls ? cchip(t.cls) : ''}<span class="grow"${done ? ' style="text-decoration:line-through;opacity:.6"' : ''}>${esc(t.text)}</span><button class="btn sm" data-act="home-task" data-k="${esc(t.kind || '')}" data-cls="${esc(t.cls || '')}" data-d="${date}">${lab(t)}</button>${passB(t)}${t.kind === 'bg' ? '' : `<button class="btn sm" data-act="cal-hide" data-key="${esc(t.key)}" title="이 날 이 자동 업무를 숨겨요">숨기기</button>`}</div>`; };
   return `<div class="stack" style="margin-top:12px;gap:8px"><div class="row"><b>${mdw(date)} 업무 ${its.length}건</b></div>
     <form class="row" data-form="cal-new" autocomplete="off" style="gap:8px;align-items:flex-end;flex-wrap:wrap"><div class="field grow" style="min-width:220px"><label for="cn-t">업무 추가</label><input id="cn-t" type="text" placeholder="업무 내용 (예: 학부모 안내 문자 발송)"></div><div class="field" style="width:160px"><label for="cn-d">날짜</label><input id="cn-d" type="date" value="${date}"></div><div class="field" style="width:130px"><label for="cn-c">반 (선택)</label><select id="cn-c">${clsOpts('')}</select></div><button class="btn pri" type="submit">추가</button></form>
     ${its.length ? its.map(row).join('') : '<div class="muted small">이 날 업무가 없어요.</div>'}</div>`;
@@ -2416,7 +2422,8 @@ CH['cal-md'] = el => { const m = S.work.manual.find(x => x.id === el.dataset.id)
 CH['cal-mc'] = el => { const m = S.work.manual.find(x => x.id === el.dataset.id); if (!m) return; m.cls = el.value; autoCommit('work', '업무 반 수정: ' + m.text); render(); };
 ACT['cal-del'] = b => { const i = S.work.manual.findIndex(x => x.id === b.dataset.id); if (i < 0) return; const m = S.work.manual[i]; S.work.manual.splice(i, 1); autoCommit('work', '업무 삭제: ' + m.text); render(); toastUndo('업무를 삭제했어요 · 저장됨', () => { S.work.manual.push(m); autoCommit('work', '업무 삭제 되돌리기: ' + m.text); render(); }); };
 ACT['cal-hide'] = b => { const k = b.dataset.key; const ov = (S.work.ov = S.work.ov || {}); const prev = ov[k] ? clone(ov[k]) : null; (ov[k] = ov[k] || {}).hide = 1; autoCommit('work', '자동 업무 숨김'); render(); toastUndo('업무를 숨겼어요 · 저장됨', () => { if (prev) ov[k] = prev; else delete ov[k]; autoCommit('work', '자동 업무 숨김 되돌리기'); render(); }); };
-function weekCalHtml(date) {
+function weekCalHtml(date, sel) {
+  sel = sel || date;
   const month = true; const ym = calYmOf(date);
   const mon = addDays(date, -((dowOf(date) + 6) % 7)); let start = addDays(mon, -7), nDays = 28; const today = todayStr(); let h = '<div class="wcal"><div class="wcal-g">';
   if (month) { const first = ym + '-01'; start = addDays(first, -((dowOf(first) + 6) % 7)); let last = first; while (addDays(last, 1).slice(0, 7) === ym) last = addDays(last, 1); const end = addDays(last, (7 - dowOf(last)) % 7); nDays = dayDiff(start, end) + 1; }
@@ -2424,13 +2431,13 @@ function weekCalHtml(date) {
   {
     for (let di = 0; di < nDays; di++) {
       const k = di % 7; const d = addDays(start, di); const its = calItems(d); const out = month && d.slice(0, 7) !== ym;
-      const _ed = S.ui.rpEdit === 'up'; h += `<div data-d="${d}" class="wcal-d${out ? ' out' : ''}${month ? ' mon' : ''}${k === 5 ? ' sat' : k === 6 ? ' sun' : ''}${d < today ? ' past' : ''}${d === today ? ' today' : ''}${d === date ? ' sel' : ''}"><button class="wcal-n" data-act="cal-day" data-d="${d}" aria-label="${mdw(d)}로 이동">${md(d)}<em>${DOW[dowOf(d)]}</em></button>${its.slice(0, 4).map(t => {
+      const _ed = S.ui.rpEdit === 'up'; h += `<div data-d="${d}" class="wcal-d${out ? ' out' : ''}${month ? ' mon' : ''}${k === 5 ? ' sat' : k === 6 ? ' sun' : ''}${d < today ? ' past' : ''}${d === today ? ' today' : ''}${d === sel ? ' sel' : ''}" data-act="cal-pick"><button class="wcal-n" data-act="cal-pick" data-d="${d}" aria-label="${mdw(d)} 일정 보기">${md(d)}<em>${DOW[dowOf(d)]}</em></button>${its.length ? `<span class="wcal-cnt">${its.length}</span>` : ''}${its.slice(0, 4).map(t => {
         const c = catOf(t); const p = c ? (PAL[c.col] || PAL.gray) : null; const done = !t.ghost && taskDone(t) && !taskPassed(t); const pas = !t.ghost && taskPassed(t);
         const sty = p ? `background:${p[0]};color:${p[1]}` : '';
         const lab = (c && c.label ? c.label + ' ' : '') + t.text;
         const pen = '';
         const _dk = t.kind === 'manual' ? ['manual', t.mid] : t.kind === 'bg' ? ['bg', t.bid] : ['auto', '']; return `<div data-k="${esc(t.kind || '')}" data-cls="${esc(t.cls || '')}" class="wcal-t${done ? ' done' : ''}${pas ? ' passed' : ''}${p ? '' : ' pill k-' + t.kind}" style="${sty}${t.ghost ? ';opacity:.45;text-decoration:line-through' : ''}" title="${esc(lab)}${pas ? ' (패스)' : ''}">${pas ? '<b class="wcal-ps">패스</b>' : ''}<span>${esc(lab)}</span>${pen}</div>`;
-      }).join('')}${its.length > 4 ? `<button type="button" class="wcal-more" data-act="cal-day" data-d="${d}" style="font-size:12px;border:0;background:none;color:var(--accent);cursor:pointer;padding:2px 4px;text-align:left">외 ${its.length - 4}건</button>` : ''}</div>`;
+      }).join('')}${its.length > 4 ? `<button type="button" class="wcal-more" data-act="cal-pick" data-d="${d}" style="font-size:12px;border:0;background:none;color:var(--accent);cursor:pointer;padding:2px 4px;text-align:left">외 ${its.length - 4}건</button>` : ''}</div>`;
     }
   }
   return h + '</div></div>';
@@ -2465,7 +2472,8 @@ FORM['fxc-add'] = () => { const text = $('#fxc-text').value.trim(); const dows =
 ACT['cal-add'] = b => { S.ui.calPop = b.dataset.d; const id = uid('m'); S.work.manual.push({ id, date: b.dataset.d, cls: '', time: '', grp: 'day', text: '', cat: '', catTxt: '', color: '' }); render(); const inp = document.querySelector(`input[data-id="${id}"][data-f="text"]`); if (inp) inp.focus(); };
 ACT['cal-sw'] = b => { const m = S.work.manual.find(x => x.id === b.dataset.id); if (!m) return; m.color = b.dataset.c; commit('work', '업무 색 수정: ' + (m.text || '')); render(); };
 ACT['cal-day'] = b => { S.ui.date = b.dataset.d; render(); };
-ACT['cal-mon'] = b => { const n = +b.dataset.n; const cur = calYmOf(S.ui.date); let [y, m] = cur.split('-').map(Number); if (n === 0) { const t = todayStr(); y = +t.slice(0, 4); m = +t.slice(5, 7); } else { m += n; while (m < 1) { m += 12; y--; } while (m > 12) { m -= 12; y++; } } S.ui.calYm = y + '-' + String(m).padStart(2, '0'); S.ui.calFor = S.ui.date; render(); };
+ACT['cal-pick'] = b => { const el = b.closest('[data-d]'); const d = b.dataset.d || (el && el.dataset.d); if (!d) return; S.ui.calSel = d; render(); };
+ACT['cal-mon'] = b => { const n = +b.dataset.n; const cur = calYmOf(S.ui.date); let [y, m] = cur.split('-').map(Number); if (n === 0) { const t = todayStr(); y = +t.slice(0, 4); m = +t.slice(5, 7); S.ui.calSel = null; } else { m += n; while (m < 1) { m += 12; y--; } while (m > 12) { m -= 12; y++; } } S.ui.calYm = y + '-' + String(m).padStart(2, '0'); S.ui.calFor = S.ui.date; render(); };
 function reportText(date) {
   const L = [];
   const open = openTasksUpTo(date).filter(t => !t.ghost && !taskDone(t)).sort((a, b) => a.date.localeCompare(b.date));
@@ -6383,7 +6391,7 @@ FORM.phrase = () => { const t = $('#ph-new').value.trim(); if (!t) return; S.cfg
 
 /* ===== 초등관 전체 (전체 반 일정) ===== */
 function normCampus(d) {
-  d = d || {}; d.v = d.v || 1; d.classes = d.classes || []; d.events = d.events || []; d.holLog = d.holLog || []; d.teachers = d.teachers || []; d.grpNames = d.grpNames || {};
+  d = d || {}; d.v = d.v || 1; d.classes = d.classes || []; d.events = d.events || []; d.holLog = d.holLog || []; d.teachers = d.teachers || []; d.grpNames = d.grpNames || {}; d.grpOrigin = d.grpOrigin || {};
   d.classes.forEach(k => { k.tch = (k.tch && k.tch.length) ? k.tch : [{ from: '', t: '' }]; k.hol = k.hol || []; k.tl = k.tl || []; k.memo = k.memo || ''; k.name = k.name || '반'; });
   return d;
 }
@@ -6426,24 +6434,39 @@ function grpName(g) {
 }
 /* 카드 제목 두 줄: ① 그룹이 처음 시작한 과정과 개강 월 ② 중등 진학(마지막 수업) 월 */
 function grpFirst(g) { return g.ks.map(k => ({ k, e: tl(k)[0] })).filter(x => x.e).sort((a, b) => a.e.d.localeCompare(b.e.d))[0] || null; }
-function grpTitle(g) {
-  const custom = (S.campus.grpNames || {})[g.id]; const f = grpFirst(g);
-  let a = custom || '이름 없는 그룹';
-  if (!custom && f) { const [y, m] = f.e.d.split('-'); a = `${y.slice(2)}년 ${+m}월 ${f.e.c} 개강반`; }
+/* 처음 개강(1-1) 날짜: 직접 정한 월이 있으면 그걸 쓰고, 없으면 일정에서 거꾸로 계산해요 */
+function grpOrigin(g) {
+  const ov = (S.campus.grpOrigin || {})[g.id]; if (ov) return ov.length === 7 ? ov + '-01' : ov;
+  const f = grpFirst(g); if (!f) return '';
+  if (f.e.c === '1-1' && f.e.n === 1) return f.e.d;
+  const per = classDows(f.k).length || 2; let w = f.e.n - 1; for (const c of COURSES) { if (c === f.e.c) break; w += courseLen(c); }
+  return addDays(f.e.d, -Math.round(w / per) * 7);
+}
+/* 지금 듣는 과정(c)이 시작한 날 */
+function grpCrsBegin(g, c) {
+  const ds = []; g.ks.forEach(k => { const e1 = tl(k).find(e => e.c === c && e.n === 1); if (e1 && e1.d) ds.push(e1.d); });
+  if (ds.length) return ds.sort()[0];
+  let best = null; g.ks.forEach(k => { const e = tl(k).find(x => x.c === c && x.d); if (!e) return; const per = classDows(k).length || 2; const st = addDays(e.d, -Math.round((e.n - 1) / per) * 7); if (!best || st < best) best = st; });
+  return best;
+}
+const ymTxt = x => { const [y, m] = x.split('-'); return y.slice(2) + '년 ' + (+m) + '월'; };
+/* 카드 제목 세 줄: ① 처음 개강(고정) ② 지금 과정 개강(과정이 바뀌면 따라 바뀜) ③ 중등 진학(고정) */
+function grpTitle(g, c) {
+  const custom = (S.campus.grpNames || {})[g.id]; const o = grpOrigin(g);
+  let a = custom && !/^[0-9]+년 [0-9]+월 .*개강반$/.test(custom) ? custom : (o ? ymTxt(o) + ' 1-1 개강' : '이름 없는 그룹');
+  let m = ''; if (c && c !== '1-1') { const cs = grpCrsBegin(g, c); if (cs) m = ymTxt(cs) + ' ' + c + ' 개강'; }
   const ends = g.ks.map(k => { const t = tl(k); return t[t.length - 1]; }).filter(e => e && isLast(e)).map(e => e.d).sort();
-  let b = '중등진학반 (날짜 미정)'; if (ends.length) { const [y, m] = ends[0].split('-'); b = `${y.slice(2)}년 ${+m}월 중등진학반`; }
-  return { a, b };
+  const z = ends.length ? ymTxt(ends[0]) + ' 중등진학' : '중등진학 (날짜 미정)';
+  return { a, m, b: z };
 }
 /* 대상 학년: 1-1 개강이 3·6·9월이면 초4·5, 12월이면 초4. 학년은 3월에 올라가요 */
 function grpGrade(g, d) {
-  const f = grpFirst(g); if (!f) return '';
-  let st = f.e.d;
-  if (!(f.e.c === '1-1' && f.e.n === 1)) { const per = classDows(f.k).length || 2; let w = f.e.n - 1; for (const c of COURSES) { if (c === f.e.c) break; w += courseLen(c); } st = addDays(f.e.d, -Math.round(w / per) * 7); }
+  const st = grpOrigin(g); if (!st) return '';
   const sy = x => { const [y, m] = x.split('-').map(Number); return m >= 3 ? y : y - 1; };
   const base = +st.split('-')[1] === 12 ? [4] : [4, 5]; const yrs = Math.max(0, sy(d < st ? st : d) - sy(st));
   return [...new Set(base.map(x => Math.min(6, x + yrs)))].join(',') + '학년';
 }
-const grpTitleHtml = (g, c) => { const t = grpTitle(g); return `<button class="gc-n" data-act="k-course" data-c="${c}" data-g="${esc(g.id)}">${esc(t.a)}<span style="display:block;font-weight:600;font-size:12px;color:var(--muted);text-decoration:none">${esc(t.b)}</span></button>`; };
+const grpTitleHtml = (g, c) => { const t = grpTitle(g, c); const sp = x => `<span style="display:block;font-weight:600;font-size:12px;color:var(--muted);text-decoration:none">${esc(x)}</span>`; return `<button class="gc-n" data-act="k-course" data-c="${c}" data-g="${esc(g.id)}">${esc(t.a)}${t.m ? sp(t.m) : ''}${sp(t.b)}</button>`; };
 const dRange = ds => { const u = [...new Set(ds)].sort(); if (!u.length) return ''; return u.length === 1 ? mdw(u[0]) : `${md(u[0])}~${md(u[u.length - 1])}`; };
 /* 그룹의 지금 상태: 운영 중인 반, 대표 과정, 회차 범위, 다음 고비 */
 function grpState(g, d) {
@@ -6539,11 +6562,11 @@ R.campus = () => {
   const teachers = tList();
   const head = `
   <div class="row"><div class="grow"><h2>초등관운영관리</h2><div class="small muted">모든 선생님 반의 수업·휴강·개강·총괄 일정이에요. 기준 날짜는 맨 위 날짜를 따라가요.</div></div></div>
-  <div class="row" style="justify-content:space-between">
+  <div class="camp-sticky"><div class="row" style="justify-content:space-between">
     <div class="seg tabx" role="group" aria-label="보기">${views.map(([k, l]) => `<button data-act="k-view" data-v="${k}" aria-pressed="${k === 'sched' ? inSub : v === k}">${l}</button>`).join('')}</div>
     <div class="field" style="width:180px"><label for="k-tf">강사</label><select id="k-tf" data-ch="k-tf"><option value="all">전체 강사</option>${teachers.map(t => `<option value="${esc(t)}"${f === t ? ' selected' : ''}>${esc(t)}</option>`).join('')}<option value="-"${f === '-' ? ' selected' : ''}>강사 미정</option></select></div>
   </div>
-  ${inSub ? `<div class="seg subtabs" role="group" aria-label="수업일정 보기">${SUBS.map(([k, l]) => `<button data-act="k-view" data-v="${k}" aria-pressed="${v === k}">${l}</button>`).join('')}</div>` : ''}`;
+  ${inSub ? `<div class="seg subtabs" role="group" aria-label="수업일정 보기">${SUBS.map(([k, l]) => `<button data-act="k-view" data-v="${k}" aria-pressed="${v === k}">${l}</button>`).join('')}</div>` : ''}</div>`;
   if (!S.campus.classes.length && v !== 'list') return head + `<section class="card empty"><h3>아직 등록된 반이 없어요</h3><p>반 목록에서 반을 추가하거나, 엑셀 일정을 불러오면 여기에 이번 주 수업이 보여요.</p><button class="btn pri" data-act="k-view" data-v="list">반 목록으로</button></section>`;
   return clsGhostBar('campus', (S.campus || {}).classes) + head + ({ board: campBoard, timeline: campTimeline, course: campCourse, week: campWeek, month: campMonth, list: campList, hol: campHol })[v]();
 };
@@ -6643,7 +6666,7 @@ function campCourse() {
   <div class="row" style="justify-content:space-between"><div class="small muted">${cn(c)} 전체 ${len}회 · 지금 ${here.length}그룹이 듣고 있어요. 같은 회차를 반별로 나란히 볼 수 있어요.</div>
     <span class="row" style="gap:14px"><label class="small"><input type="checkbox" data-ch="k-thru" ${thru ? 'checked' : ''}> 다음 과정부터 졸업까지 쭉 보기</label><label class="small"><input type="checkbox" data-ch="k-allrows" ${all ? 'checked' : ''}> 지난 회차도 보기</label></span></div>
   ${here.map(s => `<section class="card stack${S.ui.campGrp === s.g.id ? ' focus' : ''}"${ccC(c)} id="grp-${esc(s.g.id)}">
-    <div class="card-h" style="margin:0"><div class="row"><input type="text" class="gname" aria-label="그룹 이름" data-ch="k-gname" data-g="${esc(s.g.id)}" value="${esc(grpName(s.g))}"><span class="mono">${s.nmin === s.nmax ? s.nmax : s.nmin + '~' + s.nmax} / ${len}회</span></div>
+    <div class="card-h" style="margin:0"><div class="row"><input type="text" class="gname" aria-label="그룹 이름" data-ch="k-gname" data-g="${esc(s.g.id)}" value="${esc(grpName(s.g))}"><span class="mono">${s.nmin === s.nmax ? s.nmax : s.nmin + '~' + s.nmax} / ${len}회</span><label class="small muted" title="처음 1-1을 시작한 달을 넣으면 카드 제목과 대상 학년에 반영돼요">처음 개강 <input type="month" style="width:auto" aria-label="처음 개강 월" data-ch="k-gorg" data-g="${esc(s.g.id)}" value="${esc(grpOrigin(s.g).slice(0, 7))}"></label></div>
       <div class="row"><span class="sub">${s.no ? `다음 ${cn(s.no.c)} ${dRange(s.no.ds)}` : s.ne ? `중등 진학 ${dRange(s.ne.ds)}` : ''}</span>
         <button class="btn sm" data-act="k-addto" data-g="${esc(s.g.id)}" data-c="${c}">+ ${cn(c)}부터 반 추가</button>
         ${nextCourse(c) ? `<button class="btn sm" data-act="k-addto" data-g="${esc(s.g.id)}" data-c="${nextCourse(c)}">+ ${cn(nextCourse(c))}부터 반 추가</button>` : ''}</div></div>
@@ -6910,6 +6933,7 @@ CH['k-tf'] = el => { S.ui.campT = el.value; render(); };
 ACT['k-course'] = b => { S.ui.campV = 'course'; S.ui.campCourse = b.dataset.c; S.ui.campGrp = b.dataset.g || null; S.ui.campCls = null; render(); const el = b.dataset.g && document.getElementById('grp-' + b.dataset.g); if (el) el.scrollIntoView({ block: 'start' }); else window.scrollTo(0, 0); };
 CH['k-allrows'] = el => { S.ui.campAllRows = el.checked; render(); };
 CH['k-thru'] = el => { S.ui.campThru = el.checked; render(); };
+CH['k-gorg'] = el => { const g = el.dataset.g; S.campus.grpOrigin = S.campus.grpOrigin || {}; if (/^d{4}-d{2}$/.test(el.value)) S.campus.grpOrigin[g] = el.value; else delete S.campus.grpOrigin[g]; commit('campus', '그룹 처음 개강 월'); render(); };
 CH['k-gname'] = el => { const v = el.value.trim(); const g = el.dataset.g; if (!v) { delete S.campus.grpNames[g]; } else S.campus.grpNames[g] = v; commit('campus', `그룹 이름: ${v || '자동'}`); render(); };
 ACT['k-week'] = b => setDate(addDays(S.ui.date, +b.dataset.n));
 ACT['k-goto'] = b => setDate(b.dataset.d);
@@ -7051,7 +7075,7 @@ const bgTime = x => { const k = bgKind(x); const i = x.in || (k === '평일' ? b
 const bgRef = () => S.ui.date || todayStr();
 const bgTimeRng = x => { const k = bgKind(x); const i = x.in || (k === '평일' ? bgDefIn() : ''); const o = x.out || ''; if (!i && !o) return k === '토' ? '클리닉 연장' : '시간 미정'; return (i || '') + '~' + (o || ''); };
 const bgTimeKey = x => x.in || (bgKind(x) === '평일' ? bgDefIn() : '') || '99:99';
-const BG_VIEWS = ['today', 'need', 'plan', 'late', 'done'];
+const BG_VIEWS = ['all', 'today', 'need', 'plan', 'late', 'done'];
 function bgLists() {
   const all = BG().filter(x => S.roster.students.some(s => s.id === x.sid)); const ref = bgRef();
   const q = (S.ui.bgQ || '').trim(); const f = x => { if (!q) return true; const s = S.roster.students.find(y => y.id === x.sid); return s && stuMatch(s, q); };
@@ -7093,13 +7117,13 @@ const bgTable = (rows, view) => { const cnt = {}; if (view !== 'today' && view !
   return `<div class="tbl-wrap"><table><thead><tr><th>${view === 'today' ? '시간' : '날짜'}</th><th>학생 · 반</th><th>보강 내용</th><th></th></tr></thead><tbody>${body}</tbody></table></div>`; };
 R.makeup = () => {
   const L = bgLists(); const ref = bgRef(); const isToday = ref === todayStr();
-  let view = BG_VIEWS.includes(S.ui.bgView) ? S.ui.bgView : 'today';
-  const tabs = [['today', (isToday ? '오늘' : md(ref)) + ' ' + new Set(L.today.filter(x => !x.done).map(x => x.sid)).size + '명', L.today], ['need', '일정 미정 ' + L.need.length + '건'], ['plan', '예정 ' + L.plan.length + '건'], ['late', '확인 필요 ' + L.late.length + '건'], ['done', '완료 내역']];
-  const rows = L[view]; const sortable = view === 'need' || view === 'plan' || view === 'done';
+  let view = BG_VIEWS.includes(S.ui.bgView) ? S.ui.bgView : 'all';
+  const tabs = [['all', '오늘·예정·미정 한눈에'], ['today', (isToday ? '오늘' : md(ref)) + ' ' + new Set(L.today.filter(x => !x.done).map(x => x.sid)).size + '명', L.today], ['need', '일정 미정 ' + L.need.length + '건'], ['plan', '예정 ' + L.plan.length + '건'], ['late', '확인 필요 ' + L.late.length + '건'], ['done', '완료 내역']];
+  const rows = L[view] || []; const sortable = view === 'need' || view === 'plan' || view === 'done';
   const bgG = { name: x => stuName(x.sid), cls: x => { const s = S.roster.students.find(y => y.id === x.sid); return s ? String(clsIdx(s.cls)).padStart(2, '0') + s.name : ''; } };
   const shown = sortable ? sortBy(rows.slice(), 'bg', bgG) : rows;
-  const empty = { today: (isToday ? '오늘' : mdw(ref)) + ' 보강 오는 학생이 없어요.', need: '일정을 잡아야 할 보강이 없어요 ✓', plan: '예정된 보강이 없어요.', late: '확인할 보강이 없어요 ✓', done: '완료한 보강이 없어요.' }[view];
-  const sub = { today: `${mdw(ref)} 기준 · 시간순`, need: '오래된 순 · 날짜를 잡아 주세요', plan: '날짜별', late: '예정일이 지났는데 완료 기록이 없는 보강', done: '완료·보강 제외 기록 (최근 100건)' }[view];
+  const empty = { all: '', today: (isToday ? '오늘' : mdw(ref)) + ' 보강 오는 학생이 없어요.', need: '일정을 잡아야 할 보강이 없어요 ✓', plan: '예정된 보강이 없어요.', late: '확인할 보강이 없어요 ✓', done: '완료한 보강이 없어요.' }[view];
+  const sub = { all: '', today: `${mdw(ref)} 기준 · 시간순`, need: '오래된 순 · 날짜를 잡아 주세요', plan: '날짜별', late: '예정일이 지났는데 완료 기록이 없는 보강', done: '완료·보강 제외 기록 (최근 100건)' }[view];
   const open = !!S.ui.bgAdd;
   return `<div class="row"><div class="grow"><h2>보강 관리</h2><div class="small muted">클리닉에서 결석을 체크하면 [일정 미정]으로 자동으로 올라와요. 모든 변경은 바로 저장되고, 완료·제외는 화면 아래 [되돌리기]로 취소할 수 있어요(삭제만 확인 후 저장). 평일은 기본 ${tmTxt(bgDefIn())} 등원, 토요일은 클리닉 연장이에요. 날짜는 위쪽 기준 날짜를 따라가요.</div></div>
     <input id="bg-q" type="search" placeholder="🔍 학생 검색 · 초성 가능" aria-label="보강 학생 검색" autocomplete="off" value="${esc(L.q)}" style="width:200px">
@@ -7113,7 +7137,7 @@ R.makeup = () => {
     <button class="btn pri" type="submit">보강 추가</button>
     <label class="row small" style="gap:4px;margin-left:auto">평일 기본 등원 <input type="text" inputmode="numeric" maxlength="5" style="width:64px;text-align:center" aria-label="평일 보강 기본 등원 시간" data-ch="bg-def" value="${esc(bgDefIn())}"></label></form></section>` : ''}
   <div class="row" style="gap:8px;flex-wrap:wrap"><span class="seg" role="tablist" aria-label="보강 보기">${tabs.map(([k, l]) => `<button type="button" role="tab" data-act="bg-view" data-v="${k}" aria-pressed="${k === view}" aria-selected="${k === view}"${k === 'late' && L.late.length ? ' style="color:var(--warn);font-weight:700"' : ''}>${l}</button>`).join('')}</span>${sortable ? sortSeg('bg', [['', '날짜순'], ['name', '이름순'], ['cls', '반별']]) : ''}</div>
-  <section class="card stack"><div class="card-h" style="margin:0"><h3>${esc(tabs.find(t => t[0] === view)[1])}</h3><span class="sub">${sub}</span></div>${shown.length ? bgTable(shown, view) : `<div class="muted small">${empty}</div>`}</section>`;
+  ${view === 'all' ? `<div class="bg-3">${[['today', (isToday ? '오늘' : md(ref)) + ' 보강', `${mdw(ref)} 기준 · 시간순`, L.today, (isToday ? '오늘' : mdw(ref)) + ' 보강 오는 학생이 없어요.'], ['plan', '예정', '날짜별', L.plan, '예정된 보강이 없어요.'], ['need', '일정 미정', '오래된 순 · 날짜를 잡아 주세요', L.need, '일정을 잡아야 할 보강이 없어요 ✓']].map(([v, t, sb, rs, em]) => `<section class="card stack"><div class="card-h" style="margin:0"><h3>${esc(t)}</h3><span class="sub">${rs.length}건 · ${sb}</span></div>${rs.length ? bgTable(rs, v) : `<div class="muted small">${em}</div>`}</section>`).join('')}</div>` : `<section class="card stack"><div class="card-h" style="margin:0"><h3>${esc(tabs.find(t => t[0] === view)[1])}</h3><span class="sub">${sub}</span></div>${shown.length ? bgTable(shown, view) : `<div class="muted small">${empty}</div>`}</section>`}`;
 };
 
 document.addEventListener('input', ev => { const el = ev.target; if (el && el.id === 'bg-q') { S.ui.bgQ = el.value; const p = el.selectionStart; render(); const n = $('#bg-q'); if (n) { n.focus(); try { n.setSelectionRange(p, p); } catch (e) { } } } });
@@ -7169,7 +7193,7 @@ function bgStuHtml(s) {
   return `<div class="stack" style="gap:0;margin-top:8px"><div class="small muted">보강 <a href="#" data-act="tab" data-k="makeup">관리</a></div>${L.map(x => { const st = bgSt(x); return `<div class="small" style="padding:4px 0;border-top:1px solid var(--line)">${x.d ? mdw(x.d) : '날짜 미정'} <span class="muted">${esc(bgTime(x))} · ${esc(x.why)}${x.memo ? ' · ' + esc(x.memo) : ''}</span> ${{ done: '<span class="pill good">완료</span>', need: '<span class="pill bad">일정 필요</span>', late: '<span class="pill warn">확인</span>', set: '<span class="pill acc">예정</span>' }[st]}</div>`; }).join('')}</div>`;
 }
 ACT.tab = b => { if (b.dataset.k === 'rpt') { b = { dataset: { k: 'student' } }; S.ui.achTab = 'rpt'; } S.ui.imgOpen = null; S.ui.secOpen = null; S.ui.imgTbl = null; if (b.dataset.k === 'student') S.ui.stuView = 'list'; S.ui.tab = b.dataset.k; S.ui.arm = null; render(); window.scrollTo(0, 0); };
-function setDate(d) { if (!d) return; S.ui.date = d; S.ui.sk = null; S.ui.imgResult = null; PENDING.length = 0; render(); }
+function setDate(d) { if (!d) return; S.ui.date = d; S.ui.calSel = null; S.ui.sk = null; S.ui.imgResult = null; PENDING.length = 0; render(); }
 document.addEventListener('click', ev => {
   const b = ev.target.closest('[data-act]'); if (!b) return; const f = ACT[b.dataset.act]; if (!f) return;
   if (b.tagName === 'A') ev.preventDefault(); f(b, ev);
