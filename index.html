@@ -1713,7 +1713,7 @@ function syncCalPop() {
   S.ui.calPop = null; el.remove();
 }
 /* 브라우저 뒤로가기: 사이트 안에서 옮긴 화면(탭·반·학생 상세 등)을 기록해 두고 되돌아가요 */
-const NAV_KEYS = ['tab', 'payView', 'setTab', 'setTxt', 'sTab', 'cls', 'stuId', 'stuView', 'rosCls', 'schedCls', 'campV', 'campCls', 'campCourse', 'clTab', 'achTab', 'hwCls'];
+const NAV_KEYS = ['tab', 'payView', 'setTab', 'setTxt', 'sTab', 'cls', 'stuId', 'stuView', 'rosCls', 'schedCls', 'campV', 'ttM', 'campCls', 'campCourse', 'clTab', 'achTab', 'hwCls'];
 let navLast = null, navBusy = false;
 const navSnap = () => { const o = {}; NAV_KEYS.forEach(k => { if (S.ui[k] !== undefined) o[k] = S.ui[k]; }); return o; };
 function navSync() {
@@ -6632,17 +6632,17 @@ R.campus = () => {
   let v = S.ui.campV || 'board'; if (v === 'week' || v === 'month') v = S.ui.campV = 'list'; const d = S.ui.date; const f = S.ui.campT || 'all';
   if (S.ui.campSub === 'week' || S.ui.campSub === 'month') S.ui.campSub = 'list';
   const inSub = v === 'course' || v === 'list';
-  const views = [['board', '과정 보드'], ['timeline', '진도 타임라인'], ['sched', '과정별 수업일정'], ['hol', '학원일정']];
+  const views = [['board', '과정 보드'], ['timeline', '진도 타임라인'], ['sched', '과정별 수업일정'], ['tt', '선생님 시간표'], ['hol', '학원일정']];
   const teachers = tList();
   const head = `
   <div class="row"><div class="grow"><h2>초등관운영관리</h2><div class="small muted">모든 선생님 반의 수업·휴강·개강·총괄 일정이에요. 기준 날짜는 맨 위 날짜를 따라가요.</div></div></div>
   <div class="camp-sticky"><div class="row" style="justify-content:space-between">
     <div class="seg tabx" role="group" aria-label="보기">${views.map(([k, l]) => `<button data-act="k-view" data-v="${k}" aria-pressed="${k === 'sched' ? inSub : v === k}">${l}</button>`).join('')}</div>
-    <div class="field" style="width:180px"><label for="k-tf">강사</label><select id="k-tf" data-ch="k-tf"><option value="all">전체 강사</option>${teachers.map(t => `<option value="${esc(t)}"${f === t ? ' selected' : ''}>${esc(t)}</option>`).join('')}<option value="-"${f === '-' ? ' selected' : ''}>강사 미정</option></select></div>
+    ${v === 'tt' ? '' : `<div class="field" style="width:180px"><label for="k-tf">강사</label><select id="k-tf" data-ch="k-tf"><option value="all">전체 강사</option>${teachers.map(t => `<option value="${esc(t)}"${f === t ? ' selected' : ''}>${esc(t)}</option>`).join('')}<option value="-"${f === '-' ? ' selected' : ''}>강사 미정</option></select></div>`}
   </div>
   ${v === 'list' ? `<div class="row"><button class="btn sm" data-act="k-view" data-v="sched">‹ 과정별 수업일정으로</button></div>` : ''}</div>`;
   if (!S.campus.classes.length && v !== 'list') return head + `<section class="card empty"><h3>아직 등록된 반이 없어요</h3><p>반 목록에서 반을 추가하거나, 엑셀 일정을 불러오면 여기에 이번 주 수업이 보여요.</p><button class="btn pri" data-act="k-view" data-v="list">반 목록으로</button></section>`;
-  return clsGhostBar('campus', (S.campus || {}).classes) + head + ({ board: campBoard, timeline: campTimeline, course: campCourse, list: campList, hol: campHol })[v]();
+  return clsGhostBar('campus', (S.campus || {}).classes) + head + ({ board: campBoard, timeline: campTimeline, course: campCourse, list: campList, tt: campTT, hol: campHol })[v]();
 };
 
 /* ---- 과정 보드: 과정 6칸에 진도 그룹 카드 ---- */
@@ -6941,6 +6941,42 @@ const kcSel = () => S.ui.kcSel || (S.ui.kcSel = []);
 const kcMon = () => S.ui.kcMon || (S.ui.date || todayStr()).slice(0, 7);
 function kcTargets(scope, d) { return S.campus.classes.filter(k => { if (scope.startsWith('t:') && !tchOn(k, d).split('/').map(x => x.trim()).includes(scope.slice(2))) return false; return inRange(k, d) && classDows(k).includes(dowOf(d)); }); }
 const kcHolLab = h => h.scope === 'all' ? '전체쌤 휴강' : h.scope.startsWith('t:') ? h.scope.slice(2) + 'T 휴강' : holScopeText(h) + ' 휴강';
+/* ---- 선생님별 시간표(월별): 선생님을 체크하고 달을 고르면 요일 × 타임으로 그 달 수업이 나와요. 개강·종강이 그 달에 있으면 날짜도 표시 ---- */
+const TT_SLOT = { '1': '4:30~7:00', '2': '7:00~9:30' };
+const ttSlotsOf = k => { const m = (k.name || '').match(/[월화수목금토]{2}([0-9](?:[·,][0-9])*)/); return m ? m[1].split(/[·,]/) : ['']; };
+const ttMon = () => S.ui.ttM || (S.ui.date || todayStr()).slice(0, 7);
+const ttAddMon = (ym, n) => { const [y, m] = ym.split('-').map(Number); const t = y * 12 + (m - 1) + n; return `${Math.floor(t / 12)}-${String(t % 12 + 1).padStart(2, '0')}`; };
+const ttSel = () => { const sel = S.ui.ttSel; return tList().concat(['-']).filter(t => sel ? sel[t] !== false : true); };
+function ttClassesOf(ym) {
+  const a = ym + '-01', b = ym + '-31'; const out = [];
+  S.campus.classes.forEach(k => {
+    const t = tl(k).filter(e => e.d >= a && e.d <= b); if (!t.length) return;
+    const all = tl(k); const first = all[0].d, last = all[all.length - 1].d;
+    const names = (tchOn(k, t[t.length - 1].d) || '').split('/').map(s => s.trim()).filter(Boolean);
+    const spans = []; t.forEach(e => { const l = spans[spans.length - 1]; if (l && l.c === e.c) l.to = e.n; else spans.push({ c: e.c, from: e.n, to: e.n }); });
+    out.push({ k, t: names.length ? names : ['-'], slots: ttSlotsOf(k), dows: classDows(k), spans, open: first >= a && first <= b ? first : '', end: last >= a && last <= b ? last : '', hol: (k.hol || []).filter(h => h >= a && h <= b).sort() });
+  });
+  return out;
+}
+function campTT() {
+  const ym = ttMon(); const teachers = tList().concat(['-']); const sel = new Set(ttSel()); const items = ttClassesOf(ym);
+  const chip = x => { const sp = x.spans.map(s => `${cn(s.c)} ${s.from === s.to ? s.from : s.from + '~' + s.to}회`).join(' → ');
+    return `<div style="margin-bottom:8px"><div>${cChip(x.spans[0].c)} <b>${esc(x.k.name)}</b></div><div class="small muted">${sp}</div>${x.open ? `<div><span class="pill good">개강 ${md(x.open)}</span></div>` : ''}${x.end ? `<div><span class="pill bad">종강 ${md(x.end)}</span></div>` : ''}</div>`; };
+  const DAYS = [1, 2, 3, 4, 5, 6];
+  const tbl = t => { const mine = items.filter(x => x.t.includes(t)); const slots = ['1', '2'].concat([...new Set(mine.map(x => x.slots).flat())].filter(s => s !== '1' && s !== '2')).filter((s, i) => i < 2 || mine.some(x => x.slots.includes(s)));
+    const cellOf = (sl, dw) => { const L = mine.filter(x => x.slots.includes(sl) && x.dows.includes(dw)); return L.length ? L.map(chip).join('') : '<span class="muted small">-</span>'; };
+    return `<section class="card stack"><div class="card-h" style="margin:0"><h3>${t === '-' ? '강사 미정' : esc(t)}</h3><span class="sub">${mine.length}개 반</span></div>${mine.length ? `<div class="tbl-wrap"><table><thead><tr><th style="width:130px">타임</th>${DAYS.map(d => `<th>${DOW[d]}</th>`).join('')}</tr></thead><tbody>${slots.map(sl => `<tr><td style="white-space:nowrap;background:var(--surface2);vertical-align:top"><b>${sl ? sl + '타임' : '타임 미정'}</b>${TT_SLOT[sl] ? `<br><span class="small muted">${TT_SLOT[sl]}</span>` : ''}</td>${DAYS.map(d => `<td style="vertical-align:top">${cellOf(sl, d)}</td>`).join('')}</tr>`).join('')}</tbody></table></div>` : '<div class="muted small">이 달에는 수업이 없어요.</div>'}</section>`; };
+  const boxes = teachers.map(t => `<label class="row small" style="gap:4px;padding:6px 10px;border:1px solid var(--line);border-radius:999px;background:${sel.has(t) ? 'var(--accent-soft)' : 'var(--surface)'};cursor:pointer"><input type="checkbox" data-ch="tt-t" data-t="${esc(t)}"${sel.has(t) ? ' checked' : ''}> ${t === '-' ? '강사 미정' : esc(t)}</label>`).join('');
+  const shown = teachers.filter(t => sel.has(t) && (t !== '-' || items.some(x => x.t.includes('-'))));
+  return `<section class="card stack"><div class="card-h" style="margin:0"><h3>선생님 시간표</h3><span class="sub">선생님을 체크하고 달을 고르면 그 달의 요일·타임별 수업이 보여요. 개강·종강이 그 달에 있으면 날짜가 같이 나와요</span></div>
+    <div class="row" style="gap:8px;flex-wrap:wrap;align-items:flex-end"><button class="btn sm" data-act="tt-mon" data-n="-1" aria-label="이전 달">‹ 이전 달</button><div class="field" style="width:160px"><label for="tt-m">월</label><input id="tt-m" type="month" value="${esc(ym)}" data-ch="tt-m"></div><button class="btn sm" data-act="tt-mon" data-n="1" aria-label="다음 달">다음 달 ›</button><button class="btn sm" data-act="tt-mon" data-n="0">이번 달</button><b style="align-self:center">${ym.slice(0, 4)}년 ${+ym.slice(5)}월</b></div>
+    <div class="row" style="gap:8px;flex-wrap:wrap"><span class="small muted" style="align-self:center">선생님</span>${boxes}<button class="btn sm" data-act="tt-all" data-v="1">전체 선택</button><button class="btn sm" data-act="tt-all" data-v="0">전체 해제</button></div></section>
+    ${shown.length ? shown.map(tbl).join('') : '<section class="card empty">위에서 선생님을 한 명 이상 체크해 주세요.</section>'}`;
+}
+CH['tt-t'] = el => { const sel = (S.ui.ttSel = S.ui.ttSel || {}); sel[el.dataset.t] = el.checked; render(); };
+CH['tt-m'] = el => { if (/^\d{4}-\d{2}$/.test(el.value)) { S.ui.ttM = el.value; render(); } };
+ACT['tt-mon'] = b => { const n = +b.dataset.n; S.ui.ttM = n === 0 ? todayStr().slice(0, 7) : ttAddMon(ttMon(), n); render(); };
+ACT['tt-all'] = b => { const sel = (S.ui.ttSel = {}); tList().concat(['-']).forEach(t => { sel[t] = b.dataset.v === '1'; }); render(); };
 function campHol() {
   const mon = kcMon(); const y = +mon.slice(0, 4), m = +mon.slice(5, 7); const first = mon + '-01'; const scs = kcScopes(); const sel = kcSel();
   const tl_ = tList(); const gridStart = addDays(first, -dowOf(first)); const last = new Date(y, m, 0).getDate(); const rows = Math.ceil((dowOf(first) + last) / 7);
