@@ -6680,7 +6680,8 @@ function campBoard() {
   <div class="small muted">${md(d)} 기준 · 같은 진도로 함께 가는 반을 한 카드로 묶었어요. 카드 색은 과정, 막대는 그 과정에서 몇 회까지 왔는지예요. 그룹 이름을 누르면 회차별 날짜가 나와요.${hot ? ` 주황 테두리 카드 ${hot}개는 2주 안에 총괄이나 과정 변경이 있어요.` : ''}</div>
   <div class="row" style="gap:10px;flex-wrap:wrap;align-items:center"><div class="seg" role="group" aria-label="보드 보기">${[['all', '전체 ' + (run.length + soon.length)], ['run', '진행 중 ' + run.length], ['soon', '개강 예정 ' + soon.length]].map(([k, l]) => `<button type="button" data-act="camp-bf" data-v="${k}" aria-pressed="${(S.ui.campBF || 'all') === k}">${l}</button>`).join('')}</div><span class="small muted">실선 카드 = 지금 수업 중 · 점선 카드 = 아직 시작 전 (개강하면 실선으로 바뀌어요)</span></div>
   <div class="board${S.ui.campPick ? ' board-pick' : ''}">${COURSES.map(c => { const bf = S.ui.campBF || 'all'; const list = bf === 'soon' ? [] : run.filter(s => s.c === c); const sl = bf === 'run' ? [] : soon.filter(s => { try { return tl(s.soon[0])[0].c === c; } catch (e) { return false; } }); const nk = list.reduce((a, s) => a + s.rows.length, 0); return `<section class="bcol"${ccC(c)}>
-    <button class="bcol-h" data-act="k-cpick" data-c="${c}"><span>${cn(c)}</span><span class="small">${(list.length || sl.length) ? [list.length ? `${list.length}그룹 · ${nk}개 반` : '', sl.length ? `개강 예정 ${sl.length}그룹` : ''].filter(Boolean).join(' · ') : '비어 있음'}</span></button>
+    <div style="position:relative"><button class="bcol-h" data-act="k-cpick" data-c="${c}"><span>${cn(c)}</span><span class="small">${(list.length || sl.length) ? [list.length ? `${list.length}그룹 · ${nk}개 반` : '', sl.length ? `개강 예정 ${sl.length}그룹` : ''].filter(Boolean).join(' · ') : '비어 있음'}</span></button>
+    <button type="button" class="btn sm" style="position:absolute;right:8px;bottom:6px;padding:2px 8px;font-size:12px" data-act="k-addto" data-g="" data-c="${c}" title="${cn(c)}부터 시작하는 새 반을 추가해요">+ 반 추가</button></div>
     ${list.sort((a, b) => b.nmax - a.nmax).map(s => grpCard(s, d)).join('')}${sl.map(soonCardHtml).join('')}${(!list.length && !sl.length) ? '<div class="bempty">지금 이 과정을 듣는 반이 없어요</div>' : ''}</section>`; }).join('')}</div>
   ${(() => { const pk = S.ui.campPick; if (!pk || (pk.k && !kById(pk.k))) return ''; try { return campCourse(pk.c, pk.k); } catch (e) { return ''; } })()}
   ${(() => { const orp = (S.ui.campBF || 'all') === 'run' ? [] : soon.filter(s => { try { return !COURSES.includes(tl(s.soon[0])[0].c); } catch (e) { return true; } }); return orp.length ? `<div class="soonrow"><div class="soonrow-h"><b>그 밖의 개강 예정</b></div><div class="soonrow-c">${orp.map(soonCardHtml).join('')}</div></div>` : ''; })()}
@@ -6877,6 +6878,16 @@ function campDetail(k) {
       <div class="stack"><b class="small">반 이름</b><input type="text" id="kd-name" maxlength="20" data-ch="k-name" value="${esc(k.name)}"></div>
       <div class="stack"><b class="small">메모</b><textarea id="kd-memo" rows="2" data-ch="k-memo" placeholder="예: 총괄 후 월금반 이동불가">${esc(k.memo)}</textarea></div>
     </div></section>
+  ${(() => { const f0 = t[0]; if (!f0) return ''; const ds = classDows(k); const d1 = ds[0] || dowOf(f0.d), d2 = ds[1] || ds[0] || dowOf(f0.d); const dsel = (id, v) => `<select id="${id}">${[1, 2, 3, 4, 5, 6].map(i => `<option value="${i}"${i === v ? ' selected' : ''}>${DOW[i]}</option>`).join('')}</select>`;
+    return `<section class="card stack"><div class="card-h" style="margin:0"><h3>시작 정정</h3><span class="sub">반을 추가할 때 과정·회차·첫 수업일을 잘못 넣었으면 여기서 고쳐요. 고치면 일정 전체를 처음부터 다시 만들어요</span></div>
+    <form class="row" data-form="k-start" autocomplete="off" style="align-items:flex-end;flex-wrap:wrap">
+      <div class="field" style="width:110px"><label for="ks-c">시작 과정</label><select id="ks-c">${COURSES.map(c => `<option value="${c}"${c === f0.c ? ' selected' : ''}>${cn(c)}</option>`).join('')}</select></div>
+      <div class="field" style="width:80px"><label for="ks-r">회차</label><input id="ks-r" type="number" min="1" value="${f0.n}"></div>
+      <div class="field" style="width:160px"><label for="ks-date">첫 수업일</label><input id="ks-date" type="date" value="${esc(f0.d)}"></div>
+      <div class="field" style="width:90px"><label for="ks-d1">요일 1</label>${dsel('ks-d1', d1)}</div>
+      <div class="field" style="width:90px"><label for="ks-d2">요일 2</label>${dsel('ks-d2', d2)}</div>
+      <button class="btn pri" type="submit">시작 다시 정하기</button></form>
+    <div class="small muted">지금: ${cn(f0.c)} ${f0.n}회 · ${ymdw(f0.d)}부터. 이 반의 휴강일은 새 첫 수업일 이후 것만 남고, 학원 공통 휴강일도 다시 반영돼요. 회차별 일정에서 직접 고친 날짜는 처음 계산한 값으로 돌아가요.</div></section>`; })()}
   <section class="card stack"><div class="card-h" style="margin:0"><h3>담당 강사</h3><span class="sub">날짜를 넣으면 그날부터 담당이 바뀌어요</span></div>
     <datalist id="kd-tl">${tOpts}</datalist>
     ${[...k.tch].map((x, i) => ({ x, i })).sort((a, b) => (a.x.from || '').localeCompare(b.x.from || '')).map(({ x, i }) => `<div class="trow"><span class="mono" style="width:110px">${x.from ? mdw(x.from) + '부터' : '처음부터'}</span>${tChip(x.t)}<input type="text" list="kd-tl" style="width:140px" aria-label="강사 이름" data-ch="k-tch" data-i="${i}" value="${esc(x.t)}">${x.from ? `<button class="btn sm danger" data-act="k-tch-del" data-i="${i}">삭제</button>` : ''}</div>`).join('')}${tchGhosts(k).map(({ x, i }) => `<div class="trow done-row"><span class="mono" style="width:110px;text-decoration:line-through">${mdw(x.from)}부터</span><span style="text-decoration:line-through">${esc(x.t)}</span><span class="pill bad" style="text-decoration:none">삭제 예정</span><button class="btn sm" data-act="k-tch-undo" data-i="${i}">삭제 취소</button></div>`).join('')}
@@ -7067,6 +7078,15 @@ const tchSig = x => (x.from || '') + '|' + (x.t || '');
 const tchGhosts = k => { const c = GHPICK('campus', d => d.classes).find(y => y && y.id === k.id); const sa = (c && Array.isArray(c.tch)) ? c.tch : []; const have = new Set((k.tch || []).map(tchSig)); return sa.map((x, i) => ({ x, i })).filter(o => o.x.from && !have.has(tchSig(o.x))); };
 ACT['k-tch-undo'] = b => { const k = kById(S.ui.campCls); if (!k) return; const o = tchGhosts(k).find(g => g.i === +b.dataset.i); if (!o) return; k.tch.push(clone(o.x)); commit('campus', `${k.name} 강사 변경 삭제 취소`); render(); };
 ACT['k-tch-del'] = b => { const k = kById(S.ui.campCls); if (!k) return; k.tch.splice(+b.dataset.i, 1); commit('campus', `${k.name} 강사 변경 삭제`); render(); };
+FORM['k-start'] = () => {
+  const k = kById(S.ui.campCls); if (!k) return; const date = $('#ks-date').value; if (!date) { toast('첫 수업일을 넣어 주세요'); return; }
+  const c = $('#ks-c').value; const n = Math.max(1, Math.min(courseLen(c), parseInt($('#ks-r').value, 10) || 1)); const dows = [...new Set([+$('#ks-d1').value, +$('#ks-d2').value])];
+  if (!confirm(`${k.name}의 일정을 ${cn(c)} ${n}회, ${ymdw(date)}부터 다시 만들까요?
+회차별 일정에서 직접 고친 날짜는 처음 계산한 값으로 돌아가요.`)) return;
+  const tc = tchOn(k, date); const hol = [...new Set((k.hol || []).concat(S.campus.holLog.filter(h => h.scope === 'all' || h.scope === 't:' + tc).map(h => h.d)))].filter(h => h >= date).sort();
+  const tlx = genTimeline(c, n, date, dows, hol); k.tl = tlx; k.hol = hol;
+  commit('campus', `${k.name} 시작 정정: ${cn(c)} ${n}회 ${md(date)}`); render(); toast(`${k.name} 일정을 다시 만들었어요. ${cn(c)} ${n}회 ${md(tlx[0] ? tlx[0][2] : date)}부터 ${tlx.length}회예요. 저장을 눌러야 기록돼요`);
+};
 FORM['k-tch'] = () => {
   const k = kById(S.ui.campCls); const dd = $('#kt-d').value; const t = $('#kt-t').value.trim(); if (!k || !dd) return;
   k.tch = k.tch.filter(x => x.from !== dd); k.tch.push({ from: dd, t }); commit('campus', `${k.name} ${md(dd)}부터 ${t || '미정'}`); render(); toast('강사 변경을 담았어요. 저장을 눌러야 기록돼요');
