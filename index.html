@@ -1685,9 +1685,9 @@ function render() {
   const di = $('#date'); if (di && di.value !== S.ui.date) di.value = S.ui.date;
   const keepY = window.scrollY, keepH = $('#view').offsetHeight; $('#view').style.minHeight = keepH + 'px';
   if (S.ui.tab !== 'pay') { S.ui.payOk = false; S.ui.payPwChg = false; S.ui.payPwErr = ''; }
-  const keepX = window.scrollX, keepWL = Array.from(document.querySelectorAll('#view .tbl-wrap')).map(e => e.scrollLeft);
+  const keepDr = (() => { const e = document.querySelector('#view .ops-dr'); return e ? { k: S.ui.campCls, t: e.scrollTop } : null; })(); const keepX = window.scrollX, keepWL = Array.from(document.querySelectorAll('#view .tbl-wrap')).map(e => e.scrollLeft);
   $('#view').innerHTML = (R[S.ui.tab] || R.home)() + secLabelsDl();
-  document.querySelectorAll('#view .tbl-wrap').forEach((e, i) => { if (keepWL[i]) e.scrollLeft = keepWL[i]; });
+  document.querySelectorAll('#view .tbl-wrap').forEach((e, i) => { if (keepWL[i]) e.scrollLeft = keepWL[i]; }); if (keepDr) { const e = document.querySelector('#view .ops-dr'); if (e && keepDr.k === S.ui.campCls) e.scrollTop = keepDr.t; }
   autosizeAll(); if (Math.abs(window.scrollY - keepY) > 1 || Math.abs(window.scrollX - keepX) > 1) window.scrollTo(keepX, keepY); setTimeout(() => { const v = $('#view'); if (v) v.style.minHeight = ''; }, 0);
   const b = $('#storebanner'); if (b) b.hidden = !(S.storage === 'local' || !S.canWrite);
   markIdx(); try { setTopH(); } catch (e) { } updateBar();
@@ -2999,7 +2999,7 @@ function finView() {
   const cls = curVisCls(S.ui.cls); if (!cls) return '<div class="card empty">반이 없어요.</div>';
   const pend = finEntries();
   const chips = pend.map(x => { const n = x.rec ? finCntText(x.rec) : '0/' + studentsOf(x.cls.id).length; return `<button class="finchip${S.ui.finPanel === x.key ? ' on' : ''}" data-act="fin-open" data-sk="${esc(x.key)}">${cchip(x.cls.id)} <b>${cn(x.e.c)} ${x.name}</b> <span class="small">${md(x.e.d)} 응시 · ${x.rec && x.rec.resultDate ? '발송 ' + mdw(x.rec.resultDate) + ' · ' : ''}입력 ${n}</span></button>`; }).join('');
-  const rtHtml = chips ? `<details class="small"><summary style="cursor:pointer">문자 안 보낸 총괄 ${pend.length}건</summary><div class="finchips" style="margin-top:6px">${chips}</div></details>` : '<span class="small muted">보내지 않은 총괄 결과 문자가 없어요 ✓</span>';
+  const rtHtml = chips ? `<details class="small" open><summary style="cursor:pointer">문자 안 보낸 총괄 ${pend.length}건</summary><div class="finchips" style="margin-top:6px">${chips}</div></details>` : '<span class="small muted">보내지 않은 총괄 결과 문자가 없어요 ✓</span>';
   const groups = finGroups(cls);
   const top = `<div class="row" style="gap:12px;flex-wrap:wrap;align-items:flex-start;width:100%">${rtHtml}<span class="grow"></span><button class="btn" type="button" data-act="fin-rng-open" title="총괄 범위(시험 범위) 보기·수정">📋 총괄범위</button></div>`;
   const body = groups.length ? finAllCoursesHtml(cls, groups) : `<div class="card empty">${esc(cls.name)}: 등록된 총괄평가가 없어요.</div>`;
@@ -3109,7 +3109,7 @@ document.addEventListener('keydown', ev => {
   const t = L[L.indexOf(el) + dir]; if (t) { t.focus(); if (t.select) t.select(); } else if (dir > 0) toast('마지막 칸이에요');
 });
 const clsChips = cls => `<div class="seg tabx" role="group" aria-label="반 선택">${visCls().map(c => `<button type="button" data-act="pick-cls" data-id="${c.id}" aria-pressed="${c.id === cls.id}">${esc(c.name)}</button>`).join('')}</div>`;
-const sessHead = (cls, sub, title) => `<div class="sess-top"><div><h2>${title || '수업관리'}</h2></div>${sub || ''}<div class="sess-cls">${clsChips(cls)}</div></div>`;
+const sessHead = (cls, sub, title) => `<div class="sess-top"><div><h2>${title || '수업관리'}</h2></div><div class="sess-cls">${clsChips(cls)}</div>${sub || ''}</div>`;
 const clsPills = cls => visCls().map(c => `<button data-act="pick-cls" data-id="${c.id}" aria-pressed="${c.id === cls.id}">${esc(c.name)}</button>`).join('');
 R.session = () => R.sessionDaily();
 R.fin = () => { const cls = curVisCls(S.ui.cls); if (!cls) return '<div class="card empty">반이 없어요.</div>'; return sessHead(cls, '', '총괄평가') + finView(); };
@@ -6973,30 +6973,32 @@ function mgGroups(d) {
   return out;
 }
 function mgKInfo(k, d) {
-  const yw = x => (x.slice(0, 4) !== d.slice(0, 4) ? x.slice(2, 4) + '년 ' : '') + mdw(x); const t = tl(k); const st = kStatus(k, d); const first = t[0], last = t[t.length - 1]; const o = { st, cur: '-', n: '-', fin: '-', finHot: false, nx: '-', end: isLast(last) ? yw(last.d) : '-' };
-  const base = st.s === 'soon' ? first.d : d; const fe = t.find(e => e.d >= base && (planRow(e.c, e.n) || {}).fin);
-  if (fe) { const p = planRow(fe.c, fe.n); o.fin = `${p.blk}총괄 ${fe.c !== (st.s === 'run' ? courseInfo(k, d).cur.c : first.c) ? cn(fe.c) + ' ' : ''}${fe.n}회 · ${yw(fe.d)}`; o.finHot = st.s === 'run' && fe.d <= addDays(d, 14); }
+  const yw = x => (x.slice(0, 4) !== d.slice(0, 4) ? x.slice(2, 4) + '년 ' : '') + mdw(x); const t = tl(k); const st = kStatus(k, d); const first = t[0], last = t[t.length - 1]; const o = { st, cur: '-', n: '-', fin: '-', finB: '-', finD: '-', finHot: false, nx: '-', end: isLast(last) ? yw(last.d) : '-' };
+  const base = st.s === 'soon' ? first.d : d; const c0 = st.s === 'run' ? courseInfo(k, d).cur.c : first.c;
+  ['기본', '심화'].forEach(b => { const fe = t.find(e => e.d >= base && (planRow(e.c, e.n) || {}).fin && (planRow(e.c, e.n).blk || '') === b); if (fe) { o[b === '기본' ? 'finB' : 'finD'] = `${fe.c !== c0 ? cn(fe.c) + ' ' : ''}${fe.n}회 · ${yw(fe.d)}`; if (st.s === 'run' && fe.d <= addDays(d, 14)) o.finHot = true; } });
   if (st.s === 'run') { const info = courseInfo(k, d); o.cur = `${cn(info.cur.c)}`; o.n = `${info.cur.n} / ${courseLen(info.cur.c)}회`; o.nx = info.nxt ? `${cn(info.nxt.c)} · ${yw(info.nxt.d)}` : '-'; }
   else if (st.s === 'soon') { o.cur = `${cn(first.c)}`; o.n = `${first.n}회부터`; const nn = t.find(e => e.c !== first.c); o.nx = nn ? `${cn(nn.c)} · ${yw(nn.d)}` : '-'; }
   else o.cur = '종강';
   return o;
 }
-function mgKRow(k, st, d, g, showG, span) {
+const mgSplit = nm => { const m = /^(\D+)(\d+(?:[·,/]\d+)+)$/.exec(nm || ''); return m ? m[2].split(/[·,/]/).map(n => m[1] + n) : [nm]; };
+function mgKRow(k, st, d, g, showG, span, nm) {
   const o = mgKInfo(k, d); const on = S.ui.campCls === k.id; const tn = st.s === 'soon' ? tl(k)[0].d : d;
   const pill = st.s === 'run' ? '<span class="pill good">운영 중</span>' : st.s === 'soon' ? `<span class="pill acc">${md(tl(k)[0].d)} 개강</span>` : '<span class="pill">종강</span>';
-  return `<tr class="mg-r${on ? ' sel' : ''}" data-act="ops-sel" data-k="${k.id}" style="cursor:pointer${on ? ';background:var(--accent-soft)' : ''}">${span < 0 ? '' : `<td style="white-space:nowrap;vertical-align:middle"${span > 1 ? ` rowspan="${span}"` : ''}><b>${esc(k.name)}</b></td><td style="white-space:nowrap;vertical-align:middle"${span > 1 ? ` rowspan="${span}"` : ''}>${tChip(tchOn(k, tn))}</td><td class="small" style="white-space:nowrap;vertical-align:middle"${span > 1 ? ` rowspan="${span}"` : ''}>${dowLabel(k)}</td>`}<td style="white-space:nowrap">${o.cur !== '종강' ? cChip(st.s === 'soon' ? tl(k)[0].c : courseInfo(k, d).cur.c) + ' ' : ''}${pill}</td><td class="small" style="white-space:nowrap">${o.n}</td><td class="small" style="white-space:nowrap${o.finHot ? ';color:var(--warn);font-weight:700' : ''}">${o.fin}</td><td class="small" style="white-space:nowrap">${o.nx}</td><td class="small" style="white-space:nowrap">${o.end}</td>${showG ? `<td class="small muted">${esc(grpTitle(g).a)}</td>` : ''}</tr>`;
+  return `<tr class="mg-r${on ? ' sel' : ''}" data-act="ops-sel" data-k="${k.id}" style="cursor:pointer${on ? ';background:var(--accent-soft)' : ''}">${span < 0 ? '' : `<td style="white-space:nowrap;vertical-align:middle"${span > 1 ? ` rowspan="${span}"` : ''}><b>${esc(nm || k.name)}</b></td><td style="white-space:nowrap;vertical-align:middle"${span > 1 ? ` rowspan="${span}"` : ''}>${tChip(tchOn(k, tn))}</td>`}<td style="white-space:nowrap">${o.cur !== '종강' ? cChip(st.s === 'soon' ? tl(k)[0].c : courseInfo(k, d).cur.c) + ' ' : ''}${pill}</td><td class="small" style="white-space:nowrap">${o.n}</td><td class="small" style="white-space:nowrap${o.finHot ? ';color:var(--warn);font-weight:700' : ''}">${o.finB}</td><td class="small" style="white-space:nowrap${o.finHot ? ';color:var(--warn);font-weight:700' : ''}">${o.finD}</td><td class="small" style="white-space:nowrap">${o.nx}</td><td class="small" style="white-space:nowrap">${o.end}</td>${showG ? `<td class="small muted">${esc(grpTitle(g).a)}</td>` : ''}</tr>`;
 }
-const mgThead = grp => `<thead><tr><th>반</th><th>강사</th><th>요일</th><th>과정 · 상태</th><th>회차</th><th>다음 총괄</th><th>다음 과정 시작</th><th>중등 진학(마지막 수업)</th>${grp ? '<th>그룹</th>' : ''}</tr></thead>`;
-function mgGrpInfo(x, d) {
+const mgThead = grp => `<thead><tr><th>반</th><th>강사</th><th>과정 · 상태</th><th>회차</th><th>기본총괄</th><th>심화총괄</th><th>다음 과정 시작</th><th>중등 진학(마지막 수업)</th>${grp ? '<th>그룹</th>' : ''}</tr></thead>`;
+function mgGrpInfo(x, d, col) {
   const g = x.g; const T = grpTitle(g, x.c); const id = g.id; const custom = (S.campus.grpNames || {})[id] || ''; const auto = /^[0-9]+년 [0-9]+월 .*개강반$/.test(custom); const org = grpOrigin(g);
   const open = !!(S.ui.opsGOpen || {})[id];
-  const head = `<div class="row" style="gap:10px;flex-wrap:wrap;align-items:center"><b>${esc(T.a)}</b>${T.m ? `<span class="small muted">${esc(T.m)}</span>` : ''}<span class="small muted">${x.sts.length}개 반 · ${esc(grpGrade(g, d))}</span>${x.s === 'soon' ? `<span class="pill acc">${md(x.start)} 개강 예정</span>` : x.s === 'run' ? '<span class="pill good">운영 중</span>' : '<span class="pill">종강</span>'}${x.gs && x.gs.hot ? '<span class="tg fin">2주 안 총괄·과정 변경</span>' : ''}<span class="grow"></span><button class="btn sm" data-act="ops-gopen" data-g="${esc(id)}" aria-expanded="${open}">${open ? '그룹 정보 접기' : '그룹 정보 수정'}</button></div>`;
-  const edit = open ? `<div class="stack" style="gap:8px;background:var(--surface2);border-radius:10px;padding:10px"><div class="row" style="gap:10px;flex-wrap:wrap;align-items:flex-end">
+  const head = `<div class="row" style="gap:10px;flex-wrap:wrap;align-items:center"><b>${esc(T.a)}</b>${T.m ? `<span class="small muted">${esc(T.m)}</span>` : ''}<span class="small muted">${x.sts.length}개 반 · ${esc(grpGrade(g, d))}</span>${x.s === 'soon' ? `<span class="pill acc">${md(x.start)} 개강 예정</span>` : x.s === 'run' ? '<span class="pill good">운영 중</span>' : '<span class="pill">종강</span>'}${x.gs && x.gs.hot ? '<span class="tg fin">2주 안 총괄·과정 변경</span>' : ''}<span class="grow"></span><button class="btn sm" data-act="ops-gfold" data-g="${esc(id)}" data-col="${col ? 1 : 0}" aria-expanded="${!col}">${col ? '▸ 펼치기' : '▾ 접기'}</button>${col ? '' : `<button class="btn sm" data-act="ops-gopen" data-g="${esc(id)}" aria-expanded="${open}">${open ? '그룹 정보 접기' : '그룹 정보 수정'}</button>`}</div>`;
+  const edit = open && !col ? `<div class="stack" style="gap:8px;background:var(--surface2);border-radius:10px;padding:10px"><div class="row" style="gap:10px;flex-wrap:wrap;align-items:flex-end">
     <div class="field" style="width:230px"><label>그룹 이름 (비우면 자동)</label><input type="text" data-ch="kg-name" data-g="${esc(id)}" value="${esc(auto ? '' : custom)}" placeholder="${esc(T.a)}"></div>
     <div class="field" style="width:170px"><label>1-1 처음 개강월</label><input type="month" data-ch="kg-origin" data-g="${esc(id)}" value="${esc(org ? org.slice(0, 7) : '')}"></div></div>
     ${x.sts.some(y => y.st.s === 'soon') ? `<form class="row" data-form="kg-start" data-g="${esc(id)}" autocomplete="off" style="gap:10px;flex-wrap:wrap;align-items:flex-end"><b class="small" style="align-self:center">개강 전 반 전체 시작 정정</b>${mgStartFields('s', x.c)}<button class="btn pri" type="submit">일정 다시 만들기</button></form>` : ''}</div>` : '';
   return head + edit;
 }
+ACT['ops-gfold'] = b => { const o = (S.ui.opsGFold = S.ui.opsGFold || {}); o[b.dataset.g] = b.dataset.col !== '1'; render(); };
 ACT['ops-gopen'] = b => { const o = (S.ui.opsGOpen = S.ui.opsGOpen || {}); o[b.dataset.g] = !o[b.dataset.g]; render(); };
 function mgPanel(d) {
   const k = kById(S.ui.campCls); if (!k) return '<section class="card empty">반을 누르면 여기서 바로 고쳐요.</section>';
@@ -7017,21 +7019,21 @@ function campOps() {
   if (v === 'course') {
     COURSES.forEach(c => {
       const gs = list.filter(x => x.c === c).sort((a, b) => (b.sk || '').localeCompare(a.sk || '') || grpOrigin(a.g).localeCompare(grpOrigin(b.g))); if (!gs.length) return;
-      body += `<section class="card stack"${ccC(c)}><div class="card-h" style="margin:0"><h3>${cChip(c)} 듣는 반</h3><span class="sub">${gs.filter(x => x.s === 'run').length ? `운영 중 ${gs.filter(x => x.s === 'run').length}그룹` : ''}${gs.filter(x => x.s === 'soon').length ? ` · 개강 예정 ${gs.filter(x => x.s === 'soon').length}그룹` : ''}</span></div>${gs.map(x => `<div class="stack" style="border:1px solid var(--line);border-radius:12px;padding:10px;gap:8px">${mgGrpInfo(x, d)}<div class="tbl-wrap"><table>${mgThead(false)}<tbody>${x.sts.slice().sort((a, b) => { const NO = ['월금1', '월금2', '화목1', '화목2', '수토1'], nr = y => { const i = NO.indexOf(y.k.name); return i < 0 ? 99 : i; }; return nr(a) - nr(b) || a.k.name.localeCompare(b.k.name, 'ko'); }).map(y => mgKRow(y.k, y.st, d, x.g)).join('')}</tbody></table></div></div>`).join('')}</section>`;
+      body += `<section class="card stack"${ccC(c)}><div class="card-h" style="margin:0"><h3>${cChip(c)} 듣는 반</h3><span class="sub">${gs.filter(x => x.s === 'run').length ? `운영 중 ${gs.filter(x => x.s === 'run').length}그룹` : ''}${gs.filter(x => x.s === 'soon').length ? ` · 개강 예정 ${gs.filter(x => x.s === 'soon').length}그룹` : ''}</span></div>${gs.map(x => { const fo = (S.ui.opsGFold || {})[x.g.id]; const col = fo === undefined ? (x.s === 'soon' && x.start > addDays(d, 30)) : fo; return `<div class="stack" style="border:1px solid var(--line);border-radius:12px;padding:10px;gap:8px">${mgGrpInfo(x, d, col)}${col ? '' : `<div class="tbl-wrap"><table>${mgThead(false)}<tbody>${x.sts.flatMap(y => mgSplit(y.k.name).map(nm => Object.assign({}, y, { nm }))).sort((a, b) => { const NO = ['월금1', '월금2', '화목1', '화목2', '수토1'], nr = y => { const i = NO.indexOf(y.nm); return i < 0 ? 99 : i; }; return nr(a) - nr(b) || a.nm.localeCompare(b.nm, 'ko'); }).map(y => mgKRow(y.k, y.st, d, x.g, false, 0, y.nm)).join('')}</tbody></table></div>`}</div>`; }).join('')}</section>`;
     });
   } else {
     const rows = []; list.forEach(x => x.sts.forEach(y => rows.push({ k: y.k, st: y.st, g: x.g, c: y.st.s === 'soon' ? tl(y.k)[0].c : y.st.s === 'run' ? curEntry(y.k, d).c : '9' })));
     const by = new Map(); rows.forEach(r => { const names = (tchOn(r.k, r.st.s === 'soon' ? tl(r.k)[0].d : d) || '').split('/').map(s => s.trim()).filter(Boolean); (names.length ? names : ['-']).forEach(n => { if (!by.has(n)) by.set(n, []); by.get(n).push(r); }); });
-    tList().concat(['-']).filter(n => by.has(n)).forEach(n => { const NO = ['월금1', '월금2', '화목1', '화목2', '수토1'], nr = x => { const i = NO.indexOf(x.k.name); return i < 0 ? 99 : i; }; const rs = by.get(n).sort((a, b) => nr(a) - nr(b) || a.k.name.localeCompare(b.k.name, 'ko') || (a.st.s === 'soon') - (b.st.s === 'soon') || cIdx(a.c) - cIdx(b.c)); const spans = rs.map((r, i) => { if (i && rs[i - 1].k.name === r.k.name) return -1; let m = 1; while (rs[i + m] && rs[i + m].k.name === r.k.name) m++; return m; }); body += `<section class="card stack"><div class="card-h" style="margin:0"><h3>${n === '-' ? '강사 미정' : esc(n)}</h3><span class="sub">${rs.length}개 반 · 운영 중 ${rs.filter(r => r.st.s === 'run').length} · 개강 예정 ${rs.filter(r => r.st.s === 'soon').length}</span></div><div class="tbl-wrap"><table>${mgThead(true)}<tbody>${rs.map((r, i) => mgKRow(r.k, r.st, d, r.g, true, spans[i])).join('')}</tbody></table></div></section>`; });
+    tList().concat(['-']).filter(n => by.has(n)).forEach(n => { const NO = ['월금1', '월금2', '화목1', '화목2', '수토1'], nm0 = x => x.nm || x.k.name, nr = x => { const i = NO.indexOf(nm0(x)); return i < 0 ? 99 : i; }; const rs = by.get(n).flatMap(r => mgSplit(r.k.name).map(nm => Object.assign({}, r, { nm }))).sort((a, b) => nr(a) - nr(b) || nm0(a).localeCompare(nm0(b), 'ko') || (a.st.s === 'soon') - (b.st.s === 'soon') || cIdx(a.c) - cIdx(b.c)); const spans = rs.map((r, i) => { if (i && rs[i - 1].nm === r.nm) return -1; let m = 1; while (rs[i + m] && rs[i + m].nm === r.nm) m++; return m; }); body += `<section class="card stack"><div class="card-h" style="margin:0"><h3>${n === '-' ? '강사 미정' : esc(n)}</h3><span class="sub">${rs.length}개 반 · 운영 중 ${rs.filter(r => r.st.s === 'run').length} · 개강 예정 ${rs.filter(r => r.st.s === 'soon').length}</span></div><div class="tbl-wrap"><table>${mgThead(true)}<tbody>${rs.map((r, i) => mgKRow(r.k, r.st, d, r.g, true, spans[i], r.nm)).join('')}</tbody></table></div></section>`; });
   }
   const main = body || '<section class="card empty">보여줄 반이 없어요.</section>';
-  return bar + gadd + `<div class="ops-grid"><div class="stack ops-l">${main}</div><div class="ops-r">${mgPanel(d)}</div></div>`;
+  return bar + gadd + `<div class="stack ops-l">${main}</div>` + (kById(S.ui.campCls) ? `<div class="ops-sh" data-act="k-back" aria-hidden="true"></div><aside class="ops-dr" role="dialog" aria-label="반 정보 수정">${mgPanel(d)}</aside>` : '');
 }
 ACT['ops-v'] = b => { S.ui.opsV = b.dataset.v; render(); };
 ACT['ops-sel'] = b => { S.ui.campCls = S.ui.campCls === b.dataset.k ? null : b.dataset.k; S.ui.campArm = null; render(); };
 ACT['ops-gadd'] = () => { S.ui.opsGAdd = !S.ui.opsGAdd; render(); };
 CH['ops-st'] = el => { const o = (S.ui.opsSt = Object.assign({ run: true, soon: true, end: false }, S.ui.opsSt || {})); o[el.dataset.k] = el.checked; render(); };
-(() => { if (document.getElementById('ops-css')) return; const st = document.createElement('style'); st.id = 'ops-css'; st.textContent = '.ops-l .tg,.ops-panel .tg{display:inline-block;font-size:11px;font-weight:700;border-radius:99px;padding:1px 8px;white-space:nowrap}.ops-grid{display:grid;grid-template-columns:minmax(0,1fr) 520px;gap:14px;align-items:start}.ops-r{position:sticky;top:calc(var(--topH,0px) + 8px);max-height:calc(100vh - var(--topH,0px) - 16px);overflow:auto}.ops-panel>.card{margin-bottom:10px}@media(max-width:1300px){.ops-grid{grid-template-columns:1fr}.ops-r{position:static;max-height:none}}'; document.head.appendChild(st); })();
+(() => { if (document.getElementById('ops-css')) return; const st = document.createElement('style'); st.id = 'ops-css'; st.textContent = '.ops-l .tg,.ops-panel .tg{display:inline-block;font-size:11px;font-weight:700;border-radius:99px;padding:1px 8px;white-space:nowrap}.ops-panel>.card{margin-bottom:10px}.ops-sh{position:fixed;inset:0;background:rgba(0,0,0,.25);z-index:60}.ops-dr{position:fixed;top:0;right:0;bottom:0;width:min(600px,94vw);background:var(--bg);border-left:1px solid var(--line);z-index:61;overflow-y:auto;overscroll-behavior:contain;padding:14px;animation:opsIn .18s ease-out}@keyframes opsIn{from{transform:translateX(40px);opacity:0}to{transform:none;opacity:1}}body:has(.ops-dr){overflow:hidden}'; document.head.appendChild(st); })();
 /* 그룹 추가·시작 정정: 반을 골라 새 그룹으로 묶고, 개강 전 반은 시작 과정·회차·개강일을 한 번에 정해요 */
 function mgRegen(k, c, n, date) { const dows = classDows(k); if (!dows.length) return false; const tc = tchOn(k, date); const hol = [...new Set((k.hol || []).concat(S.campus.holLog.filter(h => h.scope === 'all' || h.scope === 't:' + tc).map(h => h.d)))].filter(h => h >= date).sort(); k.tl = genTimeline(c, n, date, dows, hol); k.hol = hol; return true; }
 const mgStartFields = (pre, c0) => `<div class="field" style="width:110px"><label>시작 과정</label><select name="c">${c0 ? '' : '<option value="">변경 안 함</option>'}${COURSES.map(c => `<option value="${c}"${c === c0 ? ' selected' : ''}>${cn(c)}</option>`).join('')}</select></div><div class="field" style="width:80px"><label>회차</label><input name="n" type="number" min="1" value="1"></div><div class="field" style="width:160px"><label>첫 수업일(개강일)</label><input name="date" type="date"></div>`;
@@ -7195,6 +7197,7 @@ ACT['k-week'] = b => setDate(addDays(S.ui.date, +b.dataset.n));
 ACT['k-goto'] = b => setDate(b.dataset.d);
 ACT['k-open'] = (b, ev) => { if (ev) ev.preventDefault(); S.ui.campCls = b.dataset.k; S.ui.campV = 'list'; S.ui.campArm = null; render(); window.scrollTo(0, 0); };
 ACT['k-back'] = () => { S.ui.campCls = null; S.ui.campArm = null; render(); };
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && document.querySelector('.ops-dr') && !(e.target.closest && e.target.closest('input,textarea,select'))) ACT['k-back'](); });
 CH['k-past'] = el => { S.ui.campPast = el.checked; render(); };
 CH['k-name'] = el => { const k = kById(S.ui.campCls); const v = el.value.trim(); if (!k) return; if (!v) { el.value = k.name; return; } k.name = v; commit('campus', `반 이름 변경: ${v}`); };
 CH['k-memo'] = el => { const k = kById(S.ui.campCls); if (!k) return; k.memo = el.value; commit('campus', `${k.name} 메모 수정`); };
