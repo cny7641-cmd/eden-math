@@ -7077,7 +7077,7 @@ CH['km-grp'] = el => { const k = kById(el.dataset.k); if (!k) return; const gs =
   commit('campus', `그룹 변경: ${k.name}`); render(); };
 ACT['kg-name-save'] = b => { const el = [...document.querySelectorAll('input[data-ch="kg-name"]')].find(x => x.dataset.g === b.dataset.g); if (!el) return; CH['kg-name'](el); toast('그룹 이름을 저장했어요'); };
 CH['kg-name'] = el => { const gn = (S.campus.grpNames = S.campus.grpNames || {}); let v = el.value.trim(); if (v) { const prev = gn[el.dataset.g]; delete gn[el.dataset.g]; const g = campGroups().find(x => x.id === el.dataset.g); const auto = g ? grpTitle(g).a : ''; if (v !== auto) gn[el.dataset.g] = v; else if (prev && !/^[0-9]+년 [0-9]+월 .*개강반$/.test(prev) && prev === v) gn[el.dataset.g] = prev; } else delete gn[el.dataset.g]; commit('campus', '그룹 이름 수정'); render(); };
-CH['kg-origin'] = el => { const o = (S.campus.grpOrigin = S.campus.grpOrigin || {}); if (el.value) o[el.dataset.g] = el.value; else delete o[el.dataset.g]; commit('campus', '그룹 처음 개강월 수정'); render(); };
+CH['kg-origin'] = el => { if (el.value && !/^(19|2d)dd-dd$/.test(el.value)) return; const o = (S.campus.grpOrigin = S.campus.grpOrigin || {}); if (el.value) o[el.dataset.g] = el.value; else delete o[el.dataset.g]; commit('campus', '그룹 처음 개강월 수정'); render(); };
 CH['mg-done'] = el => { S.ui.mgDone = el.checked; render(); };
 ACT['mg-sort'] = b => { S.ui.mgSort = b.dataset.v; render(); };
 /* ---- 선생님별 시간표(월별): 선생님을 체크하고 달을 고르면 요일 × 타임으로 그 달 수업이 나와요. 개강·종강이 그 달에 있으면 날짜도 표시 ---- */
@@ -7473,7 +7473,7 @@ document.addEventListener('click', ev => {
 });
 /* 날짜 칸: 직접 타이핑하는 동안에는 이동하지 않고, 엔터(또는 칸을 벗어날 때) 해당 날짜로 이동해요. 달력에서 고르면 바로 이동 */
 (() => {
-  const isD = el => el && el.matches && el.matches('input[type="date"]');
+  const isD = el => el && el.matches && el.matches('input[type="date"],input[type="month"]');
   const fire = el => { el._fire = true; try { el.dispatchEvent(new Event('change', { bubbles: true })); } finally { el._fire = false; } };
   document.addEventListener('keydown', ev => { const el = ev.target; if (!isD(el)) return;
     if (ev.key === 'Enter') { if (el._pend) { el._pend = false; if (el.value) fire(el); } return; }
