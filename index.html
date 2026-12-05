@@ -7494,11 +7494,11 @@ document.addEventListener('click', ev => {
 });
 /* 날짜 칸: 직접 타이핑하는 동안에는 이동하지 않고, 엔터(또는 칸을 벗어날 때) 해당 날짜로 이동해요. 달력에서 고르면 바로 이동 */
 (() => {
-  const isD = el => el && el.matches && el.matches('input[type="date"],input[type="month"]');
+  const isD = el => el && el.matches && el.matches('input[type="date"],input[type="month"],input[type="time"]');
   const fire = el => { el._fire = true; try { el.dispatchEvent(new Event('change', { bubbles: true })); } finally { el._fire = false; } };
   document.addEventListener('keydown', ev => { const el = ev.target; if (!isD(el)) return;
     if (ev.key === 'Enter') { if (el._pend) { el._pend = false; if (el.value) fire(el); } return; }
-    if (/^\d$|^(ArrowUp|ArrowDown|Backspace|Delete)$/.test(ev.key)) el._typed = Date.now(); }, true);
+    if (/^\d$|^[apAP]$|^(ArrowUp|ArrowDown|Backspace|Delete)$/.test(ev.key)) el._typed = Date.now(); }, true);
   document.addEventListener('change', ev => { const el = ev.target; if (!isD(el) || el._fire) return;
     if (el._typed && Date.now() - el._typed < 1500) { ev.stopImmediatePropagation(); el._pend = true; } }, true);
   document.addEventListener('focusout', ev => { const el = ev.target; if (!isD(el) || !el._pend) return; setTimeout(() => { if (document.activeElement === el || !el._pend) return; el._pend = false; if (el.value) fire(el); }, 0); }, true);
