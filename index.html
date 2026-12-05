@@ -233,7 +233,7 @@ tr.rp-dh>td{background:var(--surface2,#f3f5f8);padding:6px 10px;border-top:1px s
 .ci{flex:1;display:flex;align-items:baseline;gap:8px;border:1px solid var(--line);background:var(--surface);border-radius:7px;padding:5px 10px;min-height:34px;font-size:13px;cursor:pointer;text-align:left;line-height:1.45}
 .ci:hover{border-color:var(--accent)}
 .ci .ci-m{display:inline-block;width:1.1em;font-weight:700;flex:none}
-.ci .ci-l{flex:none;width:3.6em}.ci .ci-cc{flex:none;font-size:10.5px;font-weight:700;background:#e3edf7;color:#27507a;border-radius:8px;padding:0 6px;margin-right:5px;align-self:center;white-space:nowrap}
+.ci .ci-sd{flex:none;margin-left:auto;padding-left:8px;font-size:11px;font-weight:600;color:var(--muted,#6b7280);white-space:nowrap}.ci .ci-sd{display:none}#cld-detail .ci .ci-sd{display:inline}.ci .ci-l{flex:none;width:3.6em}.ci .ci-cc{flex:none;font-size:10.5px;font-weight:700;background:#e3edf7;color:#27507a;border-radius:8px;padding:0 6px;margin-right:5px;align-self:center;white-space:nowrap}
 .ci .ci-v{flex:1;min-width:0;overflow-wrap:anywhere}
 .ci.done{background:var(--good-soft);color:var(--good);border-color:var(--good)}
 .ci.miss{background:var(--bad-soft);color:var(--bad);border-color:var(--bad)}
@@ -4723,6 +4723,20 @@ function ciFind(lab, t, es) {
   const e = es.find(x => { const v = val(x); return v && sp(v).includes(st); }) || es.find(x => { const v = val(x); return v && ciHas(v, t); });
   return e ? e.c : '';
 }
+function ciFindE(lab, t, es) {
+  if (lab === '누테') { const m = t.match(/^(?:(중d-d)s+)?(d+)/); if (!m) return null; return es.find(x => x.n === +m[2] && (!m[1] || cn(x.c) === m[1])) || null; }
+  const g = ciGetter(lab); if (!g) return null;
+  const val = x => { const r = planRow(x.c, x.n); return r ? g(r) : ''; };
+  const sp = x => String(x || '').replace(/s+/g, '').toLowerCase(), st = sp(t);
+  return es.find(x => { const v = val(x); return v && sp(v).includes(st); }) || es.find(x => { const v = val(x); return v && ciHas(v, t); }) || null;
+}
+function ciSd(cls, date, lab, text) {
+  try { let t = String(text || '').trim(); if (!cls || !t || /총괄/.test(t)) return null; t = t.replace(/^(?:쎈|최상위|에이급|누테|누적테스트|A급)s+/, '');
+    const e = ciFindE(lab, t, ntSess(cls, date, lab !== '누테')) || ciFindE(lab, t, tl(cls).filter(x => x.d <= date).reverse());
+    return e ? { d: e.d, n: e.n, c: e.c } : null;
+  } catch (e) { return null; }
+}
+const sdTxt = sd => mdw(sd.d) + ' ' + sd.n + '회차';
 function ciCc(cls, date, lab, text) {
   try { const t = String(text || '').trim(); if (!cls || !t || /^중\d-\d\s/.test(t) || /총괄/.test(t)) return '';
     return ciFind(lab, t, ntSess(cls, date, lab !== '누테')) || '';
@@ -4745,7 +4759,7 @@ function itemsOf(date, s) {
   const jTA = (f, tx) => { if (!jAuto(f) || !jf.hw.length || !jf.pre) return tx; if (jf.pre === jf.hw.length) return ''; if ((f !== 't' && f !== 'a') || f in jf.cm) return tx; const seen = []; jf.hw.filter(y => y.d >= J).forEach(y => { const r = planRow(y.c, y.n); const v = r ? (f === 't' ? fmtTop(r.top) : fmtA(r.a)) : ''; if (v && !seen.includes(v)) seen.push(v); }); return seen.join(', '); };
   ['n', 't', 'a', 's'].forEach(f => { let tx = f in ov ? ov[f] : (cls ? (bxPicked('s', date, cls.id, f) ? bxVal('s', date, cls, f) : '') : cm[f]); if (tx && f !== 'n') tx = jTA(f, tx); if (tx && f !== 'n' && cls && !(f in ov)) tx = fOut('s', date, cls.id, f, tx);
     if (tx) { (f === 'n' ? normN(tx).split(' · ').map(x => x.trim()).filter(Boolean) : [tx]).forEach((seg, si) => { const sp = f === 'n' ? splitRounds(seg) : fToks(f, seg); const base = si ? `c:${f}~${si}` : 'c:' + f;
-        sp.forEach((p, j) => { if (f === 'n' && !(f in ov) && cls && !nOk('s', date, cls.id, p)) return; if (f === 'n' && jAuto('n') && tokPre(p)) return; const key = j ? `${base}.${j}` : base; if (j && (f === 'n' ? legacy : date < SPLIT_TA)) lk[key] = base; common.push({ key, lab: CI_LAB[f], text: p, seg, ov: f in ov, full: tx, sub: si > 0 || j > 0, ca: ciCc(cls, date, CI_LAB[f], p), cc: (() => { const a = ciCc(cls, date, CI_LAB[f], p); return a && a !== curC ? a : ''; })() }); }); }); } });
+        sp.forEach((p, j) => { if (f === 'n' && !(f in ov) && cls && !nOk('s', date, cls.id, p)) return; if (f === 'n' && jAuto('n') && tokPre(p)) return; const key = j ? `${base}.${j}` : base; if (j && (f === 'n' ? legacy : date < SPLIT_TA)) lk[key] = base; common.push({ key, lab: CI_LAB[f], text: p, seg, ov: f in ov, full: tx, sub: si > 0 || j > 0, sd: ciSd(cls, date, CI_LAB[f], p), ca: ciCc(cls, date, CI_LAB[f], p), cc: (() => { const a = ciCc(cls, date, CI_LAB[f], p); return a && a !== curC ? a : ''; })() }); }); }); } });
   const lnote = cls ? (bxPicked('s', date, cls.id, 'l') ? fOut('s', date, cls.id, 'l', bxVal('s', date, cls, 'l')) : '') : cm.l; const note = lnote ? { key: 'c:l', lab: '강의노트', text: lnote } : null;
   let indiv, carried = false;
   let xcc = {};
@@ -4757,7 +4771,7 @@ function itemsOf(date, s) {
     Object.keys(lk).forEach(key => { if (k2[key] === undefined && k[lk[key]] !== undefined) k2[key] = k[lk[key]]; });
     indiv.forEach(tx => { const m = tx.match(CI_PRE); if (!m || !/^(누테|누적테스트)$/.test(m[1])) return; const pts = splitRounds(tx.slice(m[0].length).trim()); pts.forEach((_, j) => { const key = 'i|' + tx + '~' + j; if (j && k2[key] === undefined && k['i|' + tx] !== undefined) k2[key] = k['i|' + tx]; }); });
   }
-  return { common, note, indiv: indiv.map(tx => { let ca = xcc[tx] || ''; if (!ca) { const m = tx.match(CI_PRE); if (m) ca = ciCcFb(cls, date, ({ '누적테스트': '누테', 'A급': '에이급' })[m[1]] || m[1], tx.slice(m[0].length).trim()); } return { key: 'i|' + tx, text: tx, carried, ca, cc: ca && ca !== curC ? ca : '' }; }), k: k2, carried };
+  return { common, note, indiv: indiv.map(tx => { let ca = xcc[tx] || ''; if (!ca) { const m = tx.match(CI_PRE); if (m) ca = ciCcFb(cls, date, ({ '누적테스트': '누테', 'A급': '에이급' })[m[1]] || m[1], tx.slice(m[0].length).trim()); } return { key: 'i|' + tx, text: tx, carried, ca, cc: ca && ca !== curC ? ca : '', sdFn: (lb, body) => ciSd(cls, date, lb, body) }; }), k: k2, carried };
 }
 function carryOf(pd, s) {
   const it = itemsOf(pd, s); const out = []; const old = pd < SPLIT_FROM; const cc = {}; out.cc = cc; const cur = (() => { try { const cl = clsById(s.cls), nx = cl && courseInfo(cl, addDays(pd, 7)); return nx && nx.cur ? nx.cur.c : ''; } catch (e) { return ''; } })();
@@ -4782,7 +4796,7 @@ function dispItems(it) {
   it.common.filter(c => c.key !== 'c:l').forEach(c => rows.push({ key: c.key, lab: c.lab, text: c.text, indiv: false, ov: c.ov, full: c.full, sub: c.sub, cc: c.cc, ca: c.ca }));
   it.indiv.forEach(i => { const m = i.text.match(CI_PRE); const lab = m ? norm(m[1]) : '기타'; const body = m ? i.text.slice(m[0].length).trim() : i.text;
     const pts = lab === '누테' ? splitRounds(body) : [body];
-    pts.forEach((pt, j) => rows.push({ key: j ? i.key + '~' + j : i.key, lab, text: pt, full: i.text, indiv: true, carried: i.carried, sub: j > 0, cc: i.cc, ca: i.ca })); });
+    pts.forEach((pt, j) => rows.push({ key: j ? i.key + '~' + j : i.key, lab, text: pt, full: i.text, indiv: true, carried: i.carried, sub: j > 0, cc: i.cc, ca: i.ca, sd: i.sdFn ? i.sdFn(lab, pt) : null })); });
   const rank = l => { const x = CI_ORDER.indexOf(l); return x < 0 ? 99 : x; };
   return rows.map((r, i) => [r, i]).sort((a, b) => rank(a[0].lab) - rank(b[0].lab) || a[1] - b[1]).map(x => x[0]);
 }
@@ -4795,7 +4809,7 @@ function ciBtn(date, s, it, k) {
     return `<div class="ciw"><input type="text" class="ci-ed" aria-label="${esc(it.lab)} 내용 수정" data-ch="ci-edit" data-d="${date}" data-s="${s.id}" data-k="${esc(it.key)}" value="${esc(cur)}" style="flex:1 1 0;min-width:0">${it.ov ? `<button class="ci-x" style="font-size:12px;white-space:nowrap" data-act="ci-ov-reset" data-d="${date}" data-s="${s.id}" data-k="${esc(it.key)}">원래대로</button>` : ''}${!it.indiv && String(it.key).startsWith('c:') ? `<button class="ci-x" data-act="ci-com-del" data-d="${date}" data-s="${s.id}" data-k="${esc(it.key)}" aria-label="${esc(it.text)} 항목 삭제">×</button>` : ''}${it.indiv ? `<button class="ci-x" data-act="ci-del" data-d="${date}" data-s="${s.id}" data-k="${esc(it.key)}" aria-label="${esc(it.text)} 항목 삭제">×</button>` : ''}</div>`;
   }
   const st = k[it.key]; const cls = (st === 1 ? ' done' : (st === 0 ? ' miss' : '')) + (it.indiv ? (it.carried ? ' car' : ' ind') : '');
-  return `<div class="ciw"><button class="ci${cls}" title="${it.indiv ? (it.carried ? '지난 클리닉에서 넘어온 이월 과제' : '이 학생만 추가한 개별 과제') : ''}" data-act="ci" data-d="${date}" data-s="${s.id}" data-k="${esc(it.key)}" aria-label="${esc(it.lab + ' ' + it.text)}: ${st === 1 ? '완료' : st === 0 ? '미완료' : '표시 안 함'}"><span class="ci-m" aria-hidden="true">${st === 1 ? '✓' : st === 0 ? '✕' : '○'}</span><b class="ci-l">${esc(it.lab)}</b>${it.cc ? `<span class="ci-cc">${esc(cn(it.cc))}</span>` : ''}<span class="ci-v">${esc(it.text)}</span></button></div>`;
+  return `<div class="ciw"><button class="ci${cls}" title="${it.indiv ? (it.carried ? '지난 클리닉에서 넘어온 이월 과제' : '이 학생만 추가한 개별 과제') : ''}" data-act="ci" data-d="${date}" data-s="${s.id}" data-k="${esc(it.key)}" aria-label="${esc(it.lab + ' ' + it.text)}: ${st === 1 ? '완료' : st === 0 ? '미완료' : '표시 안 함'}"><span class="ci-m" aria-hidden="true">${st === 1 ? '✓' : st === 0 ? '✕' : '○'}</span><b class="ci-l">${esc(it.lab)}</b>${it.cc ? `<span class="ci-cc">${esc(cn(it.cc))}</span>` : ''}<span class="ci-v">${esc(it.text)}</span>${it.sd ? `<span class="ci-sd">${esc(sdTxt(it.sd))}</span>` : ''}</button></div>`;
 }
 ACT['cl-bulk'] = () => { if (S.ui.clBulk) { const n = ciApplyDels(); if (n) toast(`${n}개를 삭제하고 저장했어요`); } S.ui.clBulk = !S.ui.clBulk; render(); };
 const clBulkBtn = () => `<button class="btn sm${S.ui.clAdd ? ' pri' : ''}" data-act="cl-add-tgl" aria-pressed="${!!S.ui.clAdd}" title="개별 추가과제 칸을 펼치거나 접어요">${S.ui.clAdd ? '▾ 개별추가 접기' : '▸ 개별추가'}</button> <button class="btn sm${S.ui.clBulk ? ' pri' : ''}" data-act="cl-bulk" aria-pressed="${!!S.ui.clBulk}" title="이 표의 과제 목록을 여러 학생 한꺼번에 고쳐요">${S.ui.clBulk ? '✓ 편집 끝' : '✎ 편집'}</button>`;
@@ -4915,7 +4929,7 @@ const cqMk = st => st === 1 ? '✓' : st === 0 ? '✕' : '○';
 function cldProgHtml(a, p) { return a === '결석' ? '<span class="muted">-</span>' : `<span class="${p.tot > 0 && p.done >= p.tot ? 'cl-pdone' : ''}"><b>${p.done}</b>/${p.tot}</span>${p.miss ? ` <span class="pill bad" title="미완료로 표시한 항목">✕${p.miss}</span>` : ''}`; }
 function cqChip(date, s, i, k) {
   const st = k[i.key]; const cls = (st === 1 ? ' done' : (st === 0 ? ' miss' : '')) + (i.indiv ? (i.carried ? ' car' : ' ind') : '');
-  return `<button type="button" class="ci cq${cls}" title="${esc(i.lab + ' ' + i.text)}${i.indiv ? (i.carried ? ' (지난 클리닉에서 넘어온 이월 과제)' : ' (이 학생만 추가한 개별 과제)') : ''}" data-act="cq" data-d="${date}" data-s="${s.id}" data-k="${esc(i.key)}"><span class="ci-m" aria-hidden="true">${cqMk(st)}</span><b class="ci-l">${esc(i.lab)}</b>${i.cc ? `<span class="ci-cc">${esc(cn(i.cc))}</span>` : ''}<span class="ci-v">${esc(i.text)}</span></button>`;
+  return `<button type="button" class="ci cq${cls}" title="${esc(i.lab + ' ' + i.text)}${i.indiv ? (i.carried ? ' (지난 클리닉에서 넘어온 이월 과제)' : ' (이 학생만 추가한 개별 과제)') : ''}" data-act="cq" data-d="${date}" data-s="${s.id}" data-k="${esc(i.key)}"><span class="ci-m" aria-hidden="true">${cqMk(st)}</span><b class="ci-l">${esc(i.lab)}</b>${i.cc ? `<span class="ci-cc">${esc(cn(i.cc))}</span>` : ''}<span class="ci-v">${esc(i.text)}</span>${i.sd ? `<span class="ci-sd">${esc(sdTxt(i.sd))}</span>` : ''}</button>`;
 }
 /* 학생 줄 바로 아랫줄: 누테 · 최상위 · 에이급 · 쎈/기타 네 칸에 맞춰 과제 칩을 세로로 */
 function cqSub(r, date) {
