@@ -4765,7 +4765,7 @@ function itemsOf(date, s) {
   let xcc = {};
   if (Array.isArray(e.xs)) { indiv = e.xs.slice(); xcc = e.xc || {}; }
   else if (e.x) indiv = splitItems(e.x);
-  else { const pd = prevClinicDate(date); indiv = pd && !(J && pd < J) ? carryOf(pd, s) : []; xcc = indiv.cc || {}; carried = indiv.length > 0; }
+  else { const pd = prevClinicDate(date); indiv = pd && !(J && pd < J) ? carryOf(pd, s) : []; xcc = indiv.cc || {}; if (J && cls && indiv.length) indiv = indiv.filter(tx => { const m = String(tx).match(CI_PRE); if (!m) return true; const sd = ciSd(cls, date, ({ '누적테스트': '누테', 'A급': '에이급' })[m[1]] || m[1], tx.slice(m[0].length).trim()); return !(sd && sd.d < J); }); carried = indiv.length > 0; }
   const k2 = Object.assign({}, k);
   if (legacy) {
     Object.keys(lk).forEach(key => { if (k2[key] === undefined && k[lk[key]] !== undefined) k2[key] = k[lk[key]]; });
