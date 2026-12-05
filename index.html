@@ -4793,7 +4793,7 @@ function ciMaterialize(date, s) { const it = itemsOf(date, s); clSet(date, s.id,
 const CI_ORDER = ['누테', '최상위', '에이급', '쎈'];
 function dispItems(it) {
   const norm = l => ({ '누적테스트': '누테', 'A급': '에이급' })[l] || l; const rows = [];
-  it.common.filter(c => c.key !== 'c:l').forEach(c => rows.push({ key: c.key, lab: c.lab, text: c.text, indiv: false, ov: c.ov, full: c.full, sub: c.sub, cc: c.cc, ca: c.ca }));
+  it.common.filter(c => c.key !== 'c:l').forEach(c => rows.push({ key: c.key, lab: c.lab, text: c.text, indiv: false, ov: c.ov, full: c.full, sub: c.sub, cc: c.cc, ca: c.ca, sd: c.sd }));
   it.indiv.forEach(i => { const m = i.text.match(CI_PRE); const lab = m ? norm(m[1]) : '기타'; const body = m ? i.text.slice(m[0].length).trim() : i.text;
     const pts = lab === '누테' ? splitRounds(body) : [body];
     pts.forEach((pt, j) => rows.push({ key: j ? i.key + '~' + j : i.key, lab, text: pt, full: i.text, indiv: true, carried: i.carried, sub: j > 0, cc: i.cc, ca: i.ca, sd: i.sdFn ? i.sdFn(lab, pt) : null })); });
@@ -5028,7 +5028,7 @@ function clShell(date, body, view) {
   const all = clDayRows(date); const nNone = all.filter(r => !r.a).length;
   const tab = (k, l) => `<button role="tab" data-act="cl-view" data-v="${k}" aria-selected="${view === k}" style="border:0;background:none;padding:8px 14px;font:inherit;font-weight:${view === k ? 800 : 500};cursor:pointer;border-bottom:3px solid ${view === k ? 'var(--accent)' : 'transparent'};color:${view === k ? 'var(--accent)' : 'var(--ink)'}">${l}</button>`;
   return `<div class="row" style="flex-wrap:wrap"><div class="grow"><h2>토요 의무클리닉</h2></div>
-    <div class="row"><button class="btn" data-act="cl-week" data-n="-1" aria-label="이전 주">‹</button><input type="date" style="width:auto" aria-label="클리닉 날짜" data-ch="cl-date" value="${date}"><button class="btn" data-act="cl-week" data-n="1" aria-label="다음 주">›</button><button class="btn" data-act="ros-export-wn" title="학생 명단과 6주치 범위를 오답이음으로 보내요">내보내기</button></div></div>
+    <div class="row"><button class="btn" data-act="cl-week" data-n="-1" aria-label="이전 주">‹</button><input type="date" style="width:auto" aria-label="클리닉 날짜" data-ch="cl-date" value="${date}"><button class="btn" data-act="cl-week" data-n="1" aria-label="다음 주">›</button><button class="btn${date === satOnOrAfter(todayStr()) ? ' pri' : ''}" data-act="cl-thisweek" title="이번 주 토요 클리닉 날짜로 이동">이번 주</button><button class="btn" data-act="ros-export-wn" title="학생 명단과 6주치 범위를 오답이음으로 보내요">내보내기</button></div></div>
   <details class="small muted"><summary style="cursor:pointer">이용 안내</summary><div style="padding:6px 0">시간 1타임 오전 10시 · 2타임 낮 12시 · 3타임 오후 2시 (각 약 2시간). 반별 공통 범위는 학생마다 기본으로 들어가고, 항목을 눌러 완료/미완료를 표시해요. 끝내지 못한 항목은 다음 클리닉의 개별 추가과제로 이월돼요. 고정 타임은 명단 탭에서 바꾸고, 여기서 바꾸는 타임은 이번 회차에만 적용돼요.</div></details>
   ${clHol(date) ? `<div class="banner bad">🚫 이 날(${tmDay(date)}) 클리닉은 휴강이에요. 이 날 다룰 회차는 다음 클리닉 공통 범위에 이어서 들어가요.</div>` : ''}
   ${dowOf(date) !== 6 ? `<div class="banner">선택한 날짜가 토요일이 아니에요. 보강이라면 그대로 기록해도 돼요.</div>` : ''}
@@ -5095,6 +5095,7 @@ CH['stu-lec'] = el => { const s = S.roster.students.find(x => x.id === el.datase
 CH['cl-date'] = el => { if (el.value) { S.ui.cdate = el.value; render(); } };
 ACT['cl-tab'] = b => { S.ui.clTab = b.dataset.t; S.ui.clQ = ''; render(); };
 ACT['cl-cls'] = b => { S.ui.clCls = b.dataset.id; S.ui.clQ = ''; render(); };
+ACT['cl-thisweek'] = () => { S.ui.cdate = satOnOrAfter(todayStr()); render(); };
 ACT['cl-week'] = b => { S.ui.cdate = addDays(clDate(), 7 * +b.dataset.n); render(); };
 function setSlotOnce(date, s, v) {
   const fixed = s.clinic || ''; const val = v === '=' ? null : (v === '-' ? '-' : v);
