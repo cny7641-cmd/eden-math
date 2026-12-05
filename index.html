@@ -1505,9 +1505,9 @@ function persist(name, desc) {
   if (cur === prev) return;
   const dirty = (name in P.state) && P.state[name] !== P.saved[name];
   if (P.forceAuto || (name === 'clinic' && S.ui.tab === 'clinic' && S.ui.clBulk)) { if (dirty) P.undo = P.undo.filter(u => u.name !== name); autoSave(name, cur); return; }
-  if (!dirty && !P.noAuto) { let rem = true; try { rem = P.saved[name] == null ? false : hasRemoval(JSON.parse(P.saved[name]), JSON.parse(cur)); } catch (e) { rem = true; } if (!rem) { autoSave(name, cur); return; } }
-  P.undo.push({ name, prev, desc: desc || defaultDesc(name) }); if (P.undo.length > 300) P.undo.shift();
-  P.state[name] = cur; updateBar(); saveAsk();
+  const before = P.saved[name]; let rem = true; try { rem = before == null ? false : hasRemoval(JSON.parse(before), JSON.parse(cur)); } catch (e) { rem = true; }
+  if (before == null || !(rem || P.noAuto)) { autoSave(name, cur); return; }
+  autoSave(name, cur); toastUndo((desc || defaultDesc(name)) + ' · 저장됨', () => { applyDoc(name, before); P.forceAuto = true; try { persist(name, '되돌리기'); } finally { P.forceAuto = false; } S.ui.armAll = false; render(); toast('되돌렸어요'); });
 }
 function updateBar() {
   const names = pendingNames(); const bar = $('#savebar');
@@ -1584,6 +1584,7 @@ let toastT = null;
 function toast(msg) {
   try { if (typeof msg === 'string' && msg.includes('저장을 눌러야 기록돼요') && !pendingNames().length) msg = msg.replace(/\.?\s*저장을 눌러야 기록돼요/, ' · 자동으로 저장했어요'); } catch (e) { }
   let t = $('#toast'); if (!t) { t = document.createElement('div'); t.id = 'toast'; t.className = 'toast'; t.setAttribute('role', 'status'); document.body.appendChild(t); }
+  if (window.__toastUndo && !t.hidden && t.querySelector('[data-act="toast-undo"]')) { t.innerHTML = esc(String(msg)) + ' <button type="button" class="btn sm" data-act="toast-undo" style="margin-left:8px">되돌리기</button>'; clearTimeout(toastT); toastT = setTimeout(() => { t.hidden = true; window.__toastUndo = null; }, 12000); return; }
   t.textContent = msg; t.hidden = false; clearTimeout(toastT); toastT = setTimeout(() => { t.hidden = true; }, 2600);
 }
 /* 저장 확인 팝업: 삭제처럼 [저장]을 눌러야 기록되는 변경이 생기면 바로 물어봐요 */
@@ -7451,7 +7452,7 @@ CH['bg-edit'] = el => {
 // 완료·보강 제외: 누르면 바로 저장되고, 잠깐 뜨는 [되돌리기]로 취소
 function toastUndo(msg, fn) {
   let t = $('#toast'); if (!t) { toast(msg); t = $('#toast'); }
-  window.__toastUndo = fn; t.innerHTML = esc(msg) + ' <button type="button" class="btn sm" data-act="toast-undo" style="margin-left:8px">되돌리기</button>'; t.hidden = false; clearTimeout(toastT); toastT = setTimeout(() => { t.hidden = true; window.__toastUndo = null; }, 7000);
+  window.__toastUndo = fn; t.innerHTML = esc(msg) + ' <button type="button" class="btn sm" data-act="toast-undo" style="margin-left:8px">되돌리기</button>'; t.hidden = false; clearTimeout(toastT); toastT = setTimeout(() => { t.hidden = true; window.__toastUndo = null; }, 12000);
 }
 ACT['toast-undo'] = () => { const f = window.__toastUndo; window.__toastUndo = null; const t = $('#toast'); if (t) t.hidden = true; if (f) f(); };
 function bgApply(items, mut, msg, label) {
