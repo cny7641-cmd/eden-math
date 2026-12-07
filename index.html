@@ -1293,7 +1293,6 @@ function nextDow(date, dow) { let d = addDays(date, 1); while (dowOf(d) !== dow)
 /* 고정업무(자동 생성 업무) 기본 문구. 설정 > 고정업무 관리에서 고칠 수 있어요 */
 const FX = {
   print: { n: '수업준비 · 프린트·데스크 전달', t: '{반} 누적테스트 {회}회 프린트·데스크 전달', v: '{반} {회}' },
-  hw: { n: '과제검사', t: '{반} {전회}회차 과제검사', v: '{반} {전회}' },
   grade: { n: '문자발송 · 성적·실제 진도 정리', t: '{반} {회}회 성적·실제 진도 정리', v: '{반} {회}' },
   absent: { n: '결석 안내', t: '{이름} {회}회 누적테스트 파일·수업 영상 안내', v: '{이름} {회}' },
   review: { n: '총괄안내문자발송', t: '{반} {회}회 {총괄}총괄안내문자발송{평가}', v: '{반} {회} {총괄} {평가}' },
@@ -1331,7 +1330,6 @@ function autoTasksRaw(date) {
     curFxCls = cls; const e = entryOn(cls, date);
     if (e) {
       push('print', `${date}|print|${cls.id}`, fxT('print', { 반: cls.name, 회: e.n }), { cls: cls.id });
-      { const tt = tl(cls), ix = tt.indexOf(e); if (ix > 0) push('hw', `${date}|hw|${cls.id}`, fxT('hw', { 반: cls.name, 회: e.n, 전회: tt[ix - 1].n }), { cls: cls.id }); } /* 첫 수업(1-1)만 과제검사 없음 */
       push('grade', `${date}|grade|${cls.id}`, fxT('grade', { 반: cls.name, 회: e.n }), { cls: cls.id, rec: sessKey(cls, e) });
       const rec = getRec(cls, e);
       if (rec) Object.values(rec.r || {}).forEach(x => { if (stOf(x) === 'abs' && x.name) push('absent', `${date}|abs|${cls.id}|${x.name}`, fxT('absent', { 이름: x.name, 회: e.n }), { cls: cls.id }); });
@@ -7412,7 +7410,7 @@ function bgRowHtml(x, o) {
   const preset = k === '토' && !x.in && !x.out && (sl === '1' || sl === '3') ? `<button class="btn sm" data-act="bg-preset" data-id="${x.id}">${sl === '1' ? '2시까지 연장' : '12시 등원'}</button>` : '';
   const main = `<tr class="${x.done ? 'done-row' : ''}"><td style="white-space:nowrap;font-weight:700">${o.view !== "today" && !x.d ? whenTxt : esc(whenTxt)}</td>
     <td style="white-space:nowrap">${nameLk(s)} ${cchip(s.cls)}${grp}</td>
-    <td class="small">${stPill} ${esc(x.memo || (x.why === '클리닉 결석' ? '클리닉 결석 보강' : x.why))}</td>
+    <td class="small">${stPill} ${x.why === '클리닉 결석' && x.from ? `<span class="pill acc">${mdw(x.from)} 클리닉</span> ` : ''}${esc(x.memo || (x.why === '클리닉 결석' ? '결석 보강' : x.why))}</td>
     <td style="white-space:nowrap;text-align:right">${act} ${sl2(`<button class="btn sm" ${bw} data-act="bg-open" data-id="${x.id}" aria-expanded="${open}">${open ? '접기' : '수정'}</button>`, 60)}</td></tr>`;
   if (!open) return main;
   return main + `<tr><td colspan="4" style="background:var(--bg-soft,#f6f7f4)"><div class="row" style="gap:10px;flex-wrap:wrap;align-items:flex-end">
