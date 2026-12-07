@@ -44,7 +44,7 @@
   function openHw(list) {
     if (!list || !list.length) return '<div class="er-ok">미완료 과제가 없어요. 잘하고 있어요 👍</div>';
     return '<div class="er-tw"><table><thead><tr><th>날짜</th><th>수업</th><th>과제</th><th>상태</th></tr></thead><tbody>' + list.map(function (h) {
-      return '<tr><td>' + esc(md(h.d)) + '</td><td>' + esc(cn(h.c)) + ' ' + h.n + '회</td><td>' + esc(h.item) + '</td><td><span class="er-pill ' + (h.st === '미제출' ? 'bad' : 'warn') + '">' + esc(h.st) + '</span></td></tr>';
+      return '<tr><td>' + esc(md(h.d) || '-') + '</td><td>' + esc(cn(h.c)) + (h.n ? ' ' + h.n + '회' : '') + '</td><td>' + esc(h.item) + '</td><td><span class="er-pill ' + (/미제출/.test(h.st) ? 'bad' : 'warn') + '">' + esc(h.st) + '</span></td></tr>';
     }).join('') + '</tbody></table></div>';
   }
 
@@ -98,7 +98,7 @@
       if (fin.length) h += card('총괄평가', (P.finMax || 20) + '점 만점', '<div class="er-tw"><table><thead><tr><th>구분</th><th>시험일</th><th class="n">점수</th><th class="n">전체 평균</th><th class="n">최고점</th></tr></thead><tbody>' +
         fin.map(function (x) { return '<tr><td>' + esc(x.name) + '</td><td>' + esc(md(x.d)) + '</td><td class="n"><b>' + x.t + '</b></td><td class="n">' + (x.a != null ? f1(x.a) : '-') + '</td><td class="n">' + (x.m != null ? x.m : '-') + '</td></tr>'; }).join('') + '</tbody></table></div>');
     }
-    h += card('미완료 과제', mode === 'month' ? esc(P.month.replace('-', '년 ')) + '월' : cn(B.c) + '과정', openHw(B.hwOpen));
+    h += card('미완료 과제', B.hwAll ? '지금 남아 있는 과제 전체' : mode === 'month' ? esc(P.month.replace('-', '년 ')) + '월' : cn(B.c) + '과정', openHw(B.hwOpen));
     h += card('영역별 정답률', mode === 'month' ? '이달 누적' : cn(B.c) + '과정 누적', kinds(B.kinds, '문항이 나온 과정(행)과 출처(열)별 정답률이에요. 작은 글씨는 맞힌 문항/전체 문항과 반 평균이에요.'));
     h += card('단원별 출제·오답·정답률', mode === 'month' ? '이달 누적' : cn(B.c) + '과정 누적', units(B.units));
     if (mode === 'month' && (B.notes || []).length) h += card('선생님 안내', '', B.notes.map(function (x) { return '<div class="er-note"><b>' + esc(md(x.d)) + ' · ' + esc(cn(x.c)) + ' ' + x.n + '회</b><p>' + esc(x.text) + '</p></div>'; }).join(''));
