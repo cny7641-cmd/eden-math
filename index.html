@@ -6652,7 +6652,7 @@ const kiHtml = (it, d) => {
 
 R.campus = () => {
   if (!S.campus) S.campus = normCampus({});
-  let v = S.ui.campV || 'ops'; if (v === 'timeline' || v === 'course') v = S.ui.campV = 'ops'; if (v === 'week' || v === 'month') v = S.ui.campV = 'list'; if (v === 'mgmt' || v === 'tt') { S.ui.opsV = v === 'tt' ? 'tt' : (S.ui.opsV || 'course'); v = S.ui.campV = 'ops'; } if (v === 'board') S.ui.campT = 'all'; const d = S.ui.date; const f = S.ui.campT || 'all';
+  let v = S.ui.campV || 'board'; if (v === 'timeline' || v === 'course') v = S.ui.campV = 'ops'; if (v === 'week' || v === 'month') v = S.ui.campV = 'list'; if (v === 'mgmt' || v === 'tt') { S.ui.opsV = v === 'tt' ? 'tt' : (S.ui.opsV || 'course'); v = S.ui.campV = 'ops'; } if (v === 'board') S.ui.campT = 'all'; const d = S.ui.date; const f = S.ui.campT || 'all';
   if (S.ui.campSub === 'week' || S.ui.campSub === 'month') S.ui.campSub = 'list';
   const inSub = v === 'course' || v === 'list';
   const views = [['board', '과정 보드'], ['ops', '운영 현황'], ['hol', '학원일정']];
@@ -7504,7 +7504,7 @@ function bgStuHtml(s) {
 }
 (() => { const st = document.createElement('style'); st.textContent = '#view h2:not(.card h2):not(section h2):not(details h2){cursor:pointer}'; document.head.appendChild(st); document.addEventListener('click', ev => { const h = ev.target.closest && ev.target.closest('#view h2'); if (!h || h.closest('.card,section,details,.ops-dr')) return; window.scrollTo({ top: 0, behavior: 'smooth' }); const d = document.querySelector('#view .ops-dr'); if (d) d.scrollTop = 0; }); })();
 document.addEventListener('click', ev => { const b = ev.target.closest && ev.target.closest('#view .seg button[aria-pressed="true"], #view [role="tab"][aria-selected="true"]'); if (!b) return; setTimeout(() => { render(); window.scrollTo(0, 0); const d = document.querySelector('#view .ops-dr'); if (d) d.scrollTop = 0; }, 0); });
-ACT.tab = b => { if (b.dataset.k === 'rpt') { b = { dataset: { k: 'student' } }; S.ui.achTab = 'rpt'; } S.ui.imgOpen = null; S.ui.secOpen = null; S.ui.imgTbl = null; if (b.dataset.k === 'student') S.ui.stuView = 'list'; S.ui.tab = b.dataset.k; S.ui.arm = null; render(); window.scrollTo(0, 0); };
+ACT.tab = b => { if (b.dataset.k === 'rpt') { b = { dataset: { k: 'student' } }; S.ui.achTab = 'rpt'; } S.ui.imgOpen = null; S.ui.secOpen = null; S.ui.imgTbl = null; if (b.dataset.k === 'student') S.ui.stuView = 'list'; if (b.dataset.k === 'campus') { S.ui.campV = 'board'; S.ui.campCls = null; S.ui.campPick = null; } S.ui.tab = b.dataset.k; S.ui.arm = null; render(); window.scrollTo(0, 0); };
 function setDate(d) { if (!d) return; S.ui.date = d; S.ui.calSel = null; S.ui.sk = null; S.ui.imgResult = null; PENDING.length = 0; render(); }
 document.addEventListener('click', ev => {
   const b = ev.target.closest('[data-act]'); if (!b) return; const f = ACT[b.dataset.act]; if (!f) return;
