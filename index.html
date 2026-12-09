@@ -2441,7 +2441,7 @@ function calGo(el) {
   S.ui.arm = null; render(); window.scrollTo(0, 0);
 }
 /* 남은 업무 줄을 누르면 관련 화면으로 이동 (체크박스·버튼·입력칸은 제외) */
-document.addEventListener('click', e => { const t = e.target; if (!t.closest || S.ui.tab !== 'report') return; if (t.closest('input,button,select,textarea,a,label')) return; const tr = t.closest('tr[data-go]'); if (!tr) return; const sel = window.getSelection && String(window.getSelection()); if (sel) return; ACT['home-task']({ dataset: { k: tr.dataset.k, cls: tr.dataset.cls, d: tr.dataset.d } }); });
+document.addEventListener('click', e => { const t = e.target; if (!t.closest || S.ui.tab !== 'report') return; if (t.closest('input,button,select,textarea,a,label')) return; if (t.closest('td:first-child')) return; const tr = t.closest('tr[data-go]'); if (!tr) return; const sel = window.getSelection && String(window.getSelection()); if (sel) return; ACT['home-task']({ dataset: { k: tr.dataset.k, cls: tr.dataset.cls, d: tr.dataset.d } }); });
 document.addEventListener('click', e => { const t = e.target; if (!t.closest || S.ui.tab !== 'home') return; const ch = t.closest('.wcal-t[data-k]'); if (ch && ch.closest('.wcal')) calGo(ch); });
 /* 달력 아래: 선택한 날짜의 업무 목록 — 업무 추가 · 수정(내용·날짜·반) · 삭제(되돌리기) · 완료 체크 */
 function calDayList(date) {
@@ -3280,7 +3280,7 @@ ACT['aca-send'] = async () => {
   const items = recStudents(rec).filter(s => ((S.ui.acaSel || {})[rec.id] || {})[s.id] !== false); if (!items.length) return;
   if (items.some(s => buildMsg(rec, s.id).missing.length || acaBytes(buildMsg(rec, s.id).text) > 2000)) { toast('확인이 필요한 문자가 있어서 보내지 않았어요'); return; }
   const when = new Date(W.d + 'T' + W.t + ':00'), now = new Date(); if (!(when > now && when < new Date(now.getTime() + 14 * 864e5))) { toast('예약 시간이 지났거나 너무 멀어요'); return; }
-  const at = Date.now(), job = { cls: clsName(rec.cls), date: rec.d || todayStr(), label: `${cn(rec.c)} ${rec.n}회 ${rec.d || ''}`.trim(), text: items.map(s => '[' + s.name + ']\n' + buildMsg(rec, s.id).text.trim()).join('\n--------------------\n'), at, when: `${W.d}T${W.t}:00` };
+  const at = Date.now(), job = { cls: clsName(rec.cls), date: rec.d || todayStr(), label: `${cn(rec.c)} ${rec.n}회 ${rec.d || ''}`.trim(), text: items.map(s => '[' + s.name + ']\n' + buildMsg(rec, s.id).text.trim()).join('\n--------------------\n'), at, when: `${W.d}T${W.t}:00`, roster: (clsById(rec.cls) ? studentsOf(rec.cls).map(x => x.name) : []) };
   const json = JSON.stringify(job); let state = 'wait';
   if (acaCan()) {
     const dir = await acaGetDir(true); if (!dir) { toast('먼저 [폴더 고르기]로 ACA_도우미 › 보낼문자 폴더를 골라 주세요'); render(); return; }
