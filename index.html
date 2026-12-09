@@ -2647,7 +2647,7 @@ function msgsHtml(rec) {
   return list.map(s => {
     const m = buildMsg(rec, s.id); const open = S.ui.openMsgs[s.id] === true; const cp = !!(S.ui.msgCopied || {})[rec.id + '|' + s.id];
     return `<details data-msg="${s.id}" class="${cp ? 'copied' : ''}" ${open ? 'open' : ''} style="border:1px solid var(--line);border-radius:8px;padding:8px 12px;margin-bottom:8px">
-      <summary><span style="display:inline-flex;gap:10px;align-items:center;flex-wrap:wrap"><b style="min-width:3.2em">${esc(s.name)}</b><button class="btn sm ${cp ? 'done' : 'pri'}" data-act="copy-msg" data-sid="${s.id}" aria-label="${esc(s.name)} 문자 복사">${cp ? '복사됨 ✓' : '문자 복사'}</button>${m.absent ? '<span class="pill">결석·미응시 양식</span>' : ''} ${m.missing.map(x => `<span class="pill warn">${x} 확인</span>`).join(' ')}</span></summary>
+      <summary><span style="display:inline-flex;gap:10px;align-items:center;flex-wrap:wrap">${S.ui.acaOpen ? `<input type="checkbox" class="aca-sel" data-ch="aca-sel" data-sid="${s.id}" ${((S.ui.acaSel || {})[rec.id] || {})[s.id] !== false ? 'checked' : ''} aria-label="${esc(s.name)} ACA 예약 대상" title="ACA로 보낼 학생" style="width:auto;height:auto">` : ''}<b style="min-width:3.2em">${esc(s.name)}</b><button class="btn sm ${cp ? 'done' : 'pri'}" data-act="copy-msg" data-sid="${s.id}" aria-label="${esc(s.name)} 문자 복사">${cp ? '복사됨 ✓' : '문자 복사'}</button>${m.absent ? '<span class="pill">결석·미응시 양식</span>' : ''} ${m.missing.map(x => `<span class="pill warn">${x} 확인</span>`).join(' ')}</span></summary>
       <textarea class="msg" rows="${Math.min(30, Math.max(8, m.text.split('\n').length + 1))}" data-ch="msg-edit" data-sid="${s.id}" aria-label="${esc(s.name)} 문자 내용 (직접 수정 가능)" style="margin-top:8px;width:100%;font:inherit;line-height:1.55">${esc(m.text)}</textarea>
       <div class="row small muted" style="margin-top:4px">${m.edited ? '<span class="pill warn">직접 수정함</span> 점수·진도를 바꿔도 이 문자는 자동으로 안 바뀌어요. <button class="btn sm" data-act="msg-reset" data-sid="' + s.id + '">자동 문구로 되돌리기</button>' : '내용을 직접 고칠 수 있어요. 고친 내용이 복사돼요.'}</div></details>`;
   }).join('');
@@ -3243,34 +3243,37 @@ function acaResHtml(rec) {
   const bad = r.fail || (r.skip || []).length;
   return `<div class="banner small${bad ? ' bad' : ''}" role="status"><b>ACA 예약 결과 · ${esc(when)}</b><br>예약 완료 ${r.ok.length}명${r.ok.length ? ': ' + esc(r.ok.join(', ')) : ''}${(r.already || []).length ? `<br>이미 보낸 학생이라 건너뜀: ${esc(r.already.join(', '))}` : ''}${(r.skip || []).length ? `<br>ACA에서 못 찾아 직접 보내야 함: ${esc(r.skip.join(', '))}` : ''}${r.fail ? `<br>멈춤${r.fail.name ? ' (' + esc(r.fail.name) + ')' : ''}: ${esc(r.fail.reason)}` : ''}${(r.left || []).length ? `<br>아직 안 보낸 학생: ${esc(r.left.join(', '))}` : ''}</div>`;
 }
-function acaPanel(rec) {
+function acaPanelIn(rec) {
   if (!S.ui.acaOpen) return acaResHtml(rec);
   const W = acaWhen(rec), list = recStudents(rec), sel = (S.ui.acaSel = S.ui.acaSel || {})[rec.id] || {};
   const info = list.map(s => { const m = buildMsg(rec, s.id); return { s, m, b: acaBytes(m.text), on: sel[s.id] !== false }; });
   const n = info.filter(x => x.on).length, over = info.filter(x => x.on && x.b > 2000).length, miss = info.filter(x => x.on && x.m.missing.length).length;
   const now = new Date(), when = new Date(W.d + 'T' + (W.t || '00:00') + ':00'), valid = !isNaN(when) && when > now && when < new Date(now.getTime() + 14 * 864e5);
-  const rows = info.map(x => `<label class="row small" style="gap:6px;align-items:center"><input type="checkbox" data-ch="aca-sel" data-sid="${x.s.id}" ${x.on ? 'checked' : ''}><b>${esc(x.s.name)}</b>${x.m.absent ? '<span class="pill">결석·미응시 양식</span>' : ''}${x.m.missing.map(t => `<span class="pill warn">${esc(t)} 확인</span>`).join('')}${x.b > 2000 ? `<span class="pill bad">${x.b} byte · 2000 byte가 넘어 잘려요</span>` : `<span class="muted">${x.b} byte</span>`}</label>`).join('');
   const folder = acaCan()
     ? `<div class="row small" style="gap:8px;flex-wrap:wrap;align-items:center">${ACAH.ok ? `<span class="pill good">도우미 폴더 연결됨 · ${esc(ACAH.name)}</span>` : '<span class="pill warn">도우미 폴더를 아직 안 골랐어요</span>'}<button type="button" class="btn sm" data-act="aca-pick">폴더 ${ACAH.ok ? '바꾸기' : '고르기'}</button><span class="muted">ACA_도우미 › 보낼문자 폴더를 골라 주세요 (처음 한 번만)</span></div>`
     : '<div class="small muted">이 화면에서는 폴더를 고를 수 없어서 파일(aca_….json)로 받아요. 도우미가 다운로드 폴더에서 가져가요.</div>';
   return `<div class="stack" style="border:1px solid var(--line);border-radius:10px;padding:12px;background:var(--surface);gap:10px"><div class="row" style="gap:8px;flex-wrap:wrap;align-items:center"><b>ACA 예약 보내기</b><span class="small muted">ACA [SMS발송]에 학부모 문자를 <b>예약</b>으로 넣어요. 바로 발송은 하지 않아요. 잘못 넣어도 ACA SMS분석 › 일반문자 취소처리로 취소돼요.</span><span class="grow"></span><button type="button" class="btn sm" data-act="aca-open">닫기</button></div>
     ${folder}
+    <div class="row small" style="gap:10px;flex-wrap:wrap;align-items:center"><label class="row" style="gap:6px"><input type="checkbox" data-ch="aca-all" ${n === list.length ? 'checked' : ''}> <b>전체 선택</b></label><span><b>보낼 학생 ${n}/${list.length}명</b> <span class="muted">· 아래 문자 목록에서 학생 이름 왼쪽 체크박스로 고르세요 (같은 회차에서 이미 보낸 학생은 도우미가 건너뛰어요)</span></span></div>
     <div class="row" style="gap:10px;flex-wrap:wrap;align-items:flex-end"><div class="field" style="width:170px"><label>예약 날짜</label><input type="date" data-ch="aca-d" value="${esc(W.d)}"></div><div class="field" style="width:120px"><label>예약 시간</label><input type="time" data-ch="aca-t" value="${esc(W.t)}"></div><span class="small muted">기본은 수업 다음 날 오후 3시예요. 지난 시간이나 2주 넘게 뒤로는 예약할 수 없어요.</span></div>
-    <details><summary class="small"><b>보낼 학생 ${n}/${list.length}명</b> <span class="muted">(눌러서 고르기 · 같은 회차에서 이미 보낸 학생은 도우미가 건너뛰어요)</span></summary><div class="stack" style="gap:4px;margin-top:6px">${rows}</div></details>
     ${!valid ? '<div class="small" style="color:var(--bad,#b3261e)">예약 시간이 지났거나 너무 멀어요. 날짜·시간을 다시 골라 주세요.</div>' : ''}${over ? `<div class="small" style="color:var(--bad,#b3261e)">2000 byte가 넘는 문자 ${over}명은 ACA에서 잘려서 보낼 수 없어요. 문자를 줄여 주세요.</div>` : ''}${miss ? `<div class="small" style="color:var(--bad,#b3261e)">진도·점수 등 확인이 필요한 항목이 남은 문자 ${miss}명은 그대로 나가요. 채우거나, 보낼 학생에서 빼 주세요.</div>` : ''}
     <div class="row" style="gap:10px;flex-wrap:wrap;align-items:center"><label class="row small" style="gap:6px"><input type="checkbox" data-ch="aca-ok" ${S.ui.acaOk ? 'checked' : ''}> <b>${esc(mdw(W.d))} ${esc(W.t)}</b>에 예약하는 게 맞아요</label><button type="button" class="btn pri" data-act="aca-send" ${(S.ui.acaOk && valid && n && !over && !miss) ? '' : 'disabled'}>이 시간으로 보내기 (${n}명)</button></div>
     <div class="small muted">보내는 동안 도우미가 마우스를 직접 움직여요. 1분쯤 뒤 시작하니 그동안 PC를 쓰지 말아 주세요. ACA에 로그인만 해 두면 [SMS발송] 화면은 도우미가 열어요.</div></div>${acaResHtml(rec)}`;
 }
+const acaPanel = rec => '<div id="aca-panel">' + acaPanelIn(rec) + '</div>';
+/* 체크할 때 화면 전체를 다시 그리지 않고 이 칸만 바꿔요 (문자 목록이 접히지 않아요) */
+function acaRefresh() { const p = document.getElementById('aca-panel'); if (!p) return; const { rec } = curCtx(); p.outerHTML = acaPanel(rec); }
 ACT['aca-open'] = async () => { S.ui.acaOpen = !S.ui.acaOpen; S.ui.acaOk = false; if (S.ui.acaOpen) await acaGetDir(false); render(); };
 ACT['aca-pick'] = async () => {
   try { const h = await window.showDirectoryPicker({ id: 'eden-aca', mode: 'readwrite' }); ACAH.dir = h; ACAH.name = h.name; ACAH.ok = true; try { await acaKv('put', 'dir', h); } catch (e) { } toast('도우미 폴더를 연결했어요'); }
   catch (e) { if (e && e.name !== 'AbortError') toast('폴더를 고르지 못했어요: ' + (e.message || e)); }
   render();
 };
-CH['aca-d'] = el => { const { rec } = curCtx(); acaWhen(rec).d = el.value; S.ui.acaOk = false; render(); };
-CH['aca-t'] = el => { const { rec } = curCtx(); acaWhen(rec).t = el.value; S.ui.acaOk = false; render(); };
-CH['aca-ok'] = el => { S.ui.acaOk = el.checked; render(); };
-CH['aca-sel'] = el => { const { rec } = curCtx(); ((S.ui.acaSel = S.ui.acaSel || {})[rec.id] = S.ui.acaSel[rec.id] || {})[el.dataset.sid] = el.checked; S.ui.acaOk = false; render(); };
+CH['aca-d'] = el => { const { rec } = curCtx(); acaWhen(rec).d = el.value; S.ui.acaOk = false; acaRefresh(); };
+CH['aca-t'] = el => { const { rec } = curCtx(); acaWhen(rec).t = el.value; S.ui.acaOk = false; acaRefresh(); };
+CH['aca-ok'] = el => { S.ui.acaOk = el.checked; acaRefresh(); };
+CH['aca-sel'] = el => { const { rec } = curCtx(); ((S.ui.acaSel = S.ui.acaSel || {})[rec.id] = S.ui.acaSel[rec.id] || {})[el.dataset.sid] = el.checked; acaRefresh(); };
+CH['aca-all'] = el => { const { rec } = curCtx(); const m = (S.ui.acaSel = S.ui.acaSel || {})[rec.id] = {}; recStudents(rec).forEach(x => { m[x.id] = el.checked; }); document.querySelectorAll('#msgs .aca-sel').forEach(c => { c.checked = el.checked; }); acaRefresh(); };
 ACT['aca-mark'] = b => { const { rec } = curCtx(); const on = b.dataset.v === '1'; rec.sent = on; if (on) { rec.written = true; rec.sentOn = todayStr(); } else delete rec.sentOn; commitRec(rec, `${clsName(rec.cls)} ${rec.n}회 문자 ${on ? '발송 완료 표시' : '발송 완료 취소'}`); render(); };
 ACT['aca-send'] = async () => {
   const { rec } = curCtx(); const W = acaWhen(rec); if (!S.ui.acaOk) return;
