@@ -574,11 +574,11 @@ textarea.autosize{overflow:hidden;resize:none;min-height:56px}
 .rchip{font-size:12px;line-height:1.3;padding:3px 8px;border-radius:999px;border:1px solid var(--line);background:#fff}
 .rchip-ok{font:inherit;font-size:11px;margin-left:6px;padding:0 5px;border-radius:999px;border:1px solid var(--line);background:#fff;color:#2f7d4f;cursor:pointer;font-weight:700}
 .hwt{table-layout:fixed;width:100%}.hwt:not(.hwt-c) th:nth-child(1),.hwt:not(.hwt-c) td:nth-child(1){width:150px}.hwt-c th:nth-child(1),.hwt-c td:nth-child(1){width:84px}.hwt-c th:nth-child(2),.hwt-c td:nth-child(2){width:150px}.hwt .rchip.rsel{max-width:100%;white-space:normal;word-break:keep-all;min-height:26px;box-sizing:border-box}.hwt td{min-width:0!important}
-.rchip.rsel{font:inherit;font-size:12px;line-height:1.3;cursor:pointer;text-align:left}.rchip.rsel.on{box-shadow:0 0 0 2px var(--accent,#2563eb);font-weight:700}
+.rchip.rsel{font:inherit;font-size:12px;line-height:1.3;cursor:pointer;text-align:left}.rchip.rsel.hw-pz{border-style:dashed}
 .rchip.p{background:#fff3cd;border-color:#e0b100;color:#6b4e00}
 .rchip .hwst{font-style:normal;font-size:10.5px;font-weight:700;margin-left:4px;color:#8a5a00}.rchip.n{background:#fde2e1;border-color:#d9534f;color:#8a1c17}
 
-.hwc{display:flex;flex-direction:column;align-items:flex-start;gap:4px;margin-top:6px}
+.hwc{display:inline-flex;flex-direction:column;align-items:stretch;gap:4px;margin-top:6px}
 .hwc-b{max-width:100%;white-space:nowrap;font:inherit;font-size:12px;line-height:1.3;padding:3px 8px;border-radius:999px;border:1px solid var(--line);background:#fff;color:var(--muted,#667);cursor:pointer;text-align:left}
 .hwc-b i{font-style:normal;font-weight:700;margin-left:6px;display:inline-block;min-width:4.4em;text-align:right}
 .hwc-b.p{background:#fff3cd;border-color:#e0b100;color:#6b4e00}
@@ -798,7 +798,7 @@ button.gs-i:hover,button.gs-i:focus{background:var(--surface2)}
 :root[data-theme="dark"]{--c-me:#8FB5F2;--c-avg:#E3B06A;--c-max:#8FC3AB;--c-lo:#F08A82}
 .ro-sum.k-reg{background:color-mix(in srgb,var(--c-me) 13%,var(--surface));border:1px solid color-mix(in srgb,var(--c-me) 45%,var(--line));border-left:7px solid var(--c-me)}.ro-sum.k-sp{background:color-mix(in srgb,var(--c-avg) 16%,var(--surface));border:1px solid color-mix(in srgb,var(--c-avg) 50%,var(--line));border-left:7px solid var(--c-avg)}.ro-m{display:flex;align-items:center;justify-content:space-between;gap:8px}.ro-m .ro-n b{font-size:24px}.ro-g{display:flex;flex-wrap:wrap;gap:4px;justify-content:flex-end}.ro-row .ro-c{padding:10px 14px;gap:6px}.ro-row .ro-p{margin-top:2px;padding-top:6px}.ro-div{display:flex;align-items:center;gap:12px;margin:34px 0 6px;color:var(--muted);font-size:13px;font-weight:700}.ro-div::before,.ro-div::after{content:'';flex:1;height:2px;background:var(--line);border-radius:2px}.ro-grp{display:flex;flex-direction:column;gap:12px}.ro-grp{margin-top:6px}.ro-grp.k-reg{--gc:var(--c-me)}.ro-grp.k-sp{--gc:var(--c-avg)}.ro-grp .ro-gh{padding:2px 2px 8px;border-bottom:3px solid var(--gc)}.ro-grp .ro-gt{color:color-mix(in srgb,var(--gc) 75%,#000);font-size:19px}.ro-grp .ro-gn b{color:color-mix(in srgb,var(--gc) 75%,#000)}.ro-gh{display:flex;flex-wrap:wrap;align-items:center;gap:6px 16px}.ro-gn b{font-size:22px;font-weight:800;margin-right:2px}.ro-gp{display:flex;gap:4px;flex-wrap:wrap}.ro-grp .ro-row{gap:10px}.ro-gt{font-size:17px;font-weight:800;letter-spacing:-.01em}.ro-sum.k-reg .ro-gt{color:var(--c-me)}.ro-sum.k-sp .ro-gt{color:color-mix(in srgb,var(--c-avg) 70%,#000)}.ro-sum{display:flex;flex-wrap:wrap;gap:8px 22px;align-items:center;padding:12px 16px}.ro-sn b{font-size:28px;font-weight:800}.ro-sn span{margin-left:3px}.ro-bar{height:6px;border-radius:99px;background:color-mix(in srgb,var(--c-me) 14%,var(--surface2));overflow:hidden;margin:2px 0 4px}.ro-bar i{display:block;height:100%;background:var(--c-me);border-radius:99px}.ro-p{margin-top:8px;border-top:1px dashed var(--line);padding-top:8px;text-align:left}.lc-hit{cursor:pointer}.lc-hit:hover,.lc-hit.on{fill:var(--c-me);fill-opacity:.1}.fbc{border-left:4px solid var(--c-me);background:var(--surface2);border-radius:10px;padding:10px 12px;margin-top:8px;display:flex;flex-direction:column;gap:6px}.fbc-h{display:flex;flex-wrap:wrap;gap:6px;align-items:center}.fbc-h b{margin-right:4px}.fbc-h .btn{margin-left:auto}.fbc-c{font-size:12px;font-weight:700;border-radius:999px;padding:2px 10px}.fbc-c.k-me{background:color-mix(in srgb,var(--c-me) 16%,var(--surface));color:var(--c-me)}.fbc-c.k-avg{background:color-mix(in srgb,var(--c-avg) 20%,var(--surface));color:color-mix(in srgb,var(--c-avg) 70%,#000)}.fbc-c.k-max{background:color-mix(in srgb,var(--c-max) 20%,var(--surface));color:color-mix(in srgb,var(--c-max) 70%,#000)}.fbc-t{white-space:pre-wrap;line-height:1.6;font-size:14px}.fbc-s{border-top:1px dashed var(--line);padding-top:6px}.fbc-s:first-of-type{border-top:0;padding-top:0}.fbc-l{font-size:12px;font-weight:700;color:var(--muted);margin-bottom:2px}.tip{white-space:pre!important;line-height:1.55}
 .tt.k-me{--hb:color-mix(in srgb,var(--c-me) 14%,var(--surface));--hi:var(--c-me)}.tt.k-avg{--hb:color-mix(in srgb,var(--c-avg) 18%,var(--surface));--hi:color-mix(in srgb,var(--c-avg) 70%,#000)}.tt.k-max{--hb:color-mix(in srgb,var(--c-max) 18%,var(--surface));--hi:color-mix(in srgb,var(--c-max) 70%,#000)}
-.rchip.hw-ok{background:color-mix(in srgb,var(--good) 14%,var(--surface))!important;border-color:var(--good)!important;color:var(--good)!important;text-decoration:line-through}
+.rchip.hw-ok{background:color-mix(in srgb,var(--good) 14%,var(--surface))!important;border-color:var(--good)!important;color:var(--good)!important}
 .ro-grid2{display:flex;flex-direction:column;gap:12px}.ro-row{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}@media(max-width:700px){.ro-row{grid-template-columns:1fr!important}.ro-ph{display:none}}.ro-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:12px}
 .ro-c{appearance:none;text-align:left;cursor:pointer;font:inherit;color:var(--ink);background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:14px 16px;display:flex;flex-direction:column;gap:8px;box-shadow:var(--shadow);border-top:4px solid var(--cb)}
 .ro-c:hover{border-color:var(--ci)}.ro-h{display:flex;justify-content:space-between;align-items:baseline;gap:8px}.ro-h b{font-size:16px;color:var(--ci)}
@@ -2065,11 +2065,11 @@ ACT['hw-chip'] = b => { const k = b.dataset.key; const [id, ix] = [k.slice(0, k.
   const note = m => toastUndo(it.name + ' · ' + m, undoHw);
   /* 순서: 미제출 → 미흡 → 완료 → (원래 미제출이었으면) 다시 미제출 → … / 원래 미흡이었으면 미흡 → 완료 → 미흡 → … */
   if (was) { const ren0 = it.ren || {}; const fk = Object.keys(ren0).find(k => ren0[k] === part);
-    if (fk && !/미흡/.test(fk)) { const ps = sp0.parts.slice(); ps[ix] = fk; const ren = Object.assign({}, ren0); delete ren[fk]; if (Object.keys(ren).length) it.ren = ren; else delete it.ren; it.range = sp0.head + ps.join(', '); delete it.chk[part]; if (it.pz) delete it.pz[part]; { const p0 = hwPartSplit(part, stShort(it.status)), base0 = (p0.range + (p0.status ? ' ' + p0.status : '')).trim(), old0 = b.textContent.replace(/^(?:✓|패스) /, ''), pre0 = base0 && old0.endsWith(base0) ? old0.slice(0, old0.length - base0.length) : '', pp = hwPartSplit(fk, stShort(it.status)); b.textContent = (pre0 + (pp.range + (pp.status ? ' ' + pp.status : '')).trim()).trim() || fk; b.classList.remove('on', 'hw-ok', 'p'); b.classList.add('n'); b.setAttribute('aria-pressed', 'false'); } note('완료 → 미제출'); hwLater2(b, () => commit('hw', '숙제 완료 → 미제출: ' + it.name)); return; } }
+    if (fk && !/미흡/.test(fk)) { const ps = sp0.parts.slice(); ps[ix] = fk; const ren = Object.assign({}, ren0); delete ren[fk]; if (Object.keys(ren).length) it.ren = ren; else delete it.ren; it.range = sp0.head + ps.join(', '); delete it.chk[part]; if (it.pz) delete it.pz[part]; b.classList.remove('on', 'hw-ok', 'hw-pz', 'p'); b.classList.add('n'); b.setAttribute('aria-pressed', 'false'); b.title = '미제출\n눌러서 미제출 → 미흡 (한 번 더 누르면 완료)'; note('완료 → 미제출'); hwLater2(b, () => commit('hw', '숙제 완료 → 미제출: ' + it.name)); return; } }
   if (!was && !/미흡/.test(part) && (/미제출|결석|보류/.test(part) || /미제출|결석|보류/.test(stShort(it.status)))) { /* 미제출 칩을 누르면 먼저 '미흡'으로, 한 번 더 누르면 완료 */
     const v = (part.replace(/s*(?:결석s*)?S*(?:미제출|일부미흡|미흡|결석|보류)S*s*$/, '').trim() + ' 미흡').trim(); const ps = sp0.parts.slice(); ps[ix] = v; const ren = Object.assign({}, it.ren || {}); const fk = Object.keys(ren).find(k => ren[k] === part); ren[fk || part] = v; it.ren = ren; it.range = sp0.head + ps.join(', ');
-    { const p0 = hwPartSplit(part, stShort(it.status)), base0 = (p0.range + (p0.status ? ' ' + p0.status : '')).trim(), old0 = b.textContent.replace(/^(?:✓|패스) /, ''), pre0 = base0 && old0.endsWith(base0) ? old0.slice(0, old0.length - base0.length) : ''; const pp = hwPartSplit(v, stShort(it.status)); b.textContent = (pre0 + ((pp.book && pre0.trim() === pp.book) ? '' : '') + (pp.range + (pp.status ? ' ' + pp.status : '')).trim()).trim() || v; b.title = '눌러서 완료 체크 (자동 저장)'; if (b.classList) { b.classList.remove('n'); b.classList.add('p'); } note('미제출 → 미흡'); hwLater2(b, () => commit('hw', '숙제 미제출 → 미흡: ' + it.name)); return; } } it.chk[part] = was ? false : todayStr(); if (was && it.pz) delete it.pz[part];
-  { const on = !was; const t = b.textContent.replace(/^(?:✓|패스) /, ''); b.classList.toggle('on', on); b.classList.toggle('hw-ok', on); b.setAttribute('aria-pressed', on); b.textContent = (on ? '✓ ' : '') + t; }
+    { b.title = '미흡\n눌러서 완료 체크 (자동 저장)'; if (b.classList) { b.classList.remove('n'); b.classList.add('p'); } note('미제출 → 미흡'); hwLater2(b, () => commit('hw', '숙제 미제출 → 미흡: ' + it.name)); return; } } it.chk[part] = was ? false : todayStr(); if (was && it.pz) delete it.pz[part];
+  { const on = !was; b.classList.toggle('on', on); b.classList.toggle('hw-ok', on); b.classList.remove('hw-pz'); b.setAttribute('aria-pressed', on); b.title = on ? '완료\n눌러서 체크 취소' : '미완료\n눌러서 완료 체크 (자동 저장)'; }
   note(was ? '완료 취소' : '완료');
   hwLater2(b, () => commit('hw', (was ? '숙제 체크 취소: ' : '숙제 체크: ') + it.name + ' ' + part.slice(0, 16))); };
 /* 수업관리 학생표 안의 칩은 눌린 칩만 이미 바뀌어 있으니 화면 전체를 다시 그리지 않고 저장만 해요 (화면이 흔들리지 않게) */
@@ -2585,7 +2585,7 @@ function hwcHtml(rec, sid, r) {
   const h = r.hwc || {};
   return '<div class="hwc" aria-label="과제별 확인">' + its.map((it, i) => {
     const v = HWC_T[h[it.key]] ? h[it.key] : '';
-    return `<button type="button" class="hwc-b${v ? ' ' + v : ''}" data-act="hwc" data-sid="${sid}" data-i="${i}" title="누르면 일부미흡 → 미제출 → 원래대로(완료) 순으로 바뀌어요">${esc(it.label)}${v ? '<i>' + HWC_T[v] + '</i>' : ''}</button>`;
+    return `<button type="button" class="hwc-b${v ? ' ' + v : ''}" data-act="hwc" data-sid="${sid}" data-i="${i}" title="${v ? HWC_T[v] : '완료'} · 누르면 일부미흡 → 미제출 → 원래대로(완료) 순으로 바뀌어요">${esc(it.label)}</button>`;
   }).join('') + '</div>';
 }
 const aiSelOf = rec => { const a = (S.ui.aiSel = S.ui.aiSel || {}); return (a[rec.id] = a[rec.id] || {}); };
@@ -2676,8 +2676,8 @@ function hwFlatTable(groups, showCls) {
   const clsC = c => /미흡/.test(c.x) ? ' p' : cls(/미제출|결석|보류/.test(c.x) ? c.x : c.x + ' ' + (c.st || ''));
   const selOf = () => S.ui.hwSel || (S.ui.hwSel = {});
   const bulk = !!S.ui.hwBulk;
-  const chip = (c) => { const p = hwPartSplit(c.x, c.st); const lab = (p.range + (p.status ? ' ' + p.status : '')).trim() || c.x; const key = c.id + '|' + c.i;
-    if (!bulk) { const it0 = S.hw.items.find(x => x.id === c.id); const on = !!(it0 && it0.chk && it0.chk[c.x]); return `<button type="button" class="rchip rsel${clsC(c)}${on ? ' on hw-ok' : ''}" data-act="hw-chip" data-key="${esc(key)}" aria-pressed="${on}" data-rs="${c.rs ? '1' : ''}" title="${c.rs ? esc('미흡 사유\n' + c.rs) + '\n\n' : ''}${on ? '눌러서 체크 취소 · 다음 수업일에 자동으로 사라져요' : (!/미흡/.test(c.x) && (/미제출|결석|보류/.test(c.x) || /미제출|결석|보류/.test(c.st || ''))) ? '눌러서 미제출 → 미흡 (한 번 더 누르면 완료)' : '눌러서 완료 체크 (자동 저장)'}">${on ? (it0.pz && it0.pz[c.x] ? '패스 ' : '✓ ') : ''}${esc(lab)}</button>`; }
+  const chip = (c) => { const p = hwPartSplit(c.x, c.st); const lab = p.range || c.x; const key = c.id + '|' + c.i;
+    if (!bulk) { const it0 = S.hw.items.find(x => x.id === c.id); const on = !!(it0 && it0.chk && it0.chk[c.x]); return `<button type="button" class="rchip rsel${clsC(c)}${on ? ' on hw-ok' + (it0.pz && it0.pz[c.x] ? ' hw-pz' : '') : ''}" data-act="hw-chip" data-key="${esc(key)}" aria-pressed="${on}" data-rs="${c.rs ? '1' : ''}" title="${esc(on ? (it0.pz && it0.pz[c.x] ? '패스' : '완료') : (p.status || '미완료'))}&#10;${c.rs ? esc('미흡 사유\n' + c.rs) + '\n\n' : ''}${on ? '눌러서 체크 취소 · 다음 수업일에 자동으로 사라져요' : (!/미흡/.test(c.x) && (/미제출|결석|보류/.test(c.x) || /미제출|결석|보류/.test(c.st || ''))) ? '눌러서 미제출 → 미흡 (한 번 더 누르면 완료)' : '눌러서 완료 체크 (자동 저장)'}">${esc(lab)}</button>`; }
     return `<label class="rchip${clsC(c)}" style="display:flex;align-items:center;gap:6px;border-radius:10px;padding:3px 6px"><input type="checkbox" data-ch="hw-sel" data-key="${esc(key)}" aria-label="${esc(c.x)} 선택"${selOf()[key] ? ' checked' : ''}><input type="text" class="hw-pe" data-ch="hw-part-edit" data-id="${c.id}" data-i="${c.i}" value="${esc(c.x)}" aria-label="${esc(c.x)} 내용 수정" style="flex:1;min-width:190px;font-size:12px;padding:2px 6px"></label>`; };
   const body = groups.map(g => {
     const chips = hwChipsOf(g.rows, bulk);
@@ -2702,9 +2702,9 @@ function hwStuChipsHtml(cid, name) {
     const bl = [...buckets.values()].sort((a, b) => COURSES.indexOf(a.c) - COURSES.indexOf(b.c)); const multi = bl.length > 1 || (bl[0] && bl[0].c && bl[0].c !== hwCurC(cid)); const cedit = !!S.ui.hwCEdit;
     const body = bl.map(g => {
       const bo = c => { const x = HW_BOOKS.indexOf(c.b); return x < 0 ? 99 : x; };
-      const chips = g.chips.sort((a, b) => bo(a) - bo(b)).map(c => { const p = hwPartSplit(c.x, c.st); const bk = p.book || (c.b && c.b !== '기타' ? c.b : ''); const lab = ((bk && !p.range.startsWith(bk) ? bk + ' ' : '') + p.range + (p.status ? ' ' + p.status : '')).trim() || c.x; const key = c.id + '|' + c.i;
+      const chips = g.chips.sort((a, b) => bo(a) - bo(b)).map(c => { const p = hwPartSplit(c.x, c.st); const bk = p.book || (c.b && c.b !== '기타' ? c.b : ''); const lab = ((bk && !p.range.startsWith(bk) ? bk + ' ' : '') + p.range).trim() || c.x; const key = c.id + '|' + c.i;
         const it0 = S.hw.items.find(x => x.id === c.id); const on = !!(it0 && it0.chk && it0.chk[c.x]);
-        return `<button type="button" class="rchip rsel${clsC(c)}${on ? ' on hw-ok' : ''}" data-act="hw-chip" data-key="${esc(key)}" aria-pressed="${on}" data-rs="${c.rs ? '1' : ''}" title="${c.rs ? esc('미흡 사유\n' + c.rs) + '\n\n' : ''}${on ? '눌러서 체크 취소' : (!/미흡/.test(c.x) && (/미제출|결석|보류/.test(c.x) || /미제출|결석|보류/.test(c.st || ''))) ? '눌러서 미제출 → 미흡 (한 번 더 누르면 완료)' : '눌러서 완료 체크 (자동 저장)'}">${on ? (it0.pz && it0.pz[c.x] ? '패스 ' : '✓ ') : ''}${esc(lab)}</button>${cedit ? hwCcSel(c) : ''}`; }).join('');
+        return `<button type="button" class="rchip rsel${clsC(c)}${on ? ' on hw-ok' + (it0.pz && it0.pz[c.x] ? ' hw-pz' : '') : ''}" data-act="hw-chip" data-key="${esc(key)}" aria-pressed="${on}" data-rs="${c.rs ? '1' : ''}" title="${esc(on ? (it0.pz && it0.pz[c.x] ? '패스' : '완료') : (p.status || '미완료'))}&#10;${c.rs ? esc('미흡 사유\n' + c.rs) + '\n\n' : ''}${on ? '눌러서 체크 취소' : (!/미흡/.test(c.x) && (/미제출|결석|보류/.test(c.x) || /미제출|결석|보류/.test(c.st || ''))) ? '눌러서 미제출 → 미흡 (한 번 더 누르면 완료)' : '눌러서 완료 체크 (자동 저장)'}">${esc(lab)}</button>${cedit ? hwCcSel(c) : ''}`; }).join('');
       return `<div class="hwst-g">${(multi || cedit) && g.c ? `<span class="cc">${esc(cn(g.c))}</span>` : ''}${chips}</div>`; }).join('');
     return body;
   } catch (e) { return ''; }
@@ -4157,13 +4157,23 @@ ACT['sched-view'] = b => { S.ui.schedView = b.dataset.v; render(); };
 ACT['sched-pick'] = b => { S.ui.schedCls = b.dataset.id; S.ui.schedView = 'cls'; S.ui.planCourse = null; render(); };
 ACT['sched-open-cls'] = b => { S.ui.schedCls = b.dataset.id; S.ui.planCourse = b.dataset.c; S.ui.schedView = 'cls'; render(); window.scrollTo(0, 0); };
 /* ===== 강의계획서: 회차 목록 + 상세 (교재마다 열을 만들지 않고 '교재명 + 범위' 목록으로) ===== */
+/* 강의계획서 '진도' 칸: 수업 기록의 실제 진도 → 계획서에서 직접 적은 반별 메모 순 */
+const clsProg = (cls, c, n) => { const rec = S.sess[cls.id + '_' + c + '_' + n]; return (rec && (rec.prog || '').trim()) || (cls.progMemo || {})[c + '|' + n] || ''; };
+CH['cls-prog'] = el => {
+  const cls = clsById(el.dataset.cls); if (!cls) return; const c = el.dataset.c, n = +el.dataset.n, v = el.value.trim(), k = c + '|' + n;
+  const rec = S.sess[cls.id + '_' + c + '_' + n]; const desc = `${cls.name} ${cn(c)} ${n}회 진도 수정`;
+  const had = !!(cls.progMemo && k in cls.progMemo);
+  if (rec) { rec.prog = v; commitRec(rec, desc); if (had) { delete cls.progMemo[k]; commit('cfg', desc); } return; }
+  if (v) (cls.progMemo = cls.progMemo || {})[k] = v; else if (had) delete cls.progMemo[k];
+  commit('cfg', desc);
+};
 function planCompactHtml(cls, pc, t, today) {
   const rows = planRows(pc); const open = S.ui.planOpen || {};
   const items = r => [['단원', r.unit], ['테스트 범위', r.test], ['진도 범위', r.prog]].concat([['쎈', fmtSsen(r.ssen)], ['최상위', fmtTop(r.top)], ['에이급', fmtA(r.a)]].map(x => x)).filter(x => String(x[1] || '').trim());
   const inp = (r, f, ph, w) => { const raw = r[f] == null ? '' : r[f]; const fv = ({ ssen: fmtSsen, top: fmtTop, a: fmtA }[f] || (x => x))(raw); return `<input type="text" class="pl-in" style="min-width:${w || 120}px;width:100%" aria-label="${r.n}회 ${ph}" placeholder="${ph}" data-ch="plan-f" data-c="${pc}" data-n="${r.n}" data-f="${f}" value="${esc(fv)}">`; };
   const body = rows.map(r => {
     const k = pc + '|' + r.n; const ti = t.findIndex(x => x.c === pc && x.n === r.n); const e = ti >= 0 ? t[ti] : null; const isOpen = !!open[k]; const ed = S.ui.planRowEdit === k;
-    const head = `<tr${e && e.d === today ? ' style="background:var(--accent-soft)"' : ''}><td style="white-space:nowrap"><b>${r.n}회</b>${r.fin ? ' <span class="pill warn">총괄</span>' : ''}</td><td style="white-space:nowrap">${e ? ymdw(e.d) : '<span class="muted">-</span>'}</td><td>${r.unit ? esc(r.unit) : '<span class="muted">-</span>'}</td><td style="white-space:nowrap">${esc(r.blk || '')}</td><td style="text-align:right"><button class="btn sm${isOpen ? ' pri' : ''}" data-act="plan-row-open" data-k="${esc(k)}">${isOpen ? '접기' : '열기'}</button></td></tr>`;
+    const head = `<tr${e && e.d === today ? ' style="background:var(--accent-soft)"' : ''}><td style="white-space:nowrap"><b>${r.n}회</b>${r.fin ? ' <span class="pill warn">총괄</span>' : ''}</td><td style="white-space:nowrap">${e ? ymdw(e.d) : '<span class="muted">-</span>'}</td><td>${r.unit ? esc(r.unit) : '<span class="muted">-</span>'}</td><td><input type="text" class="pl-in" style="min-width:210px" aria-label="${r.n}회 진도" placeholder="${esc(r.prog || '진도')}" data-ch="cls-prog" data-cls="${cls.id}" data-c="${pc}" data-n="${r.n}" value="${esc(clsProg(cls, pc, r.n))}"></td>${[fmtSsen(r.ssen || ''), fmtTop(r.top || ''), fmtA(r.a || '')].map(v => `<td>${String(v || '').trim() ? esc(v) : '<span class="muted">-</span>'}</td>`).join('')}<td style="white-space:nowrap">${esc(r.blk || '')}</td><td style="text-align:right"><button class="btn sm${isOpen ? ' pri' : ''}" data-act="plan-row-open" data-k="${esc(k)}">${isOpen ? '접기' : '열기'}</button></td></tr>`;
     if (!isOpen) return head;
     const view = items(r).length ? `<dl style="display:grid;grid-template-columns:110px 1fr;gap:6px 12px;margin:0">${items(r).map(([a, b]) => `<dt class="small muted">${a}</dt><dd style="margin:0;overflow-wrap:anywhere">${esc(b)}</dd>`).join('')}${r.total ? `<dt class="small muted">총 문항</dt><dd style="margin:0">${r.total}문항</dd>` : ''}</dl>` : '<div class="small muted">입력된 내용이 없어요. [수정]을 눌러 적어 주세요.</div>';
     const edit = `<div style="display:grid;grid-template-columns:110px 1fr;gap:8px 12px;align-items:center"><label class="small muted">구분</label><select data-ch="plan-f" data-c="${pc}" data-n="${r.n}" data-f="blk" aria-label="${r.n}회 구분" style="width:auto"><option${r.blk === '기본' ? ' selected' : ''}>기본</option><option${r.blk === '심화' ? ' selected' : ''}>심화</option></select>
@@ -4171,10 +4181,10 @@ function planCompactHtml(cls, pc, t, today) {
       <label class="small muted">단원</label>${inp(r, 'unit', '단원')}<label class="small muted">테스트 범위</label>${inp(r, 'test', '예: 강의노트 ~#25')}<label class="small muted">진도 범위</label>${inp(r, 'prog', '예: 교재 p.10~25')}
       <label class="small muted">쎈</label>${inp(r, 'ssen', '쎈 (예: #1~25)')}<label class="small muted">최상위</label>${inp(r, 'top', '최상위')}<label class="small muted">에이급</label>${inp(r, 'a', '에이급')}
       <label class="small muted">총 문항</label><input type="text" inputmode="numeric" class="pl-in" style="width:90px;text-align:right" aria-label="${r.n}회 문항" data-ch="plan-f" data-c="${pc}" data-n="${r.n}" data-f="total" value="${r.total || ''}"></div>`;
-    return head + `<tr><td colspan="5" style="background:var(--surface2,#f3f5f8)"><div class="stack" style="gap:8px"><div class="row"><b>${r.n}회 상세</b>${e ? `<span class="small muted">${ymdw(e.d)}</span>` : ''}<span class="grow"></span><button class="btn sm${ed ? ' pri' : ''}" data-act="plan-row-edit" data-k="${esc(k)}">${ed ? '수정 끝' : '수정'}</button></div>${ed ? edit : view}</div></td></tr>`;
+    return head + `<tr><td colspan="9" style="background:var(--surface2,#f3f5f8)"><div class="stack" style="gap:8px"><div class="row"><b>${r.n}회 상세</b>${e ? `<span class="small muted">${ymdw(e.d)}</span>` : ''}<span class="grow"></span><button class="btn sm${ed ? ' pri' : ''}" data-act="plan-row-edit" data-k="${esc(k)}">${ed ? '수정 끝' : '수정'}</button></div>${ed ? edit : view}</div></td></tr>`;
   }).join('');
-  return `<div class="tbl-wrap"><table class="plan-t"><thead><tr><th>회차</th><th>수업일</th><th>단원 · 수업 내용</th><th>구분</th><th></th></tr></thead><tbody>${body || '<tr><td colspan="5" class="muted small">이 과정의 계획이 없어요.</td></tr>'}</tbody></table></div>
-    <div class="small muted">[열기]를 누르면 테스트·진도 범위와 쎈·최상위·에이급 과제가 나와요. 비어 있는 항목은 숨겨요. 여러 회차를 한꺼번에 고칠 때는 위의 [일괄 수정]을 쓰세요.</div>`;
+  return `<div class="tbl-wrap"><table class="plan-t"><thead><tr><th>회차</th><th>수업일</th><th>단원 · 수업 내용</th><th>진도</th><th>쎈</th><th>최상위</th><th>에이급</th><th>구분</th><th></th></tr></thead><tbody>${body || '<tr><td colspan="9" class="muted small">이 과정의 계획이 없어요.</td></tr>'}</tbody></table></div>
+    <div class="small muted">진도 칸은 일일업무에 적은 ‘실제 진도’가 보이고, 여기서 바로 고칠 수 있어요(자동 저장). [열기]를 누르면 테스트·진도 범위까지 자세히 나와요. 비어 있는 항목은 숨겨요. 여러 회차를 한꺼번에 고칠 때는 위의 [일괄 수정]을 쓰세요.</div>`;
 }
 ACT['plan-row-open'] = b => { const o = (S.ui.planOpen = S.ui.planOpen || {}); const k = b.dataset.k; if (o[k]) { delete o[k]; if (S.ui.planRowEdit === k) S.ui.planRowEdit = null; } else o[k] = true; render(); };
 ACT['plan-row-edit'] = b => { S.ui.planRowEdit = S.ui.planRowEdit === b.dataset.k ? null : b.dataset.k; render(); };
@@ -4188,7 +4198,7 @@ R.sched = () => {
   const pc = S.ui.planCourse || (info ? info.cur.c : '2-1');
   const hol = [...(cls.hol || [])].filter(h => h >= addDays(today, -60)).sort();
   return `
-  <div class="row" style="flex-wrap:wrap"><div class="grow"><h2>강의계획서</h2></div><button class="btn" data-act="plan-xls" title="이 반 강의계획서를 엑셀 파일로 저장 (과정마다 시트 하나)">⬇ 내보내기</button></div>
+  <div class="row" style="flex-wrap:wrap"><div class="grow"><h2>강의계획서</h2></div><button class="btn" data-act="plan-xls" title="이 반 강의계획서를 진도까지 담아 엑셀 파일로 저장 (과정마다 시트 하나)">⬇ 엑셀 다운로드</button></div>
   ${schedNav(cls)}
   <section class="card stack"><div class="card-h" style="margin:0"><h3>과정 흐름·휴강일</h3><span class="sub">${esc(cls.name)} · ${dowLabel(cls)}요일 수업</span></div><div class="stack">${chainPickHtml(cls, today, pc)}<div class="small muted">과정을 누르면 아래 강의계획서가 그 과정으로 바뀌어요. 진하게 표시된 것이 이 반의 현재 과정이에요. (지금 보는 과정: ${cn(pc)})</div><div class="small">${esc(transitionText(cls, today))}</div>
     <div class="stack"><b class="small">휴강일</b>
@@ -4221,31 +4231,31 @@ function planXlsx(cls) {
   const cnt = t => { let n = 0; String(t || '').replace(/(\d+)\s*[-~]\s*(\d+)/g, (m, a, b) => { n += Math.max(0, +b - +a + 1); return m; }); return n; };
   const sheets = courses.map((c, si) => {
     const rows = planRows(c); const hasA = rows.some(r => r.a); const cells = {}; const merges = []; const nR = rows.length;
-    const lastC = hasA ? 15 : 12; /* B=1 ... P=15(A급 있음) / M=12 */
+    const lastC = hasA ? 16 : 13; /* B=1 ... Q=16(A급 있음) / N=13 */
     const put = (r, ci, st, v) => { cells[r + ',' + ci] = { st, v }; };
     const fill = (r1, c1, r2, c2, st) => { for (let r = r1; r <= r2; r++) for (let k = c1; k <= c2; k++) if (!cells[r + ',' + k]) put(r, k, st, null); };
     const mg = (r1, c1, r2, c2, st, v) => { put(r1, c1, st, v); fill(r1, c1, r2, c2, st); if (r1 !== r2 || c1 !== c2) merges.push(colL(c1) + r1 + ':' + colL(c2) + r2); };
     mg(2, 1, 2, lastC, 1, c + ' 강의계획서');
-    mg(3, 1, 5, 1, 2, '과정'); mg(3, 2, 5, 2, 2, '차시'); mg(3, 3, 5, 4, 2, DOW_LABEL(cls) + '반'); mg(3, 5, 5, 5, 3, '단원'); mg(3, 6, 3, lastC, 2, '과제');
-    mg(4, 6, 4, 8, 4, '쎈'); mg(4, 9, 4, 11, 4, '최상위'); if (hasA) mg(4, 12, 4, 14, 4, 'A급');
+    mg(3, 1, 5, 1, 2, '과정'); mg(3, 2, 5, 2, 2, '차시'); mg(3, 3, 5, 4, 2, DOW_LABEL(cls) + '반'); mg(3, 5, 5, 5, 3, '단원'); mg(3, 6, 5, 6, 3, '진도'); mg(3, 7, 3, lastC, 2, '과제');
+    mg(4, 7, 4, 9, 4, '쎈'); mg(4, 10, 4, 12, 4, '최상위'); if (hasA) mg(4, 13, 4, 15, 4, 'A급');
     mg(4, lastC, 5, lastC, 2, '총문제수');
-    [[6, 'STEP'], [7, '문제번호'], [8, '문제수'], [9, 'STEP'], [10, '단원'], [11, '문제수']].concat(hasA ? [[12, 'STEP'], [13, '단원'], [14, '문제수']] : []).forEach(([k, t]) => put(5, k, 5, t));
+    [[7, 'STEP'], [8, '문제번호'], [9, '문제수'], [10, 'STEP'], [11, '단원'], [12, '문제수']].concat(hasA ? [[13, 'STEP'], [14, '단원'], [15, '문제수']] : []).forEach(([k, t]) => put(5, k, 5, t));
     const r0 = 6; let i = 0;
     while (i < nR) { let j = i; while (j + 1 < nR && rows[j + 1].blk === rows[i].blk) j++; const sim = rows[i].blk === '심화';
       mg(r0 + i, 1, r0 + j, 1, 6, rows[i].blk);
-      mg(r0 + i, 6, r0 + j, 6, 10, sim ? 'STEP\nC' : 'STEP\nB'); mg(r0 + i, 9, r0 + j, 9, 10, sim ? 'STEP\n3' : 'STEP\n1,2'); if (hasA) mg(r0 + i, 12, r0 + j, 12, 10, sim ? 'STEP\nA' : 'STEP\nC,B');
+      mg(r0 + i, 7, r0 + j, 7, 10, sim ? 'STEP\nC' : 'STEP\nB'); mg(r0 + i, 10, r0 + j, 10, 10, sim ? 'STEP\n3' : 'STEP\n1,2'); if (hasA) mg(r0 + i, 13, r0 + j, 13, 10, sim ? 'STEP\nA' : 'STEP\nC,B');
       i = j + 1; }
     rows.forEach((r, k) => { const R = r0 + k; const e = T.find(x => x.c === c && x.n === r.n);
-      put(R, 2, 7, r.n + '회' + (r.fin ? '(총괄)' : '')); put(R, 3, 8, e ? serial(e.d) : null); put(R, 4, 7, e ? DOW[dowOf(e.d)] : null); put(R, 5, 9, r.unit || null);
-      const ss = r.ssen ? '#' + String(r.ssen).replace(/^#/, '').replace(/\s+/g, '').replace(/~/g, '-') : ''; const sc = cnt(ss); put(R, 7, 7, ss || null); put(R, 8, 11, sc || null);
+      put(R, 2, 7, r.n + '회' + (r.fin ? '(총괄)' : '')); put(R, 3, 8, e ? serial(e.d) : null); put(R, 4, 7, e ? DOW[dowOf(e.d)] : null); put(R, 5, 9, r.unit || null); put(R, 6, 7, clsProg(cls, c, r.n) || r.prog || null);
+      const ss = r.ssen ? '#' + String(r.ssen).replace(/^#/, '').replace(/\s+/g, '').replace(/~/g, '-') : ''; const sc = cnt(ss); put(R, 8, 7, ss || null); put(R, 9, 11, sc || null);
       const rest = (r.total || 0) - sc; const one = (!!r.top !== !!r.a) && rest > 0 ? rest : null;
-      put(R, 10, 7, r.top || null); put(R, 11, 11, r.top && !r.a ? one : null);
-      if (hasA) { put(R, 13, 7, r.a || null); put(R, 14, 11, r.a && !r.top ? one : null); }
+      put(R, 11, 7, r.top || null); put(R, 12, 11, r.top && !r.a ? one : null);
+      if (hasA) { put(R, 14, 7, r.a || null); put(R, 15, 11, r.a && !r.top ? one : null); }
       put(R, lastC, 12, r.total || (sc || null)); });
     const endR = r0 + nR; const t0 = rows.length && T.find(x => x.c === c && x.n === rows[0].n); const t1 = rows.length && T.find(x => x.c === c && x.n === rows[nR - 1].n);
     const hol = t0 && t1 ? (cls.hol || []).filter(h => h >= t0.d && h <= t1.d).sort() : [];
     mg(endR, 1, endR, lastC, 13, '[ 일정 ]' + (hol.length ? '    휴강 : ' + hol.map(mdw).join(', ') : ' '));
-    const widths = [3.375, 5.625, 10.875, 5.625, 5.625, 30.625, 5.625, 28.375, 5.625, 5.625, 30.625, 5.625].concat(hasA ? [5.625, 28, 5.625, 8.625] : [8.625]);
+    const widths = [3.375, 5.625, 10.875, 5.625, 5.625, 30.625, 40.625, 5.625, 28.375, 5.625, 5.625, 30.625, 5.625].concat(hasA ? [5.625, 28, 5.625, 8.625] : [8.625]);
     let sd = '';
     for (let r = 2; r <= endR; r++) { let rowX = ''; for (let k = 1; k <= lastC; k++) { const x = cells[r + ',' + k]; if (!x) continue; const ref = colL(k) + r;
         if (x.v == null || x.v === '') rowX += `<c r="${ref}" s="${x.st}"/>`; else if (typeof x.v === 'number') rowX += `<c r="${ref}" s="${x.st}"><v>${x.v}</v></c>`; else rowX += `<c r="${ref}" s="${x.st}" t="inlineStr"><is><t xml:space="preserve">${xesc(x.v)}</t></is></c>`; }
