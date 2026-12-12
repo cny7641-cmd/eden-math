@@ -7587,18 +7587,39 @@ function bgSplitHtml(L, ref, isToday) {
 }
 function bgQuickForm() {
   return `<form class="bg-quick" data-form="bg-quick" autocomplete="off">
-    <div class="row" style="gap:6px;flex-wrap:wrap"><input id="bgq-stu" type="text" list="bgq-list" placeholder="학생 이름" aria-label="학생" autocomplete="off" style="width:170px"><datalist id="bgq-list">${S.roster.students.filter(isLive).map(s => `<option value="${esc(s.name)} · ${esc(clsName(s.cls))}">`).join('')}</datalist>
+    <div id="bgq-chips" class="row" style="gap:6px;flex-wrap:wrap">${bgqChips()}</div>
+    <div class="row" style="gap:6px;flex-wrap:wrap"><input id="bgq-stu" type="text" list="bgq-list" placeholder="학생 이름 (여러 명)" aria-label="학생" autocomplete="off" style="width:170px"><datalist id="bgq-list">${S.roster.students.filter(isLive).map(s => `<option value="${esc(s.name)} · ${esc(clsName(s.cls))}">`).join('')}</datalist>
     <input id="bgq-d" type="date" aria-label="보강 날짜 (선택)" title="보강 날짜 (비우면 일정 미정)" style="width:auto"><input id="bgq-t" type="text" inputmode="numeric" maxlength="5" placeholder="시간" aria-label="등원 시간 (선택, 예: 1500)" style="width:72px"></div>
     <div class="row" style="gap:6px;flex-wrap:nowrap"><input id="bgq-m" type="text" placeholder="어떤 보강인지 적기 (예: 2-1 일차함수 개념 다시)" aria-label="보강 내용" style="flex:1;min-width:0"><button class="btn pri" type="submit">추가</button></div></form>`;
 }
+/* 기타 보강 빠른 추가: 같은 내용으로 여러 학생 한 번에 */
+const bgqSel = () => (S.ui.bgqSel || []).map(id => S.roster.students.find(s => s.id === id)).filter(s => s && isLive(s));
+function bgqChips() { return bgqSel().map(s => `<button type="button" class="btn sm" data-act="bgq-del" data-id="${s.id}" title="빼기" aria-label="${esc(s.name)} 빼기">${esc(s.name)} <span class="muted">${esc(clsName(s.cls))}</span> ✕</button>`).join(''); }
+function bgqDraw() { const c = $('#bgq-chips'); if (c) c.innerHTML = bgqChips(); }
+function bgqFind(v) {
+  const all = S.roster.students.filter(isLive); const s = all.find(x => `${x.name} · ${clsName(x.cls)}` === v); if (s) return s;
+  const c = all.filter(x => x.name === v); if (c.length > 1) { toast('같은 이름이 있어요. 목록에서 반까지 골라 주세요'); return null; }
+  if (!c.length) toast('학생을 목록에서 골라 주세요'); return c[0] || null;
+}
+function bgqPick() {
+  const n = $('#bgq-stu'); if (!n || !n.value.trim()) return true;
+  const s = bgqFind(n.value.trim()); if (!s) return false;
+  const ids = bgqSel().map(x => x.id); if (!ids.includes(s.id)) ids.push(s.id);
+  S.ui.bgqSel = ids; n.value = ''; bgqDraw(); return true;
+}
+ACT['bgq-del'] = el => { S.ui.bgqSel = bgqSel().map(x => x.id).filter(id => id !== el.dataset.id); bgqDraw(); };
+document.addEventListener('input', ev => { const el = ev.target; if (el && el.id === 'bgq-stu' && S.roster.students.some(x => isLive(x) && `${x.name} · ${clsName(x.cls)}` === el.value)) bgqPick(); });
+document.addEventListener('keydown', ev => { const el = ev.target; if (ev.key === 'Enter' && el && el.id === 'bgq-stu' && el.value.trim()) { ev.preventDefault(); setTimeout(bgqPick, 0); } });
 FORM['bg-quick'] = () => {
-  const v = $('#bgq-stu').value.trim(); const all = S.roster.students.filter(isLive); let s = all.find(x => `${x.name} · ${clsName(x.cls)}` === v);
-  if (!s) { const c = all.filter(x => x.name === v); if (c.length > 1) { toast('같은 이름이 있어요. 목록에서 반까지 골라 주세요'); return; } s = c[0]; }
-  if (!s) { toast('학생을 목록에서 골라 주세요'); return; }
+  if (!bgqPick()) return;
+  const list = bgqSel(); if (!list.length) { toast('학생을 목록에서 골라 주세요'); $('#bgq-stu').focus(); return; }
   const memo = $('#bgq-m').value.trim(); if (!memo) { toast('어떤 보강인지 적어 주세요'); $('#bgq-m').focus(); return; }
   const t = parseTm($('#bgq-t').value); if (t === null) { toast('시간을 1500 처럼 숫자로 입력해 주세요'); return; }
-  BG().push({ id: uid('bg'), sid: s.id, why: '선생님 지정', from: todayStr(), d: $('#bgq-d').value, in: t || '', out: '', memo, done: false });
-  autoCommit('clinic', `보강 추가: ${s.name}`); render(); const n = $('#bgq-stu'); if (n) n.focus({ preventScroll: true }); toast(`${s.name} 보강을 추가했어요 · 저장됨`);
+  const d = $('#bgq-d').value;
+  list.forEach(s => BG().push({ id: uid('bg'), sid: s.id, why: '선생님 지정', from: todayStr(), d, in: t || '', out: '', memo, done: false }));
+  const who = list.length > 1 ? `${list[0].name} 외 ${list.length - 1}명` : list[0].name;
+  S.ui.bgqSel = [];
+  autoCommit('clinic', `보강 추가: ${who}`); render(); bgqDraw(); const n = $('#bgq-stu'); if (n) n.focus({ preventScroll: true }); toast(`${who} 보강을 추가했어요 · 저장됨`);
 };
 (() => { const st = document.createElement('style'); st.textContent = '.bg-col{border-top:4px solid var(--accent)}.bg-col.bg-etc{border-top-color:#c9791e}.bg-sec{font-weight:800;font-size:13px;margin-top:8px}.bg-quick{display:flex;flex-direction:column;gap:6px;background:rgba(201,121,30,.1);border-radius:10px;padding:10px}'; document.head.appendChild(st); })();
 R.makeup = () => {
