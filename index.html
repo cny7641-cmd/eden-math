@@ -4343,7 +4343,7 @@ function fixedCard() {
       <div class="row"><div class="field grow"><label for="fxc-text">업무 내용</label><input id="fxc-text" type="text" placeholder="예: 주간 계획 확인"></div><button class="btn pri" type="submit" style="align-self:end">고정업무 추가</button></div></form>
     ${ov.length ? `<div class="card-h" style="margin:8px 0 0"><h3 style="font-size:15px">직접 고치거나 뺀 자동 업무</h3><span class="sub">${ov.length}건</span></div><div class="tbl-wrap"><table><tbody>${ov.map(([k, o]) => `<tr><td style="white-space:nowrap" class="small muted">${esc(k.split('|')[0].match(/^\d{4}-/) ? md(k.split('|')[0]) : '')}</td><td>${o.hide ? '<span class="pill bad" style="text-decoration:none">뺌</span> ' : ''}${o.text ? esc(o.text) : '<span class="muted small">' + esc(k) + '</span>'}</td><td class="c" style="white-space:nowrap">${o.hide ? `<button class="btn sm" data-act="ov-restore" data-key="${esc(k)}">복원</button> ` : ''}${o.text ? `<button class="btn sm" data-act="ov-reset" data-key="${esc(k)}">원래 문구로</button>` : ''}</td></tr>`).join('')}</tbody></table></div>` : ''}</section>`;
 }
-const SET_TABS = [['basic', '기본 정보'], ['fixed', '고정업무'], ['exam', '시험·문항'], ['text', '문자 양식'], ['data', '데이터·백업']];
+const SET_TABS = [['basic', '기본 정보'], ['fixed', '고정업무'], ['exam', '시험·문항'], ['text', '문자 양식'], ['data', '데이터관리']];
 R.set = () => {
   const tab = SET_TABS.some(t => t[0] === S.ui.setTab) ? S.ui.setTab : 'basic';
   const P = {
@@ -4372,7 +4372,7 @@ R.set = () => {
     <div class="field"><label for="tsp-fin">총괄평가 회차 (선택)</label><textarea id="tsp-fin" rows="8" class="mono" data-ch="tplsp" data-f="fin" placeholder="비워 두면 일반 양식">${esc((S.cfg.tplSp || {}).fin || '')}</textarea></div></section>` : `  <section class="card stack"><div class="card-h" style="margin:0"><h3>자주 쓰는 안내 문구</h3><span class="sub">수업·문자 화면에서 골라 넣을 수 있어요</span></div>
     ${(S.cfg.phrases || []).map((p, i) => `<div class="row ph-row" data-i="${i}" style="align-items:flex-start;flex-wrap:nowrap"><button type="button" class="grip" data-i="${i}" title="끌어서 순서 바꾸기 (키보드: ↑↓)" aria-label="안내 문구 ${i + 1} 순서 바꾸기 (끌거나 위아래 화살표)">⠿</button><div class="stack grow" style="gap:6px;min-width:0"><input type="text" aria-label="안내 문구 ${i + 1} 구분 메모" placeholder="구분 메모 (예: 숙제 독려 · 총괄 안내)" data-ch="phrase-m" data-i="${i}" value="${esc(p.m || '')}" maxlength="40"><details class="ph-d"><summary class="small muted" style="cursor:pointer">${esc((p.t.split('\n')[0] || '').slice(0, 46))}${p.t.length > 46 || p.t.includes('\n') ? '…' : ''} <span class="pill">문자 내용 펼치기</span></summary><textarea rows="2" class="autosize" style="margin-top:6px;width:100%;box-sizing:border-box" aria-label="안내 문구 ${i + 1}" data-ch="phrase" data-i="${i}">${esc(p.t)}</textarea></details></div><button class="btn sm danger" data-act="phrase-del" data-i="${i}">삭제</button></div>`).join('') + GHPICK('cfg', d => d.phrases).filter(p => p && !(S.cfg.phrases || []).some(q => q.t === p.t)).map(p => `<div class="row done-row" style="align-items:flex-start"><div class="grow" style="text-decoration:line-through;white-space:pre-wrap">${esc(p.t)}</div><span class="pill bad" style="text-decoration:none">삭제 예정</span><button class="btn sm" data-act="ph-undo" data-t="${esc(p.t)}">삭제 취소</button></div>`).join('') || '<div class="muted small">저장된 문구가 없어요.</div>'}
     <form class="stack" data-form="phrase" autocomplete="off"><div class="field"><label for="ph-m">구분 메모 (선택)</label><input id="ph-m" type="text" maxlength="40" placeholder="예: 숙제 독려 · 총괄 안내"></div><div class="field"><label for="ph-new">새 문구</label><textarea id="ph-new" rows="3" class="autosize" placeholder="예: 풀이 과정을 순서대로 깔끔하게 적는 연습을 하도록 부탁드립니다."></textarea></div><div class="row"><button class="btn pri" type="submit">문구 저장</button></div></form></section>`); },
-    data: () => `  <section class="card stack"><div class="card-h" style="margin:0"><h3>백업</h3><span class="sub">명단, 기록, 숙제, 일정 전체</span></div>
+    data: () => `  ${achImportPanel()}<section class="card stack"><div class="card-h" style="margin:0"><h3>백업</h3><span class="sub">명단, 기록, 숙제, 일정 전체</span></div>
     <div class="row"><button class="btn" data-act="export">백업 파일 저장</button><label class="btn" style="cursor:pointer">백업 파일 불러오기<input class="sr" type="file" accept=".json,application/json" data-ch="import"></label></div>
     ${S.ui.importData ? `<div class="banner bad">백업 파일(학생 ${(S.ui.importData.roster.students || []).length}명, 수업 기록 ${Object.keys(S.ui.importData.sess || {}).length}개)로 화면의 데이터를 바꿔요. 저장하기 전에는 [전체 취소]로 되돌릴 수 있어요. <div class="row" style="margin-top:8px"><button class="btn danger armed" data-act="import-ok">불러오기</button><button class="btn" data-act="import-cancel">취소</button></div></div>` : ''}</section>`
   };
@@ -8145,7 +8145,7 @@ function inbOpenPlans(keys) {
 ACT['inb-reload'] = async () => { render(); await inbLoad(); render(); };
 ACT['inb-prev'] = b => { inbOpenPlans([b.dataset.key]); };
 ACT['inb-prev-new'] = () => { const ks = INB.rows.filter(inbNew).map(r => r.key); if (!ks.length) { toast('새 분석이 없어요'); return; } inbOpenPlans(ks); };
-ACT['inb-go'] = () => { S.ui.tab = 'student'; S.ui.stuView = 'list'; S.ui.achTab = 'data'; render(); setTimeout(() => { const el = document.getElementById('inbox-card'); if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' }); else window.scrollTo(0, document.body.scrollHeight); }, 50); };
+ACT['inb-go'] = () => { S.ui.tab = 'set'; S.ui.setTab = 'data'; render(); setTimeout(() => { const el = document.getElementById('inbox-card'); if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' }); else window.scrollTo(0, document.body.scrollHeight); }, 50); };
 function inboxBanner() { const n = inbNewCount(); return n ? `<div class="banner" role="status">🔔 오답이음에서 새 분석 <b>${n}건</b>이 도착했어요. <button class="btn sm pri" data-act="inb-go">받은 분석 보기</button></div>` : ''; }
 function inboxCheckOnce() {
   if (INB.checked || !S.loaded) return; INB.checked = true;
@@ -8163,14 +8163,14 @@ async function inbAutoApply(rows) {
   for (const r of rows) { try { plans.push(await inbPlanFor(r.key)); } catch (e) { INB.hold[r.key] = '불러오지 못함: ' + (e.message || e); } }
   const ok = [], ask = [];
   plans.forEach(P => { const why = ntHold(P); if (!why) { ok.push(P); return; } INB.hold[P.inbox.key] = why; if (!P.err && P.unlinked && P.unlinked.length) ask.push(P); });
-  let nApplied = 0; if (ok.length) { P.forceAuto = true; let res; try { res = ntApplyItems(ok, true); } finally { P.forceAuto = false; } nApplied = ok.length; S.ui.ntRes = null; const big = ok.reduce((a, x) => a + ((x.bigL || []).length), 0); toast(`오답이음 분석 ${nApplied}건을 자동 반영했어요${big ? ` · 크게 달라진 점수 ${big}건은 성취도관리 › 데이터관리의 반영 내역에서 확인해 주세요` : ''}`); }
+  let nApplied = 0; if (ok.length) { P.forceAuto = true; let res; try { res = ntApplyItems(ok, true); } finally { P.forceAuto = false; } nApplied = ok.length; S.ui.ntRes = null; const big = ok.reduce((a, x) => a + ((x.bigL || []).length), 0); toast(`오답이음 분석 ${nApplied}건을 자동 반영했어요${big ? ` · 크게 달라진 점수 ${big}건은 설정 › 데이터관리의 반영 내역에서 확인해 주세요` : ''}`); }
   if (ask.length) { S.ui.ntUp = ask; S.ui.ntMan = {}; }
-  const nh = Object.keys(INB.hold).length; if (nh) toast(`오답이음 분석 ${nh}건은 확인이 필요해요 (성취도관리 › 데이터관리)`);
+  const nh = Object.keys(INB.hold).length; if (nh) toast(`오답이음 분석 ${nh}건은 확인이 필요해요 (설정 › 데이터관리)`);
   softRender();
 }
 function inboxCard() {
   if (!rptCfg().SUPABASE_URL) return '';
-  if (!INB.loaded && !INB.loading && !INB.err) { INB.loading = true; inbLoad().then(() => { if (S.ui.tab === 'student') softRender(); }); }
+  if (!INB.loaded && !INB.loading && !INB.err) { INB.loading = true; inbLoad().then(() => { if (S.ui.tab === 'student' || S.ui.tab === 'set') softRender(); }); }
   const kindLab = r => r.kind === 'hw' ? '과제 분석' : '누적테스트 분석' + (String(r.key).split('|')[2] ? ' · ' + cn(String(r.key).split('|')[2]) + '과정' : '');
   const byCls = {}; INB.rows.forEach(r => { (byCls[r.class_name || '(반 없음)'] = byCls[r.class_name || '(반 없음)'] || []).push(r); });
   const order = S.cfg.classes.map(c => c.name); const names = Object.keys(byCls).sort((a, b) => (order.indexOf(a) < 0 ? 99 : order.indexOf(a)) - (order.indexOf(b) < 0 ? 99 : order.indexOf(b)));
@@ -8223,9 +8223,9 @@ function ntLogCard() {
 function achImportPanel() {
   return `<div class="stack" style="border:1px solid var(--line);border-radius:12px;padding:12px;background:var(--surface)"><div class="row"><b>데이터 가져오기</b><span class="small muted">시험지 단원 분석 · 오답이음 분석 파일 · 받은 분석</span></div>${quPaperCard('up')}${typeof inboxCard === 'function' ? inboxCard() : ''}${ntCard()}${ntLogCard()}</div>`;
 }
-ACT['ach-import'] = () => { S.ui.achImport = !S.ui.achImport; render(); };
+ACT['ach-import'] = () => { S.ui.tab = 'set'; S.ui.setTab = 'data'; render(); };
 function achShell(orig) {
-  if (S.ui.achImport) { S.ui.achImport = false; S.ui.achTab = 'data'; } if (S.ui.achTab === 'rpt') { S.ui.achTab = 'stu'; S.ui.stuRptOpen = true; } const AT = ['dash', 'stu', 'cls', 'kind', 'data']; const at = AT.includes(S.ui.achTab) ? S.ui.achTab : 'dash';
+  if (S.ui.achImport) S.ui.achImport = false; if (S.ui.achTab === 'rpt') { S.ui.achTab = 'stu'; S.ui.stuRptOpen = true; } const AT = ['dash', 'stu', 'cls', 'kind']; const at = AT.includes(S.ui.achTab) ? S.ui.achTab : 'dash';
   const vc = visCls(); const first = vc[0] && vc[0].id;
   let cid = S.ui.achCls && vc.some(c => c.id === S.ui.achCls) ? S.ui.achCls : (S.ui.achCls === 'all' && at === 'stu' ? 'all' : first);
   if (at !== 'stu' && cid === 'all') cid = first;
