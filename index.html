@@ -236,7 +236,7 @@ tr.rp-dh>td{background:var(--surface2,#f3f5f8);padding:6px 10px;border-top:1px s
 div:has(>.tm-pick){flex-wrap:wrap!important}.ci .ci-sd{flex:none;margin-left:auto;padding-left:8px;font-size:11px;font-weight:600;color:var(--muted,#6b7280);white-space:nowrap}.ci .ci-sd{display:none}#cld-detail .ci .ci-sd{display:inline}.ci .ci-l{flex:none;width:3.6em}.ci .ci-cc{flex:none;font-size:10.5px;font-weight:700;background:#e3edf7;color:#27507a;border-radius:8px;padding:0 6px;margin-right:5px;align-self:center;white-space:nowrap}
 .ci .ci-v{flex:1;min-width:0;overflow-wrap:anywhere}
 .ci.done{background:var(--good-soft);color:var(--good);border-color:var(--good)}
-.ci.miss{background:var(--bad-soft);color:var(--bad);border-color:var(--bad)}.ci.pass,.cqg.pass{background:transparent;color:var(--muted);border:1px dashed var(--muted);opacity:.8}.ci.pass .ci-v{text-decoration:line-through}.ciw .ci-pass{flex:none;align-self:center;margin-left:6px;padding:2px 8px;font-size:11.5px;border:1px solid var(--line);border-radius:6px;background:transparent;color:var(--muted);cursor:pointer;white-space:nowrap}.ciw .ci-pass:hover{background:var(--surface-2,var(--line))}
+.ci.miss{background:var(--bad-soft);color:var(--bad);border-color:var(--bad)}.ci.pass,.cqg.pass{background:transparent;color:var(--muted);border:1px dashed var(--muted);opacity:.8}.ci.pass .ci-v{text-decoration:line-through}.ciw .ci-pass{flex:none;align-self:center;margin-left:6px;padding:2px 8px;font-size:11.5px;border:1px solid var(--line);border-radius:6px;background:transparent;color:var(--muted);cursor:pointer;white-space:nowrap}.ci .ci-end{display:flex;align-items:center;gap:8px;margin-left:auto;padding-left:8px;white-space:nowrap}.ci .ci-end .ci-sd{margin-left:0;padding-left:0}.ci .ci-hw{font-size:11px;font-weight:700;background:#eeedfe;color:#3c3489;border-radius:4px;padding:1px 6px;text-decoration:none}.ciw .ci-hwb{margin-left:2px}.ciw .ci-hwb.on,.ciw .ci-hwb.on:hover{background:#534ab7;border-color:#534ab7;color:#fff}.ciw .ci-pass:hover{background:var(--surface-2,var(--line))}
 .ci-t{font-style:normal;font-size:11px;background:var(--warn-soft);color:var(--warn);border-radius:99px;padding:0 6px;flex:none}
 .ci-t.ind{background:var(--accent-soft);color:var(--accent)}
 .ci-x{border:0;background:none;color:var(--muted);cursor:pointer;padding:0 6px;font-size:16px}
@@ -1431,7 +1431,7 @@ function canon(v) {
 function docData(name) {
   if (name === 'cfg') return { v: 1, classes: S.cfg.classes, tpl: S.cfg.tpl, phrases: S.cfg.phrases, startDate: S.cfg.startDate, brand: S.cfg.brand, fx: S.cfg.fx || {}, fixedCustom: S.cfg.fixedCustom || [], special: S.cfg.special || [], secDef: S.cfg.secDef || {}, tplSp: S.cfg.tplSp || {}, tplInd: S.cfg.tplInd || {}, spInit: S.cfg.spInit || 0, archive: S.cfg.archive || [], fxOrder: S.cfg.fxOrder || [], qunits: S.cfg.qunits || {}, finRng: S.cfg.finRng || {} };
   if (name === 'plan') return { courses: S.plan };
-  if (name === 'clinic') return { logs: S.clinic.logs, cm: S.clinic.cm || {}, psel: S.clinic.psel || {}, ssel: S.clinic.ssel || {}, pselOff: !!S.clinic.pselOff, bg: S.clinic.bg || [], bgDef: S.clinic.bgDef || '', bgDel: S.clinic.bgDel || [], hol: S.clinic.hol || {}, pst: S.clinic.pst || {}, stt: S.clinic.stt || {}, bxp: S.clinic.bxp || {} };
+  if (name === 'clinic') return { logs: S.clinic.logs, cm: S.clinic.cm || {}, psel: S.clinic.psel || {}, ssel: S.clinic.ssel || {}, pselOff: !!S.clinic.pselOff, bg: S.clinic.bg || [], bgDef: S.clinic.bgDef || '', bgDel: S.clinic.bgDel || [], hol: S.clinic.hol || {}, pst: S.clinic.pst || {}, stt: S.clinic.stt || {}, bxp: S.clinic.bxp || {}, hwk: S.clinic.hwk || {} };
   if (name === 'roster') return { students: S.roster.students, gone: S.roster.gone || [], grp: S.roster.grp || {}, att: S.roster.att || {}, finAll: S.roster.finAll || {}, nta: S.roster.nta || {}, hwa: S.roster.hwa || {}, inb: S.roster.inb || {}, nlog: S.roster.nlog || [] };
   if (name === 'hw') return S.hw.bf && Object.keys(S.hw.bf).length ? { items: S.hw.items, bf: S.hw.bf } : { items: S.hw.items };
   if (name === 'work') return { done: S.work.done, manual: S.work.manual, ov: S.work.ov || {}, notes: S.work.notes || [], noteLabels: S.work.noteLabels || {}, pass: S.work.pass || {}, doneOn: S.work.doneOn || {}, passOn: S.work.passOn || {} };
@@ -1467,7 +1467,7 @@ function applyDoc(name, js) {
   else if (name === 'plan') { S.plan = d ? (d.courses || {}) : {}; Object.keys(S.plan).forEach(c => { if (!COURSES.includes(c)) (S.plan[c] || []).forEach(r => { if (r.test) { if (!r.hwn) r.hwn = r.test; r.test = ''; } }); }); }  /* 특강반의 강의노트는 테스트범위가 아니라 숙제 */
   else if (name === 'campus') S.campus = d ? normCampus(d) : null;
   else if (name === 'pay') S.pay = normPay(d);
-  else if (name === 'clinic') S.clinic = { logs: d ? (d.logs || {}) : {}, cm: d ? (d.cm || {}) : {}, psel: d ? (d.psel || {}) : {}, ssel: d ? (d.ssel || {}) : {}, pselOff: !!(d && d.pselOff), bg: d ? (d.bg || []) : [], bgDef: d ? (d.bgDef || '') : '', bgDel: d ? (d.bgDel || []) : [], hol: d ? (d.hol || {}) : {}, pst: d ? (d.pst || {}) : {}, stt: d ? (d.stt || {}) : {}, bxp: d ? (d.bxp || {}) : {} };
+  else if (name === 'clinic') S.clinic = { logs: d ? (d.logs || {}) : {}, cm: d ? (d.cm || {}) : {}, psel: d ? (d.psel || {}) : {}, ssel: d ? (d.ssel || {}) : {}, pselOff: !!(d && d.pselOff), bg: d ? (d.bg || []) : [], bgDef: d ? (d.bgDef || '') : '', bgDel: d ? (d.bgDel || []) : [], hol: d ? (d.hol || {}) : {}, pst: d ? (d.pst || {}) : {}, stt: d ? (d.stt || {}) : {}, bxp: d ? (d.bxp || {}) : {}, hwk: d ? (d.hwk || {}) : {} };
   else if (name.startsWith('sess:')) { const k = name.slice(5); if (d) S.sess[k] = d; else delete S.sess[k]; }
 }
 const pendingNames = () => Object.keys(P.state).filter(n => P.state[n] !== P.saved[n]);
@@ -4932,6 +4932,9 @@ function dispItems(it) {
   const rank = l => { const x = CI_ORDER.indexOf(l); return x < 0 ? 99 : x; };
   return rows.map((r, i) => [r, i]).sort((a, b) => rank(a[0].lab) - rank(b[0].lab) || a[1] - b[1]).map(x => x[0]);
 }
+/* 숙제로 가져감: 학생별 '교재|내용' → 가져간 클리닉 날짜. 완료(✓) 전까지 다음 클리닉에도 따라가요 */
+const hwkId = it => { const l = { '누적테스트': '누테', 'A급': '에이급' }[it.lab] || it.lab || ''; return ((l === '기타' ? '' : l + ' ') + String(it.text || '')).trim(); };
+const hwkOn = (date, sid, it) => { const d = (((S.clinic || {}).hwk || {})[sid] || {})[hwkId(it)]; return d && d <= date ? d : ''; };
 function ciBtn(date, s, it, k) {
   const ek = date + '|' + s.id + '|' + it.key; const bulk = !!S.ui.clBulk;
   if (bulk) {
@@ -4941,7 +4944,8 @@ function ciBtn(date, s, it, k) {
     return `<div class="ciw"><input type="text" class="ci-ed" aria-label="${esc(it.lab)} 내용 수정" data-ch="ci-edit" data-d="${date}" data-s="${s.id}" data-k="${esc(it.key)}" value="${esc(cur)}" style="flex:1 1 0;min-width:0">${it.ov ? `<button class="ci-x" style="font-size:12px;white-space:nowrap" data-act="ci-ov-reset" data-d="${date}" data-s="${s.id}" data-k="${esc(it.key)}">원래대로</button>` : ''}${!it.indiv && String(it.key).startsWith('c:') ? `<button class="ci-x" data-act="ci-com-del" data-d="${date}" data-s="${s.id}" data-k="${esc(it.key)}" aria-label="${esc(it.text)} 항목 삭제">×</button>` : ''}${it.indiv ? `<button class="ci-x" data-act="ci-del" data-d="${date}" data-s="${s.id}" data-k="${esc(it.key)}" aria-label="${esc(it.text)} 항목 삭제">×</button>` : ''}</div>`;
   }
   const st = k[it.key]; const cls = (st === 1 ? ' done' : (st === 0 ? ' miss' : (st === 2 ? ' pass' : ''))) + (it.indiv ? (it.carried ? ' car' : ' ind') : '');
-  return `<div class="ciw"><button class="ci${cls}" title="${it.indiv ? (it.carried ? '지난 클리닉에서 넘어온 이월 과제' : '이 학생만 추가한 개별 과제') : ''}" data-act="ci" data-d="${date}" data-s="${s.id}" data-k="${esc(it.key)}" aria-label="${esc(it.lab + ' ' + it.text)}: ${st === 1 ? '완료' : st === 0 ? '미완료' : st === 2 ? '패스' : '표시 안 함'}"><span class="ci-m" aria-hidden="true">${cqMk(st)}</span><b class="ci-l">${esc(it.lab)}</b>${it.cc ? `<span class="ci-cc">${esc(cn(it.cc))}</span>` : ''}<span class="ci-v">${esc(it.text)}</span>${it.sd ? `<span class="ci-sd">${esc(sdTxt(it.sd))}</span>` : ''}</button><button type="button" class="ci-pass" data-act="ci-pass" data-d="${date}" data-s="${s.id}" data-k="${esc(it.key)}" title="${st === 2 ? '패스를 취소해요' : '이번엔 하지 않아도 되는 과제예요. 진행 숫자와 다음 클리닉 이월에서 빠져요'}">${st === 2 ? '패스 취소' : '패스'}</button></div>`;
+  const hw = st === 1 ? '' : hwkOn(date, s.id, it);
+  return `<div class="ciw"><button class="ci${cls}" title="${it.indiv ? (it.carried ? '지난 클리닉에서 넘어온 이월 과제' : '이 학생만 추가한 개별 과제') : ''}" data-act="ci" data-d="${date}" data-s="${s.id}" data-k="${esc(it.key)}" aria-label="${esc(it.lab + ' ' + it.text)}: ${st === 1 ? '완료' : st === 0 ? '미완료' : st === 2 ? '패스' : '표시 안 함'}"><span class="ci-m" aria-hidden="true">${cqMk(st)}</span><b class="ci-l">${esc(it.lab)}</b>${it.cc ? `<span class="ci-cc">${esc(cn(it.cc))}</span>` : ''}<span class="ci-v">${esc(it.text)}</span>${hw || it.sd ? `<span class="ci-end">${hw ? `<span class="ci-hw">${md(hw)} 가져감</span>` : ''}${it.sd ? `<span class="ci-sd">${esc(sdTxt(it.sd))}</span>` : ''}</span>` : ''}</button><button type="button" class="ci-pass" data-act="ci-pass" data-d="${date}" data-s="${s.id}" data-k="${esc(it.key)}" title="${st === 2 ? '패스를 취소해요' : '이번엔 하지 않아도 되는 과제예요. 진행 숫자와 다음 클리닉 이월에서 빠져요'}">${st === 2 ? '패스 취소' : '패스'}</button><button type="button" class="ci-pass ci-hwb${hw ? ' on' : ''}" data-act="ci-hw" data-d="${date}" data-s="${s.id}" data-k="${esc(it.key)}" aria-pressed="${!!hw}" title="${hw ? '숙제 표시를 취소해요' : '프린트를 집에 가져간 과제로 표시해요'}">숙제</button></div>`;
 }
 ACT['cl-bulk'] = () => { if (S.ui.clBulk) { const n = ciApplyDels(); if (n) toast(`${n}개를 삭제하고 저장했어요`); } S.ui.clBulk = !S.ui.clBulk; render(); };
 const clBulkBtn = () => `<button class="btn sm${S.ui.clAdd ? ' pri' : ''}" data-act="cl-add-tgl" aria-pressed="${!!S.ui.clAdd}" title="개별 추가과제 칸을 펼치거나 접어요">${S.ui.clAdd ? '▾ 개별추가 접기' : '▸ 개별추가'}</button> <button class="btn sm${S.ui.clBulk ? ' pri' : ''}" data-act="cl-bulk" aria-pressed="${!!S.ui.clBulk}" title="이 표의 과제 목록을 여러 학생 한꺼번에 고쳐요">${S.ui.clBulk ? '✓ 편집 끝' : '✎ 편집'}</button>`;
@@ -5315,6 +5319,13 @@ ACT.ci = b => {
 function ciTogglePass(d, sid, k) { const s = S.roster.students.find(x => x.id === sid); const cur = clLog(d, sid).k; const v = cur ? cur[k] : undefined;
   ciSetMark(d, sid, k, v === 2 ? null : 2); autoCommit('clinic', `클리닉 ${md(d)} 과제 ${v === 2 ? '패스 취소' : '패스'}: ${s ? s.name : ''}`); if (!clRowRefresh(d, sid)) render(); else cqSync(d, sid); }
 ACT['ci-pass'] = b => ciTogglePass(b.dataset.d, b.dataset.s, b.dataset.k);
+ACT['ci-hw'] = b => {
+  const { d, s: sid, k } = b.dataset; const s = S.roster.students.find(x => x.id === sid); if (!s) return;
+  const it = dispItems(itemsOf(d, s)).find(i => i.key === k); if (!it) return; const id = hwkId(it); const on = !!hwkOn(d, sid, it);
+  if (!on && (itemsOf(d, s).k || {})[k] === 1) { toast('이미 완료한 과제예요'); return; }
+  const H = S.clinic.hwk = S.clinic.hwk || {}; const m = H[sid] = Object.assign({}, H[sid]); if (on) delete m[id]; else m[id] = d; if (!Object.keys(m).length) delete H[sid];
+  autoCommit('clinic', `클리닉 ${md(d)} 숙제 ${on ? '표시 취소' : '표시'}: ${s.name}`); if (!clRowRefresh(d, sid)) render(); else cqSync(d, sid);
+};
 document.addEventListener('contextmenu', e => { const b = e.target.closest && e.target.closest('button[data-act="ci"],button[data-act="cq"]'); if (!b || !b.dataset.k || !b.dataset.d || !b.dataset.s) return; e.preventDefault(); ciTogglePass(b.dataset.d, b.dataset.s, b.dataset.k); });
 /* 빠른 체크 — 줄/표에서 누른 칸만 바꾸고(화면 전체를 다시 그리지 않음) 진행 숫자도 같이 갱신 */
 function cqSync(d, sid) {
