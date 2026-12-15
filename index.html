@@ -3135,7 +3135,7 @@ function indView(cls) {
     ${IND_F.map(([f, l, ph]) => `<tr><th scope="row" style="white-space:nowrap">${l}</th>${cols.map(d => `<td style="padding:3px">${has(s.id, d) ? `<textarea rows="2" class="autosize" style="width:100%" aria-label="${esc(s.name)} ${mdw(d)} ${l}" data-ch="ind" data-d="${d}" data-sid="${s.id}" data-f="${f}" placeholder="${ph}">${esc(lg(s.id, d, f))}</textarea>` : '<div class="muted small" style="text-align:center">-</div>'}</td>`).join('')}</tr>`).join('')}
     </tbody></table></div></section>`;
   return sessHead(cls) + `
-  <div class="card stack"><div class="card-h" style="margin:0"><h3>개별진도 수업 기록</h3><span class="sub">${cchip(cls.id)}</span></div>
+  <div class="card stack"><div class="card-h" style="margin:0"><h3>개별진도 수업 기록</h3><span class="sub">${cchip(cls.id)}</span><span class="grow"></span><button class="btn sm pri" type="button" data-act="ind-roster" data-id="${cls.id}" title="이 반의 회차별 명단(출석 체크) 화면으로 가요">회차별 명단 ▶</button></div>
     <div class="row"><button class="btn sm" type="button" data-act="ind-pg" data-d="-1"${st <= 0 ? ' disabled' : ''}>◀ 이전 회차</button><button class="btn sm" type="button" data-act="ind-pg" data-d="0">오늘 기준</button><button class="btn sm" type="button" data-act="ind-pg" data-d="1"${st + N >= all.length ? ' disabled' : ''}>다음 회차 ▶</button>
       <span class="small muted">${cols.length ? `${md(cols[0])} ~ ${md(cols[cols.length - 1])}` : ''}</span></div>
     <div class="small muted">날짜별로 출석 체크된 학생만 입력할 수 있어요. 출석은 명단 탭의 "회차별 명단" 기준이에요.</div></div>
@@ -3726,6 +3726,7 @@ CH['cls-show'] = el => { const c = clsById(el.dataset.id); if (!c) return; if (e
   autoCommit('cfg', `${c.name} 반 탭 ${c.hidden ? '숨김' : '표시'}`); render(); };
 ACT['cls-end'] = b => { const c = clsById(b.dataset.id); if (!c) return; if (!confirm(c.name + ' 반을 종강 처리해서 과거반으로 옮길까요? 학생과 수업 기록은 그대로 남고, 과거반에서 다시 복구할 수 있어요.')) return; CH['cls-show']({ dataset: { id: c.id }, checked: false }); toast(c.name + ' 반을 과거반으로 옮겼어요'); };
 ACT['cls-restore'] = b => { const c = clsById(b.dataset.id); if (!c) return; delete c.hidden; S.ui.rosCls = c.id; autoCommit('cfg', `${c.name} 반 탭 표시`); render(); };
+ACT['ind-roster'] = b => { S.ui.tab = 'roster'; S.ui.rosCls = b.dataset.id; render(); window.scrollTo(0, 0); setTimeout(() => { const el = document.getElementById('att-' + b.dataset.id); if (el) el.scrollIntoView({ block: 'start' }); }, 50); };
 ACT['ros-cls'] = b => { S.ui.rosCls = b.dataset.id; render(); };
 ACT['hw-filter'] = b => { S.ui.hwCls = b.dataset.id; render(); };
 ACT['hw-del'] = b => { const i = S.hw.items.find(x => x.id === b.dataset.id); S.hw.items = S.hw.items.filter(x => x.id !== b.dataset.id); commit('hw', '숙제 삭제: ' + (i ? i.name + ' ' + i.range.slice(0, 18) : '')); render(); };
@@ -3976,7 +3977,7 @@ function attCard(cls) {
   const a = attOf(cls.id); const today = todayStr(); const ym = S.ui.attYm || today.slice(0, 7); const dow = cls.attDow == null ? 2 : +cls.attDow;
   const auto = []; { const [yy, mm] = ym.split('-').map(Number); const last = new Date(yy, mm, 0).getDate(); for (let i = 1; i <= last; i++) { const d = `${ym}-${String(i).padStart(2, '0')}`; if (dowOf(d) === dow && !attHol(cls, d)) auto.push(d); } }
   const ds = [...new Set(auto.concat(a.dates.filter(d => d.startsWith(ym))))].sort(); const sts0 = attStus(cls.id); const endedL = sts0.filter(s => attEnd(cls.id, s.id)); const sts = sts0.filter(s => !attGone(cls.id, s.id, ym)); const cnt = d => sts.filter(s => a.m[s.id + '|' + d]).length;
-  return `<section class="card stack"><div class="card-h" style="margin:0"><h3>${esc(cls.name)} · 회차별 명단</h3><span class="sub">선택한 달의 수업일이 정해진 요일로 자동으로 나와요 · 체크한 학생이 급여 인원에 반영돼요</span><span class="grow"></span><button class="btn sm${(S.ui.rosEdC || {})[cls.id] ? ' pri' : ''}" data-act="ros-edit" data-id="${cls.id}" aria-pressed="${!!(S.ui.rosEdC || {})[cls.id]}">${(S.ui.rosEdC || {})[cls.id] ? '수정 완료' : '학생 수정'}</button></div>
+  return `<section class="card stack" id="att-${cls.id}"><div class="card-h" style="margin:0"><h3>${esc(cls.name)} · 회차별 명단</h3><span class="sub">선택한 달의 수업일이 정해진 요일로 자동으로 나와요 · 체크한 학생이 급여 인원에 반영돼요</span><span class="grow"></span><button class="btn sm${(S.ui.rosEdC || {})[cls.id] ? ' pri' : ''}" data-act="ros-edit" data-id="${cls.id}" aria-pressed="${!!(S.ui.rosEdC || {})[cls.id]}">${(S.ui.rosEdC || {})[cls.id] ? '수정 완료' : '학생 수정'}</button></div>
     <div class="row small" style="gap:8px;align-items:center"><label class="row" style="gap:6px">수업 요일 <select data-ch="att-set" data-c="${cls.id}" data-f="attDow" style="width:auto">${[1, 2, 3, 4, 5, 6, 0].map(i => `<option value="${i}"${(cls.attDow == null ? 2 : +cls.attDow) === i ? ' selected' : ''}>${DOW[i]}요일</option>`).join('')}</select></label><span class="row" style="gap:4px"><button class="btn sm" data-act="att-ym" data-n="-1" aria-label="이전 달">‹</button><b style="min-width:92px;text-align:center">${ym.slice(0, 4)}년 ${+ym.slice(5)}월</b><button class="btn sm" data-act="att-ym" data-n="1" aria-label="다음 달">›</button><button class="btn sm" data-act="att-ym" data-n="0">이번 달</button></span></div>
     ${(() => { const sa = ((savedDocOf('roster') || {}).att || {})[cls.id]; const g = sa && Array.isArray(sa.dates) ? sa.dates.filter(x => !a.dates.includes(x)) : []; return g.length ? `<div class="row small" style="gap:8px">${g.map(x => `<span class="chip" style="opacity:.7"><span style="text-decoration:line-through">${esc(mdw(x))}</span> 수업일 삭제 예정<button data-act="att-date-undo" data-c="${cls.id}" data-d="${x}" aria-label="${esc(md(x))} 삭제 취소" title="삭제 취소">↩</button></span>`).join('')}</div>` : ''; })()}
     ${ds.filter(d => attHol(cls, d) && cnt(d) > 0).map(d => `<div class="row small" style="gap:8px;align-items:center;background:var(--warn-soft,#fff4d6);border-radius:8px;padding:6px 10px"><b>${esc(mdw(d))}</b> 은 휴강일인데 ${cnt(d)}명이 체크돼 있어요 <button class="btn sm pri" data-act="att-hol-shift" data-c="${cls.id}" data-d="${d}">회차를 다음 수업일로 미루기</button></div>`).join('')}
@@ -4049,7 +4050,7 @@ function spRangeHtml(cls) {
 }
 CH['sp-range'] = el => { const c = clsById(el.dataset.id); if (!c) return; const v = spCfgOf(c); v[el.dataset.f] = el.value || v[el.dataset.f]; if (v.end < v.start) { toast('종료일이 시작일보다 빨라요'); render(); return; } spRegen(c, v.start, v.end); commit('cfg', `${c.name} 수업 기간 변경`); render(); };
 FORM['sp-hol'] = f => { const c = clsById(f.dataset.id); const d = f.querySelector('input[type=date]').value; if (!c || !d) { toast('휴강일을 선택해 주세요'); return; } c.hol = c.hol || []; if (c.hol.includes(d)) { toast('이미 있는 휴강일이에요'); return; } c.hol.push(d); const v = spCfgOf(c); spRegen(c, v.start, v.end); commit('cfg', `${c.name} 휴강일 추가: ${md(d)}`); render(); };
-ACT['sp-hol-del'] = b => { const c = clsById(b.dataset.id); if (!c) return; c.hol = (c.hol || []).filter(x => x !== b.dataset.d); const v = spCfgOf(c); spRegen(c, v.start, v.end); commit('cfg', `${c.name} 휴강일 취소`); render(); };
+ACT['sp-hol-del'] = b => { const c = clsById(b.dataset.id); if (!c) return; holExempt(c.id, b.dataset.d); c.hol = (c.hol || []).filter(x => x !== b.dataset.d); const v = spCfgOf(c); spRegen(c, v.start, v.end); commit('cfg', `${c.name} 휴강일 취소`); render(); };
 ACT['sp-archive'] = b => { const c = clsById(b.dataset.id); if (!c) return; if (!confirm(`${c.name}을(를) 지금 종료하고 보관할까요?\n학생과 수업 기록은 [종료한 특강반]에 남고, 언제든 복원할 수 있어요.`)) return; archiveClass(c, '종료·보관'); S.ui.rosCls = 'all'; render(); };
 ACT['sp-restore'] = b => { const a = (S.cfg.archive || []).find(x => x.id === b.dataset.id); if (!a) return; S.cfg.classes.push(a.cls); a.students.forEach(x => { if (!S.roster.students.some(y => y.id === x.id)) S.roster.students.push(x); }); S.cfg.archive = S.cfg.archive.filter(x => x.id !== a.id); commit('cfg', `${a.name} 복원`); commit('roster', `${a.name} 학생 복원`); S.ui.rosCls = a.id; render(); toast(`${a.name}을 명단으로 되돌렸어요. 종료일이 지났으면 7일 뒤 다시 보관돼요`); };
 ACT['arch-open'] = b => { S.ui.archOpen = S.ui.archOpen === b.dataset.id ? null : b.dataset.id; render(); };
@@ -4372,9 +4373,9 @@ R.set = () => {
     <div class="field"><label for="tsp-fin">총괄평가 회차 (선택)</label><textarea id="tsp-fin" rows="8" class="mono" data-ch="tplsp" data-f="fin" placeholder="비워 두면 일반 양식">${esc((S.cfg.tplSp || {}).fin || '')}</textarea></div></section>` : `  <section class="card stack"><div class="card-h" style="margin:0"><h3>자주 쓰는 안내 문구</h3><span class="sub">수업·문자 화면에서 골라 넣을 수 있어요</span></div>
     ${(S.cfg.phrases || []).map((p, i) => `<div class="row ph-row" data-i="${i}" style="align-items:flex-start;flex-wrap:nowrap"><button type="button" class="grip" data-i="${i}" title="끌어서 순서 바꾸기 (키보드: ↑↓)" aria-label="안내 문구 ${i + 1} 순서 바꾸기 (끌거나 위아래 화살표)">⠿</button><div class="stack grow" style="gap:6px;min-width:0"><input type="text" aria-label="안내 문구 ${i + 1} 구분 메모" placeholder="구분 메모 (예: 숙제 독려 · 총괄 안내)" data-ch="phrase-m" data-i="${i}" value="${esc(p.m || '')}" maxlength="40"><details class="ph-d"><summary class="small muted" style="cursor:pointer">${esc((p.t.split('\n')[0] || '').slice(0, 46))}${p.t.length > 46 || p.t.includes('\n') ? '…' : ''} <span class="pill">문자 내용 펼치기</span></summary><textarea rows="2" class="autosize" style="margin-top:6px;width:100%;box-sizing:border-box" aria-label="안내 문구 ${i + 1}" data-ch="phrase" data-i="${i}">${esc(p.t)}</textarea></details></div><button class="btn sm danger" data-act="phrase-del" data-i="${i}">삭제</button></div>`).join('') + GHPICK('cfg', d => d.phrases).filter(p => p && !(S.cfg.phrases || []).some(q => q.t === p.t)).map(p => `<div class="row done-row" style="align-items:flex-start"><div class="grow" style="text-decoration:line-through;white-space:pre-wrap">${esc(p.t)}</div><span class="pill bad" style="text-decoration:none">삭제 예정</span><button class="btn sm" data-act="ph-undo" data-t="${esc(p.t)}">삭제 취소</button></div>`).join('') || '<div class="muted small">저장된 문구가 없어요.</div>'}
     <form class="stack" data-form="phrase" autocomplete="off"><div class="field"><label for="ph-m">구분 메모 (선택)</label><input id="ph-m" type="text" maxlength="40" placeholder="예: 숙제 독려 · 총괄 안내"></div><div class="field"><label for="ph-new">새 문구</label><textarea id="ph-new" rows="3" class="autosize" placeholder="예: 풀이 과정을 순서대로 깔끔하게 적는 연습을 하도록 부탁드립니다."></textarea></div><div class="row"><button class="btn pri" type="submit">문구 저장</button></div></form></section>`); },
-    data: () => `  ${achImportPanel()}<section class="card stack"><div class="card-h" style="margin:0"><h3>백업</h3><span class="sub">명단, 기록, 숙제, 일정 전체</span></div>
+    data: () => `  <section class="card stack"><div class="card-h" style="margin:0"><h3>백업</h3><span class="sub">명단, 기록, 숙제, 일정 전체</span></div>
     <div class="row"><button class="btn" data-act="export">백업 파일 저장</button><label class="btn" style="cursor:pointer">백업 파일 불러오기<input class="sr" type="file" accept=".json,application/json" data-ch="import"></label></div>
-    ${S.ui.importData ? `<div class="banner bad">백업 파일(학생 ${(S.ui.importData.roster.students || []).length}명, 수업 기록 ${Object.keys(S.ui.importData.sess || {}).length}개)로 화면의 데이터를 바꿔요. 저장하기 전에는 [전체 취소]로 되돌릴 수 있어요. <div class="row" style="margin-top:8px"><button class="btn danger armed" data-act="import-ok">불러오기</button><button class="btn" data-act="import-cancel">취소</button></div></div>` : ''}</section>`
+    ${S.ui.importData ? `<div class="banner bad">백업 파일(학생 ${(S.ui.importData.roster.students || []).length}명, 수업 기록 ${Object.keys(S.ui.importData.sess || {}).length}개)로 화면의 데이터를 바꿔요. 저장하기 전에는 [전체 취소]로 되돌릴 수 있어요. <div class="row" style="margin-top:8px"><button class="btn danger armed" data-act="import-ok">불러오기</button><button class="btn" data-act="import-cancel">취소</button></div></div>` : ''}</section>${achImportPanel()}`
   };
   return `<div class="row"><div class="grow"><h2>설정</h2></div></div>
   <div class="set-wrap"><div class="seg tabx set-nav" role="tablist" aria-label="설정 구분">${SET_TABS.map(([k, l]) => `<button role="tab" data-act="set-tab" data-k="${k}" aria-pressed="${k === tab}">${l}</button>`).join('')}</div>
@@ -6621,7 +6622,7 @@ FORM.cls = () => {
   const name = $('#nc-name').value.trim(); const d1 = +$('#nc-d1').value, d2 = +$('#nc-d2').value; const date = $('#nc-date').value;
   if (!name || !date) { toast('반 이름과 첫 수업일을 입력해 주세요'); return; }
   if (S.cfg.classes.some(c => c.name === name)) { toast('같은 이름의 반이 있어요'); return; }
-  const dows = [...new Set([d1, d2])]; const hol = [...new Set(S.cfg.classes.flatMap(c => c.hol || []))].sort();
+  const dows = [...new Set([d1, d2])]; const hol = [...new Set(S.cfg.classes.flatMap(c => c.hol || []).concat(S.campus.holLog.filter(h => myScope(h.scope) && h.d >= date && dows.includes(dowOf(h.d))).map(h => h.d)))].sort();
   const c = $('#nc-c').value; const n = Math.max(1, Math.min(courseLen(c), parseInt($('#nc-n').value, 10) || 1));
   const t = genTimeline(c, n, date, dows, hol);
   S.cfg.classes.push({ id: uid('c'), name, tl: t, hol, clinicDow: -1 }); commit('cfg', '반 추가: ' + name); render(); toast(`${name} 반을 담았어요. 일정은 ${cn('3-2')}까지 ${t.length}회예요. 저장을 눌러야 기록돼요`);
@@ -7117,6 +7118,9 @@ function holSync() { if (_holSyncing || !S.campus || !S.campus.classes) return; 
     S.campus.classes.forEach(k => { const hs = k.hol || []; if (!hs.length) return; const bad = tl(k).filter(e => hs.includes(e.d)).map(e => e.d).sort(); if (bad.length) { regenFrom(k, bad[0]); n++; } });
     /* ② 휴강 기록(전체쌤·선생님)은 있는데 그날 수업이 남은 반에 휴강 넣기 */
     const g = (S.campus.holLog || []).length ? holGaps() : []; if (g.length) { holFixApply(g); n += g.length; }
+    /* ③ 내 반(강의계획서): 전체쌤·최나영T 휴강 기록은 엑셀·새 반 등 어떤 경로로 만든 일정에도 항상 적용 */
+    const fx = {}; (S.campus.holLog || []).forEach(h => { if (!myScope(h.scope)) return; (S.cfg.classes || []).forEach(c => { if (!(c.tl || []).length || (h.ex || []).includes(c.id) || (c.hol || []).includes(h.d) || !c.tl.some(e => e[2] === h.d)) return; c.hol = c.hol || []; c.hol.push(h.d); (fx[c.id] = fx[c.id] || []).push(h.d); n++; }); });
+    Object.keys(fx).forEach(id => { const c = clsById(id); if (c) cfgRegen(c, fx[id].sort()[0]); }); if (Object.keys(fx).length) commit('cfg', '내 반 휴강 자동 반영');
     if (!n) return; autoCommit('campus', `휴강 자동 반영 ${n}건`); setTimeout(() => toast(`휴강과 안 맞던 일정 ${n}건을 자동으로 맞췄어요`), 300); }
   catch (e) { console.warn(e); } finally { _holSyncing = false; } }
 function holExempt(kid, d) { S.campus.holLog.forEach(h => { if (h.d === d && h.scope !== undefined) { h.ex = h.ex || []; if (!h.ex.includes(kid)) h.ex.push(kid); } }); }
@@ -7170,7 +7174,7 @@ const mgThead = grp => `<thead><tr><th>반</th><th>강사</th><th>과정 · 상�
 function mgGrpInfo(x, d, col) {
   const g = x.g; const T = grpTitle(g, x.c); const id = g.id; const custom = (S.campus.grpNames || {})[id] || ''; const auto = /^[0-9]+년 [0-9]+월 .*개강반$/.test(custom); const org = grpOrigin(g);
   const open = !!(S.ui.opsGOpen || {})[id];
-  const head = `<div class="row" style="gap:10px;flex-wrap:wrap;align-items:center"><b>${esc(T.a)}</b>${T.m ? `<span class="small muted">${esc(T.m)}</span>` : ''}<span class="small muted">${x.sts.length}개 반 · ${esc(grpGrade(g, d))}</span>${x.s === 'soon' ? `<span class="pill acc">${md(x.start)} 개강 예정</span>` : x.s === 'run' ? '<span class="pill good">운영 중</span>' : '<span class="pill">종강</span>'}${x.gs && x.gs.hot ? '<span class="tg fin">2주 안 총괄·과정 변경</span>' : ''}<span class="grow"></span>${col ? '' : `<button class="btn sm" data-act="ops-gopen" data-g="${esc(id)}" aria-expanded="${open}">${open ? '그룹 정보 접기' : '그룹 정보 수정'}</button>`}<button class="btn sm" data-act="ops-gfold" data-g="${esc(id)}" data-col="${col ? 1 : 0}" aria-expanded="${!col}">${col ? '▸ 펼치기' : '▾ 접기'}</button></div>`;
+  const head = `<div class="row" style="gap:10px;flex-wrap:wrap;align-items:center"><b>${esc(T.a)}</b>${T.m ? `<span class="small muted">${esc(T.m)}</span>` : ''}<span class="small muted">${x.sts.length}개 반 · ${esc(grpGrade(g, d))}</span>${x.s === 'soon' ? `<span class="pill acc">${md(x.start)} 개강 예정</span>` : x.s === 'run' ? '<span class="pill good">운영 중</span>' : '<span class="pill">종강</span>'}${x.gs && x.gs.hot ? '<span class="tg fin">2주 안 총괄·과정 변경</span>' : ''}<span class="grow"></span><button class="btn sm" data-act="ops-gsched" data-g="${esc(id)}" title="처음 과정부터 졸업(중등 진학)까지 회차별 날짜를 팝업으로 봐요">전체 일정 보기</button>${col ? '' : `<button class="btn sm" data-act="ops-gopen" data-g="${esc(id)}" aria-expanded="${open}">${open ? '그룹 정보 접기' : '그룹 정보 수정'}</button>`}<button class="btn sm" data-act="ops-gfold" data-g="${esc(id)}" data-col="${col ? 1 : 0}" aria-expanded="${!col}">${col ? '▸ 펼치기' : '▾ 접기'}</button></div>`;
   const edit = open && !col ? `<div class="stack" style="gap:8px;background:var(--surface2);border-radius:10px;padding:10px"><div class="row" style="gap:10px;flex-wrap:wrap;align-items:flex-end">
     <div class="field" style="width:230px"><label>그룹 이름 (지우면 자동)</label><div class="row" style="gap:6px;flex-wrap:nowrap"><input type="text" data-ch="kg-name" data-g="${esc(id)}" value="${esc(T.a)}" placeholder="${esc(T.a)}"><button type="button" class="btn sm pri" data-act="kg-name-save" data-g="${esc(id)}">이름 저장</button></div></div>
     <div class="field" style="width:170px"><label>1-1 처음 개강월</label><input type="month" data-ch="kg-origin" data-g="${esc(id)}" value="${esc(org ? org.slice(0, 7) : '')}"></div></div>
@@ -7178,6 +7182,39 @@ function mgGrpInfo(x, d, col) {
   return head + edit;
 }
 ACT['ops-gfold'] = b => { const o = (S.ui.opsGFold = S.ui.opsGFold || {}); o[b.dataset.g] = b.dataset.col !== '1'; render(); };
+/* 그룹 전체 일정 팝업: 처음 과정부터 졸업(중등 진학)까지 회차별 날짜 */
+function grpSchedHtml(g, d) {
+  const ks = g.ks.filter(k => tl(k).length); if (!ks.length) return '<div class="muted">일정이 아직 없어요.</div>';
+  const cs = COURSES.filter(cc => ks.some(k => tl(k).some(e => e.c === cc))); const lastY = ks.map(() => '');
+  const dt = (e, i) => { if (!e) return '-'; const y = e.d.slice(2, 4); const pre = lastY[i] !== y ? y + '년 ' : ''; lastY[i] = y; return pre + mdw(e.d); };
+  let body = '';
+  cs.forEach(cc => {
+    const L = courseLen(cc); const first = ks.map(k => tl(k).find(e => e.c === cc && e.n === 1));
+    body += `<tr class="nextr"${ccC(cc)}><td colspan="2"><b>${cn(cc)}</b> <span class="small muted">${L}회</span></td>${first.map(e => `<td class="mono"><b>${e ? mdw(e.d) + ' 개강' : '미정'}</b></td>`).join('')}<td></td></tr>`;
+    for (let n = 1; n <= L; n++) {
+      const pr = planRow(cc, n); const es = ks.map(k => tl(k).find(e => e.c === cc && e.n === n));
+      const past = es.every(e => !e || e.d < d); const now = es.some(e => e && e.d === d);
+      body += `<tr class="${past ? 'past' : ''}${now ? ' now' : ''}${pr && pr.fin ? ' finr' : ''}"${ccC(cc)}><td>${n}회</td><td>${pr ? esc(pr.blk) + (pr.fin ? ' <span class="pill warn">총괄</span>' : '') : ''}</td>${es.map((e, i) => `<td class="mono">${dt(e, i)}</td>`).join('')}<td>${esc(pr ? pr.unit : '')}</td></tr>`;
+    }
+  });
+  const ends = ks.map(k => { const t = tl(k); const e = t[t.length - 1]; return e && isLast(e) ? e : null; });
+  const ev = S.campus.events.filter(x => x.grp && x.grp === g.id && /중등/.test(x.text)).map(x => x.text).join(' · ');
+  body += `<tr class="nextr endr"><td colspan="2"><b>중등 진학</b></td>${ends.map(e => `<td class="mono"><b>${e ? '20' + e.d.slice(2, 4) + '년 ' + mdw(e.d) + ' 마지막' : '-'}</b></td>`).join('')}<td>${esc(ev)}</td></tr>`;
+  return `<div class="tbl-wrap" style="max-height:none"><table class="ctbl"><thead><tr><th>회차</th><th>구분</th>${ks.map(k => `<th>${esc(kLab(k, d))}</th>`).join('')}<th>단원</th></tr></thead><tbody>${body}</tbody></table></div>`;
+}
+ACT['gs-close'] = () => { const o = document.getElementById('grp-sched'); if (o) o.remove(); };
+ACT['ops-gsched'] = b => {
+  const g = campGroups().find(x => x.id === b.dataset.g); if (!g) return; const d = S.ui.date; ACT['gs-close']();
+  const o = document.createElement('div'); o.id = 'grp-sched'; o.setAttribute('role', 'dialog'); o.setAttribute('aria-modal', 'true'); o.setAttribute('aria-label', '그룹 전체 일정');
+  o.style.cssText = 'position:fixed;inset:0;z-index:9000;background:rgba(0,0,0,.45);display:flex;align-items:center;justify-content:center;padding:3vh 3vw';
+  const T = grpTitle(g);
+  o.innerHTML = `<div style="background:var(--surface,#fff);border-radius:14px;max-width:1200px;width:100%;max-height:92vh;display:flex;flex-direction:column;box-shadow:0 12px 40px rgba(0,0,0,.35)"><div class="row" style="justify-content:space-between;padding:12px 16px;border-bottom:1px solid var(--line,#d9dee5);gap:10px;flex-wrap:wrap"><div><h3 style="margin:0">${esc(T.a)} · 전체 일정</h3><div class="small muted">처음 과정부터 중등 진학(마지막 수업)까지 회차별 날짜예요. 지난 회차는 흐리게 보여요.</div></div><button class="btn sm" data-act="gs-close" autofocus>닫기 ✕</button></div><div id="gs-body" style="overflow:auto;padding:8px 16px 16px">${grpSchedHtml(g, d)}</div></div>`;
+  o.addEventListener('click', e => { if (e.target === o) ACT['gs-close'](); });
+  document.body.appendChild(o);
+  const nw = o.querySelector('tr.now') || [...o.querySelectorAll('tbody tr')].find(r => !r.classList.contains('past')); const bd = o.querySelector('#gs-body');
+  if (nw && bd) setTimeout(() => { bd.scrollTop = Math.max(0, nw.offsetTop - 120); }, 30);
+};
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && document.getElementById('grp-sched')) ACT['gs-close'](); });
 ACT['ops-gopen'] = b => { const o = (S.ui.opsGOpen = S.ui.opsGOpen || {}); o[b.dataset.g] = !o[b.dataset.g]; render(); };
 function mgPanel(d) {
   const k = kById(S.ui.campCls); if (!k) return '<section class="card empty">반을 누르면 여기서 바로 고쳐요.</section>';
@@ -7227,7 +7264,7 @@ ACT['ops-v'] = b => { S.ui.opsV = b.dataset.v; render(); };
 ACT['ops-sel'] = b => { S.ui.campCls = S.ui.campCls === b.dataset.k ? null : b.dataset.k; S.ui.campArm = null; render(); };
 ACT['ops-gadd'] = () => { S.ui.opsGAdd = !S.ui.opsGAdd; render(); };
 CH['ops-st'] = el => { const o = (S.ui.opsSt = Object.assign({ run: true, soon: true, end: false }, S.ui.opsSt || {})); o[el.dataset.k] = el.checked; render(); };
-(() => { if (document.getElementById('ops-css')) return; const st = document.createElement('style'); st.id = 'ops-css'; st.textContent = '.ops-l .tg,.ops-panel .tg{display:inline-block;font-size:11px;font-weight:700;border-radius:99px;padding:1px 8px;white-space:nowrap}.ops-panel>.card{margin-bottom:10px}.ops-sh{position:fixed;inset:0;background:rgba(0,0,0,.25);z-index:60}.ops-dr{position:fixed;top:0;right:0;bottom:0;width:min(600px,94vw);background:var(--bg);border-left:1px solid var(--line);z-index:61;overflow-y:auto;overscroll-behavior:contain;padding:14px;animation:opsIn .18s ease-out}@keyframes opsIn{from{transform:translateX(40px);opacity:0}to{transform:none;opacity:1}}body:has(.ops-dr){overflow:hidden}'; document.head.appendChild(st); })();
+(() => { if (document.getElementById('ops-css')) return; const st = document.createElement('style'); st.id = 'ops-css'; st.textContent = '.ops-l .tg,.ops-panel .tg{display:inline-block;font-size:11px;font-weight:700;border-radius:99px;padding:1px 8px;white-space:nowrap}.ops-panel>.card{margin-bottom:10px}.ops-sh{position:fixed;inset:0;background:rgba(0,0,0,.4);z-index:60}.ops-dr{position:fixed;top:4vh;left:50%;transform:translateX(-50%);max-height:92vh;width:min(720px,94vw);background:var(--bg);border:1px solid var(--line);border-radius:16px;box-shadow:0 24px 70px rgba(0,0,0,.4);z-index:61;overflow-y:auto;overscroll-behavior:contain;padding:14px;animation:opsIn .16s ease-out}@keyframes opsIn{from{transform:translateX(-50%) translateY(14px);opacity:0}to{transform:translateX(-50%);opacity:1}}body:has(.ops-dr){overflow:hidden}'; document.head.appendChild(st); })();
 /* 그룹 추가·시작 정정: 반을 골라 새 그룹으로 묶고, 개강 전 반은 시작 과정·회차·개강일을 한 번에 정해요 */
 function mgRegen(k, c, n, date) { const dows = classDows(k); if (!dows.length) return false; const tc = tchOn(k, date); const hol = [...new Set((k.hol || []).concat(S.campus.holLog.filter(h => h.scope === 'all' || h.scope === 't:' + tc).map(h => h.d)))].filter(h => h >= date).sort(); k.tl = genTimeline(c, n, date, dows, hol); k.hol = hol; return true; }
 const mgStartFields = (pre, c0) => `<div class="field" style="width:110px"><label>시작 과정</label><select name="c">${c0 ? '' : '<option value="">변경 안 함</option>'}${COURSES.map(c => `<option value="${c}"${c === c0 ? ' selected' : ''}>${cn(c)}</option>`).join('')}</select></div><div class="field" style="width:80px"><label>회차</label><input name="n" type="number" min="1" value="1"></div><div class="field" style="width:160px"><label>첫 수업일(개강일)</label><input name="date" type="date"></div>`;
@@ -7310,6 +7347,111 @@ CH['tt-t'] = el => { const sel = (S.ui.ttSel = S.ui.ttSel || {}); sel[el.dataset
 CH['tt-m'] = el => { if (/^\d{4}-\d{2}$/.test(el.value)) { S.ui.ttM = el.value; render(); } };
 ACT['tt-mon'] = b => { const n = +b.dataset.n; S.ui.ttM = n === 0 ? todayStr().slice(0, 7) : ttAddMon(ttMon(), n); render(); };
 ACT['tt-all'] = b => { const sel = (S.ui.ttSel = {}); tList().concat(['-']).forEach(t => { sel[t] = b.dataset.v === '1'; }); render(); };
+/* ===== 연간 휴강 규칙: 설날·추석(음력)·방학을 해마다 자동 계산 ===== */
+const HR_FB = { 2026: ['02-17', '09-25'], 2027: ['02-07', '09-15'], 2028: ['01-27', '10-03'], 2029: ['02-13', '09-22'], 2030: ['02-03', '09-12'], 2031: ['01-23', '10-01'], 2032: ['02-11', '09-19'], 2033: ['01-31', '09-08'] };
+function hrLunar(y) {
+  let a = '', b = ''; const fb = HR_FB[y];
+  try {
+    const f = new Intl.DateTimeFormat('en-u-ca-dangi', { timeZone: 'Asia/Seoul', month: 'numeric', day: 'numeric' });
+    const find = (lm, ld, from, to) => { for (let d = from; d <= to; d = addDays(d, 1)) { const p = f.formatToParts(new Date(d + 'T12:00:00+09:00')); const m = (p.find(x => x.type === 'month') || {}).value, dd = (p.find(x => x.type === 'day') || {}).value; if (m === String(lm) && dd === String(ld)) return d; } return ''; };
+    a = find(1, 1, y + '-01-15', y + '-02-25'); b = find(8, 15, y + '-09-01', y + '-10-15');
+  } catch (e) { }
+  if (!a && fb) a = y + '-' + fb[0]; if (!b && fb) b = y + '-' + fb[1];
+  return { seol: a, chu: b };
+}
+const hrThuB = d => addDays(d, -((dowOf(d) - 4 + 7) % 7));
+const hrThuA = d => addDays(d, (4 - dowOf(d) + 7) % 7);
+const hrSix = th => [0, 1, 2, 4, 5, 6].map(i => addDays(th, i));
+/* 그 날이 속한 반 요일 묶음: 월화수 또는 목금토 (일요일은 묶음 없음) */
+const hrHalf = d => { const w = dowOf(d); if (!w) return []; const b = addDays(d, w <= 3 ? -(w - 1) : -(w - 4)); return [b, addDays(b, 1), addDays(b, 2)]; };
+function hrFest(D, y, win) {
+  const span = [addDays(D, -1), D, addDays(D, 1)];
+  let ex = (span.some(d => dowOf(d) === 0) ? 1 : 0) + (span.includes(y + '-10-03') ? 1 : 0); let e = addDays(D, 2);
+  while (ex > 0) { if (dowOf(e) !== 0) { span.push(e); ex--; } e = addDays(e, 1); }
+  let days = [...new Set(span.flatMap(hrHalf))].sort();
+  if (win) {
+    const mon = days.some(d => dowOf(d) >= 1 && dowOf(d) <= 3), thu = days.some(d => dowOf(d) >= 4);
+    if (!thu) { const m = days[0]; days = days.concat([-4, -3, -2].map(i => addDays(m, i))); }
+    else if (!mon) { const t = days[0]; days = days.concat([4, 5, 6].map(i => addDays(t, i))); }
+    days = [...new Set(days)].sort();
+  }
+  return { days, span: span.slice(0, 3).concat(span.slice(3)) };
+}
+function hrPat(days) { const n = days.length, w = dowOf(days[0]); if (n === 6) return w === 1 ? '월~토' : w === 4 ? '목~수' : ''; if (n === 3) return w === 1 ? '월화수' : w === 4 ? '목금토' : ''; return ''; }
+function hrItems(y) {
+  const o = []; const L = hrLunar(y);
+  const add = (k, name, days, note) => { days = [...new Set(days)].sort(); if (days.length) o.push({ id: y + '-' + k, name, days, note: note || '', pat: hrPat(days) }); };
+  add('mid1', '중간방학 (4월말·5월초)', hrSix(hrThuB(y + '-05-05')));
+  const t7 = hrThuA(y + '-07-01'); add('mid2', '중간방학 (7월초)', [t7, addDays(t7, 1), addDays(t7, 2)]);
+  const h = y + '-08-15'; add('sum', '여름방학', hrHalf(dowOf(h) === 0 ? addDays(h, 1) : h), '광복절 ' + mdw(h));
+  if (L.chu) add('chu', '추석 연휴', hrFest(L.chu, y, false).days, '추석 ' + mdw(L.chu));
+  add('mid3', '중간방학 (12월 중순말)', hrSix(hrThuA(y + '-12-24')));
+  if (L.seol) add('seol', '설날 연휴 + 겨울방학', hrFest(L.seol, y, true).days, '설날 ' + mdw(L.seol));
+  return o.sort((a, b) => a.days[0].localeCompare(b.days[0]));
+}
+function hrFmt(days) {
+  const r = []; let a = null, b = null;
+  days.forEach(d => { if (a && (d === addDays(b, 1) || (dowOf(addDays(b, 1)) === 0 && d === addDays(b, 2)))) b = d; else { if (a) r.push([a, b]); a = b = d; } });
+  if (a) r.push([a, b]); const m = d => +d.slice(5, 7) + '/' + +d.slice(8);
+  return r.map(([x, y]) => x === y ? m(x) : m(x) + '~' + m(y)).join(', ');
+}
+function hrParse(txt, y) {
+  const out = []; let lastM = 0, yy = y; const mk = t => { const m = t.trim().match(/^(\d{1,2})\s*[\/.\-]\s*(\d{1,2})$/); if (!m) return ''; const mo = +m[1], dd = +m[2]; if (mo < 1 || mo > 12 || dd < 1 || dd > 31) return ''; if (lastM && mo < lastM - 6) yy++; lastM = mo; const d = yy + '-' + String(mo).padStart(2, '0') + '-' + String(dd).padStart(2, '0'); return ymd(parseD(d)) === d ? d : ''; };
+  for (const tok of txt.split(/[,，\s]+/).filter(Boolean)) {
+    const p = tok.split(/[~∼～]/); if (p.length > 2) return null;
+    const a = mk(p[0]); if (!a) return null; let b = a; if (p.length === 2) { b = mk(p[1]); if (!b || b < a) return null; }
+    for (let d = a; d <= b; d = addDays(d, 1)) if (dowOf(d) !== 0) out.push(d);
+  }
+  return out.length ? [...new Set(out)].sort() : null;
+}
+function hrPlan() {
+  const y0 = new Date().getFullYear(); const f = S.ui.hrFrom || y0, t = Math.max(f, S.ui.hrTo || (y0 + 3)); const today = todayStr(); const off = S.ui.hrOff || {};
+  const items = []; for (let y = f; y <= t; y++) hrItems(y).forEach(it => items.push(it));
+  items.forEach(it => {
+    const ov = (S.ui.hrEdit || {})[it.id]; if (ov && ov.length) { it.days = ov.slice().sort(); it.pat = hrPat(it.days); it.edited = true; }
+    it.done = it.days.filter(d => S.campus.holLog.some(h => h.d === d && h.scope === 'all'));
+    it.todo = it.days.filter(d => d >= today && !it.done.includes(d));
+    it.past = it.days[it.days.length - 1] < today;
+    it.on = it.todo.length > 0 && !off[it.id];
+    it.ks = new Set(); it.todo.forEach(d => S.campus.classes.forEach(k => { if (inRange(k, d) && classDows(k).includes(dowOf(d))) it.ks.add(k.id); }));
+  });
+  return { f, t, items };
+}
+function holRuleCard() {
+  const open = !!S.ui.hrOpen;
+  if (!open) return `<section class="card row" style="justify-content:space-between;gap:10px;flex-wrap:wrap"><span class="small"><b>연간 휴강 자동 생성</b> · 설날·추석 연휴, 여름·겨울·중간방학을 해마다 계산해서 한 번에 넣어요</span><button class="btn sm pri" data-act="hr-toggle">열기</button></section>`;
+  const p = hrPlan(); const y0 = new Date().getFullYear(); const yrs = []; for (let y = y0 - 1; y <= y0 + 8; y++) yrs.push(y);
+  const sel = (key, v) => `<select class="kc-sel" data-ch="hr-y" data-p="${key}" aria-label="${key === 'f' ? '시작 연도' : '끝 연도'}">${yrs.map(y => `<option value="${y}"${y === v ? ' selected' : ''}>${y}년</option>`).join('')}</select>`;
+  const rows = []; let cy = '';
+  p.items.forEach(it => {
+    const y = it.days[0].slice(0, 4); if (y !== cy) { cy = y; rows.push(`<tr><td colspan="5" style="background:var(--bg2,#f3f4f6)"><b>${y}년</b></td></tr>`); }
+    const st = it.past ? '<span class="muted">지난 일정</span>' : !it.todo.length ? '<span class="pill ok">이미 적용됨</span>' : `<span class="pill acc">${it.todo.length}일 추가</span>${it.done.length ? ` <span class="small muted">(기존 ${it.done.length}일)</span>` : ''} <span class="small muted">${it.ks.size}개 반</span>`;
+    rows.push(`<tr><td><input type="checkbox" data-ch="hr-pick" data-id="${it.id}"${it.on ? ' checked' : ''}${it.todo.length ? '' : ' disabled'} aria-label="${esc(it.name)} 선택"></td><td><b>${esc(it.name)}</b>${it.note ? ` <span class="small muted">${esc(it.note)}</span>` : ''}</td><td><input type="text" class="mono" style="width:150px" data-ch="hr-edit" data-id="${it.id}" value="${esc(hrFmt(it.days))}" aria-label="${esc(it.name)} 쉬는 날 (예: 5/1~5/5)" title="날짜를 직접 고칠 수 있어요. 예) 5/1~5/5 또는 5/1~5/3, 5/6"><div class="small muted">${mdw(it.days[0])} ~ ${mdw(it.days[it.days.length - 1])}${it.edited ? ' · <span class="pill acc">수정됨</span> <button type="button" class="btn sm" data-act="hr-reset" data-id="' + it.id + '">되돌리기</button>' : ''}</div></td><td>${it.pat ? `<span class="pill">${it.pat}</span> ` : ''}<span class="small muted">${it.days.length}일</span></td><td>${st}</td></tr>`);
+  });
+  const sum = p.items.filter(i => i.on); const nd = new Set(sum.flatMap(i => i.todo)).size;
+  return `<section class="card stack"><div class="card-h" style="margin:0"><h3>연간 휴강 자동 생성</h3><span class="sub">설날·추석은 음력으로 계산해 대체휴일까지 넣고, 연휴·방학은 월화수/목금토 묶음으로 쉬어서 반별 요일이 어긋나지 않아요. 모든 반 공통으로 들어가고 그 뒤 수업 날짜와 3-2 종강일이 다시 계산돼요</span></div>
+    <div class="row" style="gap:8px 12px;flex-wrap:wrap;align-items:center"><span class="small">대상 연도</span>${sel('f', p.f)}<span class="small">~</span>${sel('t', p.t)}<span class="grow"></span><button class="btn pri" data-act="hr-apply"${nd ? '' : ' disabled'}>${nd ? `선택한 ${sum.length}건 (${nd}일) 휴강 적용` : '적용할 휴강이 없어요'}</button><button class="btn sm" data-act="hr-toggle">닫기</button></div>
+    <div class="small muted">규칙: 설날 연휴+겨울방학 6일(목~수 또는 월~토) · 추석 연휴(걸친 묶음) · 중간방학 4월말·5월초 7일(5/5가 든 목~수) · 7월초 3일(첫 목금토) · 여름방학 3일(8/15이 든 월화수·목금토) · 12월 중순말 7일(12/24 이후 첫 목~수). 쉬는 날은 칸에 직접 고칠 수 있어요(예: 5/1~5/5, 일요일은 자동 제외). 이미 입력한 휴강과 지난 날짜는 건드리지 않아요. 적용 뒤 달력의 ×로 하루씩 취소할 수 있어요.</div>
+    <div class="tbl-wrap"><table><thead><tr><th></th><th>이름</th><th>쉬는 날</th><th>묶음</th><th>상태</th></tr></thead><tbody>${rows.join('')}</tbody></table></div></section>`;
+}
+CH['hr-edit'] = el => {
+  const id = el.dataset.id; const y = +id.slice(0, 4); const v = hrParse(el.value, y);
+  if (!v) { toast('날짜를 5/1~5/5 또는 5/1~5/3, 5/6 처럼 적어 주세요'); const sy = window.scrollY; render(); window.scrollTo(0, sy); return; }
+  S.ui.hrEdit = S.ui.hrEdit || {}; S.ui.hrEdit[id] = v; const sy = window.scrollY; render(); window.scrollTo(0, sy);
+};
+ACT['hr-reset'] = b => { if (S.ui.hrEdit) delete S.ui.hrEdit[b.dataset.id]; const sy = window.scrollY; render(); window.scrollTo(0, sy); };
+ACT['hr-toggle'] = () => { S.ui.hrOpen = !S.ui.hrOpen; const y = window.scrollY; render(); window.scrollTo(0, y); };
+CH['hr-y'] = el => { const v = +el.value; if (el.dataset.p === 'f') { S.ui.hrFrom = v; if ((S.ui.hrTo || 0) < v) S.ui.hrTo = v; } else { S.ui.hrTo = v; if ((S.ui.hrFrom || new Date().getFullYear()) > v) S.ui.hrFrom = v; } const y = window.scrollY; render(); window.scrollTo(0, y); };
+CH['hr-pick'] = el => { S.ui.hrOff = S.ui.hrOff || {}; if (el.checked) delete S.ui.hrOff[el.dataset.id]; else S.ui.hrOff[el.dataset.id] = true; const y = window.scrollY; render(); window.scrollTo(0, y); };
+ACT['hr-apply'] = async () => {
+  const p = hrPlan(); const on = p.items.filter(i => i.on); if (!on.length) return;
+  const why = {}; on.forEach(i => i.todo.forEach(d => { why[d] = i.name; }));
+  const ds = Object.keys(why).sort(); const endBefore = S.campus.classes.map(k => { const t = tl(k); return t.length ? t[t.length - 1].d : ''; }).sort().pop() || '';
+  let n = 0; ds.forEach(d => { if (applyHol(d, 'all', why[d], true)) n++; });
+  const endAfter = S.campus.classes.map(k => { const t = tl(k); return t.length ? t[t.length - 1].d : ''; }).sort().pop() || '';
+  const y = window.scrollY; render(); window.scrollTo(0, y); await saveAll(true);
+  toast(`${n}일 휴강을 넣고 저장했어요${endBefore && endAfter && endBefore !== endAfter ? ` · 가장 늦은 종강일 ${mdw(endBefore)} → ${mdw(endAfter)}` : ''}`);
+};
 function campHol() {
   const mon = kcMon(); const y = +mon.slice(0, 4), m = +mon.slice(5, 7); const first = mon + '-01'; const scs = kcScopes(); const sel = kcSel();
   const tl_ = tList(); const gridStart = addDays(first, -dowOf(first)); const last = new Date(y, m, 0).getDate(); const rows = Math.ceil((dowOf(first) + last) / 7);
@@ -7329,7 +7471,7 @@ function campHol() {
   const id_ = S.ui.kcImp; const impL = id_ ? kcImpList(id_) : [];
   const impPanel = id_ && impL.length ? `<div class="card stack kc-imp"><div class="row"><b>${mdw(id_)} 기존 휴강 ${impL.length}건</b><span class="small muted">날짜를 바꾸면 휴강일이 옮겨지고, 취소하면 이후 회차가 다시 계산돼요</span><span class="grow"></span><button class="btn sm danger" data-act="kc-imp-del" data-d="${id_}">이 날 전체 취소</button><button class="btn sm" data-act="kc-imp">닫기</button></div>${impL.map(x => { const k = x.t === 'k' ? kById(x.id) : x.t === 'c' ? clsById(x.id) : null; const lab = x.t === 'cl' ? '🩺 토요의무클리닉' : x.t === 'c' ? `<span class="pill acc">내 반</span> ${esc(k.name)}` : `${cChip(offC(k, id_))} ${esc(kLabFull(k, id_))}`; return `<div class="row" style="gap:8px"><span class="grow">${lab}</span><input type="date" style="width:150px" aria-label="휴강일 변경" data-ch="kc-imp-mv" data-t="${x.t}" data-k="${x.id}" data-d="${id_}" value="${id_}"><button class="btn sm" data-act="kc-imp-del" data-d="${id_}" data-t="${x.t}" data-k="${x.id}">취소</button></div>`; }).join('')}</div>` : '';
   const mo = S.ui.kcMemoOpen; const me = S.ui.kcMemoE ? S.campus.events.find(e => e.id === S.ui.kcMemoE) : null; const md0 = me ? me.d : (S.ui.kcMemoD || sel[0] || todayStr());
-  return holGapBar() + `
+  return holGapBar() + holRuleCard() + `
   <section class="card stack"><div class="card-h" style="margin:0"><h3>학원일정</h3><span class="sub">① 쉬는 선생님을 체크 → ② 달력에서 날짜를 체크 → ③ [휴강 적용]. 그날 수업이 있는 반만 쉬고 그 뒤 회차가 한 칸씩 밀려요. 전체쌤·최나영T를 고르면 내 반 일정과 토요의무클리닉(토요일)에도 같이 반영돼요. 칸의 ×로 취소해요</span></div>
     <div class="row" style="gap:10px 14px;flex-wrap:wrap;align-items:center">
       <span class="row kc-tch" role="group" aria-label="휴강 선생님"><label class="kc-t"><input type="checkbox" data-ch="kc-scope" data-s="all"${scs.includes('all') ? ' checked' : ''}> 전체쌤</label>${tl_.map(t => `<label class="kc-t"><input type="checkbox" data-ch="kc-scope" data-s="t:${esc(t)}"${scs.includes('t:' + t) ? ' checked' : ''}> ${esc(t)}</label>`).join('')}</span>
@@ -7350,7 +7492,7 @@ CH['kc-pick'] = el => { const a = kcSel(); const d = el.dataset.d; const i = a.i
 ACT['kc-imp'] = b => { const d = b.dataset.d; S.ui.kcImp = d && S.ui.kcImp !== d ? d : null; const y = window.scrollY; render(); window.scrollTo(0, y); };
 ACT['kc-imp-del'] = b => { const d = b.dataset.d; const L = b.dataset.k ? [{ t: b.dataset.t, id: b.dataset.k }] : kcImpList(d); let n = 0, dc = false, dk = false, dl = false;
   L.forEach(x => { if (x.t === 'k') { const k = kById(x.id); if (!k || !k.hol.includes(d)) return; holExempt(k.id, d); k.hol = k.hol.filter(y => y !== d); regenFrom(k, d); n++; dk = true; }
-    else if (x.t === 'c') { const c = clsById(x.id); if (!c) return; cfgHolDel(c, d); n++; dc = true; }
+    else if (x.t === 'c') { const c = clsById(x.id); if (!c) return; holExempt(c.id, d); cfgHolDel(c, d); n++; dc = true; }
     else { S.clinic.hol = S.clinic.hol || {}; S.clinic.hol[d] = false; n++; dl = true; } });
   if (!n) return; if (dk) commit('campus', `기존 휴강 취소 ${mdw(d)}`); if (dc) commit('cfg', `내 반 휴강 취소 ${mdw(d)}`); if (dl) commit('clinic', `클리닉 휴강 취소: ${d}`);
   const y = window.scrollY; render(); window.scrollTo(0, y); saveAll(true).then(() => toast(`${n}건 휴강을 취소하고 저장했어요`)); };
@@ -7359,7 +7501,7 @@ CH['kc-imp-mv'] = el => { const { t, k: id, d } = el.dataset, nd = el.value; if 
   const c = t === 'k' ? kById(id) : clsById(id); if (!c) return;
   if (!classDows(c).includes(dowOf(nd))) { toast(`${c.name}은(는) ${mdw(nd)}에 수업이 없는 요일이에요`); el.value = d; return; }
   if ((c.hol || []).includes(nd)) { toast('그 날은 이미 휴강이에요'); el.value = d; return; }
-  if (t === 'k') holExempt(c.id, d); c.hol = c.hol.filter(x => x !== d).concat(nd); if (t === 'k') regenFrom(c, d < nd ? d : nd); else cfgRegen(c, d < nd ? d : nd); commit(t === 'k' ? 'campus' : 'cfg', `${c.name} 휴강 이동: ${md(d)} → ${md(nd)}`); done(`${c.name} 휴강을 ${mdw(nd)}로 옮기고 회차를 다시 계산했어요`); };
+  holExempt(c.id, d); c.hol = c.hol.filter(x => x !== d).concat(nd); if (t === 'k') regenFrom(c, d < nd ? d : nd); else cfgRegen(c, d < nd ? d : nd); commit(t === 'k' ? 'campus' : 'cfg', `${c.name} 휴강 이동: ${md(d)} → ${md(nd)}`); done(`${c.name} 휴강을 ${mdw(nd)}로 옮기고 회차를 다시 계산했어요`); };
 ACT['kc-clear'] = () => { S.ui.kcSel = []; const y = window.scrollY; render(); window.scrollTo(0, y); };
 CH['kc-go'] = el => { const p = el.dataset.p; let ym = kcMon();
   if (p === 'd') { if (!/^\d{4}-\d{2}-\d{2}$/.test(el.value)) return; ym = el.value.slice(0, 7); }
@@ -7474,7 +7616,7 @@ const cfgHolTargets = dd => S.cfg.classes.filter(c => (c.tl || []).length && inR
 function cfgRegen(c, from) { if (c.spCfg) { const v = spCfgOf(c); spRegen(c, v.start, v.end); } else regenFrom(c, from); }
 function cfgHolAdd(c, dd) { c.hol = c.hol || []; if (!c.hol.includes(dd)) c.hol.push(dd); cfgRegen(c, dd); }
 function cfgHolDel(c, dd) { c.hol = (c.hol || []).filter(x => x !== dd); cfgRegen(c, dd); }
-function applyHol(dd, scope, why) {
+function applyHol(dd, scope, why, quiet) {
   if (!dd) return false;
   const targets = S.campus.classes.filter(k => {
     if (scope.startsWith('k:')) { if (k.id !== scope.slice(2)) return false; }
@@ -7482,12 +7624,12 @@ function applyHol(dd, scope, why) {
     return inRange(k, dd) && classDows(k).includes(dowOf(dd)) && !k.hol.includes(dd);
   });
   const mine = myScope(scope); const cfgT = mine ? cfgHolTargets(dd) : []; const clin = mine && dowOf(dd) === 6 && !clHol(dd);
-  if (!targets.length && !cfgT.length && !clin) { toast(`${mdw(dd)}에 수업이 있는 대상 반이 없어요`); return false; }
+  if (!targets.length && !cfgT.length && !clin && !quiet) { toast(`${mdw(dd)}에 수업이 있는 대상 반이 없어요`); return false; }
   targets.forEach(k => { k.hol.push(dd); regenFrom(k, dd); });
   cfgT.forEach(c => cfgHolAdd(c, dd)); if (cfgT.length) commit('cfg', `휴강 ${mdw(dd)}: 내 반 ${cfgT.length}개`);
   if (clin) { S.clinic.hol = S.clinic.hol || {}; S.clinic.hol[dd] = true; commit('clinic', `클리닉 휴강: ${dd}`); }
   S.campus.holLog.push({ id: uid('h'), d: dd, scope, why, ks: targets.map(k => k.id), cs: cfgT.map(c => c.id), cl: !!clin });
-  commit('campus', `휴강 ${mdw(dd)}: ${targets.length}개 반`); render(); toast(`${mdw(dd)} 초등관 ${targets.length}개 반${cfgT.length ? ` · 내 반 ${cfgT.length}개` : ''}${clin ? ' · 토요의무클리닉' : ''}에 휴강을 담았어요. 저장을 눌러야 기록돼요`); return true;
+  commit('campus', `휴강 ${mdw(dd)}: ${targets.length}개 반`); if (quiet) return true; render(); toast(`${mdw(dd)} 초등관 ${targets.length}개 반${cfgT.length ? ` · 내 반 ${cfgT.length}개` : ''}${clin ? ' · 토요의무클리닉' : ''}에 휴강을 담았어요. 저장을 눌러야 기록돼요`); return true;
 }
 ACT['k-hol-undo'] = b => {
   const h = S.campus.holLog.find(x => x.id === b.dataset.id); if (!h) return;
@@ -8249,8 +8391,8 @@ function achUnitSection(cls) {
     <details><summary style="cursor:pointer"><b>학생별 비교표 보기</b> <span class="small muted">학생 × 단원 색상표</span></summary><div style="margin-top:8px">${quMatrix(cls, cur) || '<div class="muted small">오답 번호가 입력된 시험이 아직 없어요.</div>'}</div></details></section>`;
 }
 function ntLogCard() {
-  const L = (S.roster.nlog || []).slice().reverse().slice(0, 40); const t = a => { const d = new Date(a); return `${d.getMonth() + 1}/${d.getDate()} ${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`; };
-  return `<section class="card stack"><div class="card-h" style="margin:0"><h3>반영 내역</h3><span class="sub">오답이음 분석을 반영한 기록 (최근 40건)</span></div>${L.length ? `<div class="tbl-wrap"><table><thead><tr><th>언제</th><th>반</th><th>내용</th><th class="num">점수</th><th>방식</th></tr></thead><tbody>${L.map(e => `<tr><td class="small">${esc(t(e.at))}</td><td><b>${esc(e.cls)}</b></td><td>${esc((e.kind === 'hw' ? '과제 분석 · ' : '누적테스트 · ') + e.what)}${e.big ? `<div class="small">⚠ 크게 달라진 점수: ${esc(e.big.join(', '))}</div>` : ''}</td><td class="num">${e.sc || '-'}</td><td>${e.auto ? '<span class="pill acc">자동</span>' : '<span class="pill">수동</span>'}</td></tr>`).join('')}</tbody></table></div>` : '<div class="empty">아직 반영한 기록이 없어요</div>'}</section>`;
+  const L = (S.roster.nlog || []).slice().reverse().slice(0, 40); const row = e => `<tr><td class="small">${esc(t(e.at))}</td><td><b>${esc(e.cls)}</b></td><td>${esc((e.kind === 'hw' ? '과제 분석 · ' : '누적테스트 · ') + e.what)}${e.big ? `<div class="small">⚠ 크게 달라진 점수: ${esc(e.big.join(', '))}</div>` : ''}</td><td class="num">${e.sc || '-'}</td><td>${e.auto ? '<span class="pill acc">자동</span>' : '<span class="pill">수동</span>'}</td></tr>`; const head = '<thead><tr><th>언제</th><th>반</th><th>내용</th><th class="num">점수</th><th>방식</th></tr></thead>'; const t = a => { const d = new Date(a); return `${d.getMonth() + 1}/${d.getDate()} ${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`; };
+  return `<section class="card stack"><div class="card-h" style="margin:0"><h3>반영 내역</h3><span class="sub">오답이음 분석을 반영한 기록 (최근 5건 · 이전 기록은 접혀 있어요)</span></div>${L.length ? `<div class="tbl-wrap"><table>${head}<tbody>${L.slice(0, 5).map(row).join('')}</tbody></table></div>${L.length > 5 ? `<details><summary class="small" style="cursor:pointer"><b>이전 기록 ${L.length - 5}건 더 보기</b></summary><div class="tbl-wrap" style="margin-top:6px"><table>${head}<tbody>${L.slice(5).map(row).join('')}</tbody></table></div></details>` : ''}` : '<div class="empty">아직 반영한 기록이 없어요</div>'}</section>`;
 }
 function achImportPanel() {
   return `<div class="stack" style="border:1px solid var(--line);border-radius:12px;padding:12px;background:var(--surface)"><div class="row"><b>데이터 가져오기</b><span class="small muted">시험지 단원 분석 · 오답이음 분석 파일 · 받은 분석</span></div>${quPaperCard('up')}${typeof inboxCard === 'function' ? inboxCard() : ''}${ntCard()}${ntLogCard()}</div>`;
