@@ -6912,7 +6912,7 @@ function campCourse(cc, hl) {
     const body = (cc, f) => { const L = courseLen(cc); const out = []; for (let n = f; n <= L; n++) out.push(n); return out.map(n => {
       const pr = planRow(cc, n); const es = ks.map(k => tl(k).find(e => e.c === cc && e.n === n));
       const past = es.every(e => !e || e.d < d); const now = es.some(e => e && e.d === d);
-      return `<tr class="${past ? 'past' : ''}${now ? ' now' : ''}${pr && pr.fin ? ' finr' : ''}"${thru && cc !== c ? ccC(cc) : ''}><td>${n}회</td><td>${pr ? esc(pr.blk) + (pr.fin ? ' <span class="pill warn">총괄</span>' : '') : ''}</td>${es.map((e, i) => `<td class="mono${hc(ks[i])}">${e ? mdw(e.d) : '-'}</td>`).join('')}<td>${esc(pr ? pr.unit : '')}</td></tr>`;
+      return `<tr class="${past ? 'past' : ''}${now ? ' now' : ''}${pr && pr.fin ? ' finr' : ''}"${thru && cc !== c ? ccC(cc) : ''}><td>${n}회</td><td>${pr ? esc(pr.blk) + (pr.fin ? ' <span class="pill warn">총괄</span>' : '') : ''}</td>${es.map((e, i) => `<td class="mono${hc(ks[i])}">${e ? holTags(ks[i], e) + mdw(e.d) : '-'}</td>`).join('')}<td>${esc(pr ? pr.unit : '')}</td></tr>`;
     }).join(''); };
     const nxt = nc => { const es = ks.map(k => tl(k).find(e => e.c === nc && e.n === 1)); const p1 = planRow(nc, 1);
       return `<tr class="nextr"${ccC(nc)}><td>다음</td><td><b>${cn(nc)} 개강</b></td>${es.map((e, i) => `<td class="mono${hc(ks[i])}"><b>${e ? mdw(e.d) : '미정'}</b></td>`).join('')}<td>${p1 ? '1회 ' + esc(p1.unit) : ''}</td></tr>`; };
@@ -7183,9 +7183,24 @@ function mgGrpInfo(x, d, col) {
 }
 ACT['ops-gfold'] = b => { const o = (S.ui.opsGFold = S.ui.opsGFold || {}); o[b.dataset.g] = b.dataset.col !== '1'; render(); };
 /* 그룹 전체 일정 팝업: 처음 과정부터 졸업(중등 진학)까지 회차별 날짜 */
+/* 반의 휴강일: 반에 적힌 휴강 + 학원일정에서 넣은 전체쌤/그 선생님 휴강 (그 반 수업 요일만) */
+const _khC = new Map();
+function kHolDates(k) {
+  const key = (k.hol || []).length + '|' + (S.campus.holLog || []).length + '|' + k.tl.length + '|' + (k.tl[0] ? k.tl[0][2] : '');
+  const c = _khC.get(k.id); if (c && c.key === key) return c.v;
+  const dw = classDows(k); const st = new Set(k.hol || []);
+  (S.campus.holLog || []).forEach(h => { if ((h.ex || []).includes(k.id)) return; const sc = h.scope || ''; if (sc === 'all' || (sc.startsWith('t:') && tchOn(k, h.d).split('/').map(x => x.trim()).includes(sc.slice(2)))) st.add(h.d); });
+  const v = [...st].filter(h => dw.includes(dowOf(h))).sort(); _khC.set(k.id, { key, v }); return v;
+}
+/* 앞 수업과 이 수업 사이에 낀 휴강일 표시 */
+function holTags(k, e) {
+  if (!e) return ''; const t = tl(k); const i = t.indexOf(e); if (i <= 0) return ''; const p = t[i - 1].d;
+  return kHolDates(k).filter(h => h > p && h < e.d).map(h => `<div class="small" style="color:#b45309;font-weight:700">휴강 ${mdw(h)}</div>`).join('');
+}
 function grpSchedHtml(g, d) {
   const ks = g.ks.filter(k => tl(k).length); if (!ks.length) return '<div class="muted">일정이 아직 없어요.</div>';
-  const cs = COURSES.filter(cc => ks.some(k => tl(k).some(e => e.c === cc))); const lastY = ks.map(() => '');
+  const cs = COURSES.filter(cc => ks.some(k => tl(k).some(e => e.c === cc))); const lastY = ks.map(() => ''); const prevD = ks.map(() => ''); const kh = ks.map(kHolDates);
+  const hl = (e, i) => { if (!e) return ''; const p = prevD[i]; prevD[i] = e.d; if (!p) return ''; const hs = kh[i].filter(h => h > p && h < e.d); return hs.map(h => `<div class="small" style="color:#b45309;font-weight:700">휴강 ${mdw(h)}</div>`).join(''); };
   const dt = (e, i) => { if (!e) return '-'; const y = e.d.slice(2, 4); const pre = lastY[i] !== y ? y + '년 ' : ''; lastY[i] = y; return pre + mdw(e.d); };
   let body = '';
   cs.forEach(cc => {
@@ -7194,7 +7209,7 @@ function grpSchedHtml(g, d) {
     for (let n = 1; n <= L; n++) {
       const pr = planRow(cc, n); const es = ks.map(k => tl(k).find(e => e.c === cc && e.n === n));
       const past = es.every(e => !e || e.d < d); const now = es.some(e => e && e.d === d);
-      body += `<tr class="${past ? 'past' : ''}${now ? ' now' : ''}${pr && pr.fin ? ' finr' : ''}"${ccC(cc)}><td>${n}회</td><td>${pr ? esc(pr.blk) + (pr.fin ? ' <span class="pill warn">총괄</span>' : '') : ''}</td>${es.map((e, i) => `<td class="mono">${dt(e, i)}</td>`).join('')}<td>${esc(pr ? pr.unit : '')}</td></tr>`;
+      body += `<tr class="${past ? 'past' : ''}${now ? ' now' : ''}${pr && pr.fin ? ' finr' : ''}"${ccC(cc)}><td>${n}회</td><td>${pr ? esc(pr.blk) + (pr.fin ? ' <span class="pill warn">총괄</span>' : '') : ''}</td>${es.map((e, i) => `<td class="mono">${hl(e, i)}${dt(e, i)}</td>`).join('')}<td>${esc(pr ? pr.unit : '')}</td></tr>`;
     }
   });
   const ends = ks.map(k => { const t = tl(k); const e = t[t.length - 1]; return e && isLast(e) ? e : null; });
@@ -7208,7 +7223,7 @@ ACT['ops-gsched'] = b => {
   const o = document.createElement('div'); o.id = 'grp-sched'; o.setAttribute('role', 'dialog'); o.setAttribute('aria-modal', 'true'); o.setAttribute('aria-label', '그룹 전체 일정');
   o.style.cssText = 'position:fixed;inset:0;z-index:9000;background:rgba(0,0,0,.45);display:flex;align-items:center;justify-content:center;padding:3vh 3vw';
   const T = grpTitle(g);
-  o.innerHTML = `<div style="background:var(--surface,#fff);border-radius:14px;max-width:1200px;width:100%;max-height:92vh;display:flex;flex-direction:column;box-shadow:0 12px 40px rgba(0,0,0,.35)"><div class="row" style="justify-content:space-between;padding:12px 16px;border-bottom:1px solid var(--line,#d9dee5);gap:10px;flex-wrap:wrap"><div><h3 style="margin:0">${esc(T.a)} · 전체 일정</h3><div class="small muted">처음 과정부터 중등 진학(마지막 수업)까지 회차별 날짜예요. 지난 회차는 흐리게 보여요.</div></div><button class="btn sm" data-act="gs-close" autofocus>닫기 ✕</button></div><div id="gs-body" style="overflow:auto;padding:8px 16px 16px">${grpSchedHtml(g, d)}</div></div>`;
+  o.innerHTML = `<div style="background:var(--surface,#fff);border-radius:14px;width:min(1000px,94vw);max-height:92vh;display:flex;flex-direction:column;box-shadow:0 12px 40px rgba(0,0,0,.35)"><div class="row" style="justify-content:space-between;padding:12px 16px;border-bottom:1px solid var(--line,#d9dee5);gap:10px;flex-wrap:wrap"><div><h3 style="margin:0">${esc(T.a)} · 전체 일정</h3><div class="small muted">처음 과정부터 중등 진학(마지막 수업)까지 회차별 날짜예요. 지난 회차는 흐리게, 휴강일은 주황색으로 보여요.</div></div><button class="btn sm" data-act="gs-close" autofocus>닫기 ✕</button></div><div id="gs-body" style="overflow:auto;padding:8px 16px 16px">${grpSchedHtml(g, d)}</div></div>`;
   o.addEventListener('click', e => { if (e.target === o) ACT['gs-close'](); });
   document.body.appendChild(o);
   const nw = o.querySelector('tr.now') || [...o.querySelectorAll('tbody tr')].find(r => !r.classList.contains('past')); const bd = o.querySelector('#gs-body');
@@ -7264,7 +7279,7 @@ ACT['ops-v'] = b => { S.ui.opsV = b.dataset.v; render(); };
 ACT['ops-sel'] = b => { S.ui.campCls = S.ui.campCls === b.dataset.k ? null : b.dataset.k; S.ui.campArm = null; render(); };
 ACT['ops-gadd'] = () => { S.ui.opsGAdd = !S.ui.opsGAdd; render(); };
 CH['ops-st'] = el => { const o = (S.ui.opsSt = Object.assign({ run: true, soon: true, end: false }, S.ui.opsSt || {})); o[el.dataset.k] = el.checked; render(); };
-(() => { if (document.getElementById('ops-css')) return; const st = document.createElement('style'); st.id = 'ops-css'; st.textContent = '.ops-l .tg,.ops-panel .tg{display:inline-block;font-size:11px;font-weight:700;border-radius:99px;padding:1px 8px;white-space:nowrap}.ops-panel>.card{margin-bottom:10px}.ops-sh{position:fixed;inset:0;background:rgba(0,0,0,.4);z-index:60}.ops-dr{position:fixed;top:4vh;left:50%;transform:translateX(-50%);max-height:92vh;width:min(720px,94vw);background:var(--bg);border:1px solid var(--line);border-radius:16px;box-shadow:0 24px 70px rgba(0,0,0,.4);z-index:61;overflow-y:auto;overscroll-behavior:contain;padding:14px;animation:opsIn .16s ease-out}@keyframes opsIn{from{transform:translateX(-50%) translateY(14px);opacity:0}to{transform:translateX(-50%);opacity:1}}body:has(.ops-dr){overflow:hidden}'; document.head.appendChild(st); })();
+(() => { if (document.getElementById('ops-css')) return; const st = document.createElement('style'); st.id = 'ops-css'; st.textContent = '.ops-l .tg,.ops-panel .tg{display:inline-block;font-size:11px;font-weight:700;border-radius:99px;padding:1px 8px;white-space:nowrap}.ops-panel>.card{margin-bottom:10px}.ops-sh{position:fixed;inset:0;background:rgba(0,0,0,.4);z-index:60}.ops-dr{position:fixed;top:4vh;left:50%;transform:translateX(-50%);max-height:92vh;width:min(1000px,94vw);background:var(--bg);border:1px solid var(--line);border-radius:16px;box-shadow:0 24px 70px rgba(0,0,0,.4);z-index:61;overflow-y:auto;overscroll-behavior:contain;padding:14px;animation:opsIn .16s ease-out}@keyframes opsIn{from{transform:translateX(-50%) translateY(14px);opacity:0}to{transform:translateX(-50%);opacity:1}}body:has(.ops-dr){overflow:hidden}'; document.head.appendChild(st); })();
 /* 그룹 추가·시작 정정: 반을 골라 새 그룹으로 묶고, 개강 전 반은 시작 과정·회차·개강일을 한 번에 정해요 */
 function mgRegen(k, c, n, date) { const dows = classDows(k); if (!dows.length) return false; const tc = tchOn(k, date); const hol = [...new Set((k.hol || []).concat(S.campus.holLog.filter(h => h.scope === 'all' || h.scope === 't:' + tc).map(h => h.d)))].filter(h => h >= date).sort(); k.tl = genTimeline(c, n, date, dows, hol); k.hol = hol; return true; }
 const mgStartFields = (pre, c0) => `<div class="field" style="width:110px"><label>시작 과정</label><select name="c">${c0 ? '' : '<option value="">변경 안 함</option>'}${COURSES.map(c => `<option value="${c}"${c === c0 ? ' selected' : ''}>${cn(c)}</option>`).join('')}</select></div><div class="field" style="width:80px"><label>회차</label><input name="n" type="number" min="1" value="1"></div><div class="field" style="width:160px"><label>첫 수업일(개강일)</label><input name="date" type="date"></div>`;
@@ -7410,10 +7425,11 @@ function hrPlan() {
   items.forEach(it => {
     const ov = (S.ui.hrEdit || {})[it.id]; if (ov && ov.length) { it.days = ov.slice().sort(); it.pat = hrPat(it.days); it.edited = true; }
     it.done = it.days.filter(d => S.campus.holLog.some(h => h.d === d && h.scope === 'all'));
-    it.todo = it.days.filter(d => d >= today && !it.done.includes(d));
+    const need = d => S.campus.classes.filter(k => { const lg = S.campus.holLog.find(h => h.d === d && h.scope === 'all'); return inRange(k, d) && classDows(k).includes(dowOf(d)) && !(k.hol || []).includes(d) && !(lg && (lg.ex || []).includes(k.id)); });
+    it.todo = it.days.filter(d => d >= today && (!it.done.includes(d) || need(d).length));
     it.past = it.days[it.days.length - 1] < today;
     it.on = it.todo.length > 0 && !off[it.id];
-    it.ks = new Set(); it.todo.forEach(d => S.campus.classes.forEach(k => { if (inRange(k, d) && classDows(k).includes(dowOf(d))) it.ks.add(k.id); }));
+    it.ks = new Set(); it.todo.forEach(d => S.campus.classes.forEach(k => { if (inRange(k, d) && classDows(k).includes(dowOf(d)) && !(k.hol || []).includes(d)) it.ks.add(k.id); }));
   });
   return { f, t, items };
 }
@@ -7621,6 +7637,7 @@ function applyHol(dd, scope, why, quiet) {
   const targets = S.campus.classes.filter(k => {
     if (scope.startsWith('k:')) { if (k.id !== scope.slice(2)) return false; }
     else if (scope.startsWith('t:')) { if (!tchOn(k, dd).split('/').map(s => s.trim()).includes(scope.slice(2))) return false; }
+    if (quiet) { const eh = S.campus.holLog.find(h => h.d === dd && h.scope === scope); if (eh && (eh.ex || []).includes(k.id)) return false; }
     return inRange(k, dd) && classDows(k).includes(dowOf(dd)) && !k.hol.includes(dd);
   });
   const mine = myScope(scope); const cfgT = mine ? cfgHolTargets(dd) : []; const clin = mine && dowOf(dd) === 6 && !clHol(dd);
@@ -7628,7 +7645,9 @@ function applyHol(dd, scope, why, quiet) {
   targets.forEach(k => { k.hol.push(dd); regenFrom(k, dd); });
   cfgT.forEach(c => cfgHolAdd(c, dd)); if (cfgT.length) commit('cfg', `휴강 ${mdw(dd)}: 내 반 ${cfgT.length}개`);
   if (clin) { S.clinic.hol = S.clinic.hol || {}; S.clinic.hol[dd] = true; commit('clinic', `클리닉 휴강: ${dd}`); }
-  S.campus.holLog.push({ id: uid('h'), d: dd, scope, why, ks: targets.map(k => k.id), cs: cfgT.map(c => c.id), cl: !!clin });
+  const oldLog = quiet ? S.campus.holLog.find(h => h.d === dd && h.scope === scope) : null;
+  if (oldLog) { targets.forEach(k => { if (!oldLog.ks.includes(k.id)) oldLog.ks.push(k.id); }); cfgT.forEach(c => { oldLog.cs = oldLog.cs || []; if (!oldLog.cs.includes(c.id)) oldLog.cs.push(c.id); }); if (clin) oldLog.cl = true; }
+  else S.campus.holLog.push({ id: uid('h'), d: dd, scope, why, ks: targets.map(k => k.id), cs: cfgT.map(c => c.id), cl: !!clin });
   commit('campus', `휴강 ${mdw(dd)}: ${targets.length}개 반`); if (quiet) return true; render(); toast(`${mdw(dd)} 초등관 ${targets.length}개 반${cfgT.length ? ` · 내 반 ${cfgT.length}개` : ''}${clin ? ' · 토요의무클리닉' : ''}에 휴강을 담았어요. 저장을 눌러야 기록돼요`); return true;
 }
 ACT['k-hol-undo'] = b => {
