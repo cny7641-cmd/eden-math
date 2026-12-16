@@ -1254,6 +1254,7 @@ const TOKENS = ['피드백', '총괄', '전체평균', '전체최고점', '등�
 
 /* 입학·편입 후 첫 수업 날: 과제완성도는 평가하지 않아요 */
 const firstLessonOf = (rec, sid) => { { const c0 = clsById(rec.cls); if (c0 && c0.sp) { const t0 = tl(c0); if (t0.length && t0[0].d === rec.d && t0[0].n === rec.n) return true; } } /* 특강반은 첫 회차 전원 제외 */ const s = S.roster.students.find(x => x.id === sid); if (!s || !s.joined || !rec.d || rec.d < s.joined) return false; const cls = clsById(rec.cls); if (!cls) return false; return !tl(cls).some(e => e.d >= s.joined && e.d < rec.d); };
+const lastLessonOf = rec => { const c0 = clsById(rec.cls); if (c0 && c0.sp) { const t = tl(c0); return !!t.length && rec.n >= Math.max(...t.map(e => e.n)); } if (rec.c !== '3-2') return false; const rs = planRows('3-2'); return !!rs.length && rec.n >= Math.max(...rs.map(x => x.n)); };
 function buildMsg(rec, sid) {
   const r = rec.r[sid] || {}; const name = (S.roster.students.find(s => s.id === sid) || {}).name || r.name || '';
   const st = stOf(r); const c = calc(rec, r); const stt = stats(rec);
@@ -1280,6 +1281,8 @@ function buildMsg(rec, sid) {
   let tplOne = tpl.replace(/\{안내\}/g, (m, i) => i === tpl.indexOf('{안내}') ? m : '');
   if (!fin && r.hwn && vals['AI문장'] && !tplOne.includes('{AI문장}')) tplOne = tplOne.includes('{안내}') ? tplOne.replace('{안내}', '{AI문장}\n\n{안내}') : tplOne + '\n\n{AI문장}';
   if (firstLessonOf(rec, sid)) tplOne = tplOne.replace(/^[^\n]*\{과제완성도\}[^\n]*\n?/gm, '');  /* 양식에 {안내}가 두 번 있어도 한 번만 */
+  /* 특강 마지막 회차·3-2 과정 마지막 회차는 새 과제가 없으니 과제 칸을 통째로 빼요 (과제완성도는 그대로) */
+  if (lastLessonOf(rec)) tplOne = tplOne.replace(/^[^\n{]*과제(?!완성)[^\n{]*\n\s*(?=\{과제\})/gm, '').replace(/^[^\n]*\{과제\}[^\n]*\n?/gm, '');
   let out = tplOne.replace(/\{([^{}]+)\}/g, (m, k) => (k in vals ? String(vals[k]) : m));
   out = out.replace(/\n[ \t]+\n/g, '\n\n').replace(/\n{3,}/g, '\n\n').trim();
   /* 직접 고친 문자라도, 응시↔결석·미응시로 상태가 바뀌면 양식이 완전히 달라지므로 옛 수정본은 버리고 자동 문구를 쓴다 */
