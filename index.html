@@ -1990,14 +1990,16 @@ function hwInferCourse(i) {
     const parts = hwSplitParts(i.range).parts.map(nz).filter(x => x.length >= 3); if (!parts.length) return '';
     const hit = new Map();
     COURSES.forEach(c => planRows(c).forEach(r => { if (n0 && r.n !== n0) return; const tx = [r.ssen, r.top, r.a].map(nz).filter(Boolean); if (!tx.length) return; if (parts.every(p => tx.some(t => t.includes(p)))) hit.set(c, 1); }));
-    const cs = [...hit.keys()]; if (!cs.length) return ''; if (cs.length === 1) return cs[0];
-    const cur = COURSES.indexOf(hwCurC(i.cls)); const le = cs.filter(c => COURSES.indexOf(c) <= cur); return le.length ? le[le.length - 1] : cs[0];
+    let cs = [...hit.keys()]; if (!cs.length) return '';
+    /* 아직 시작하지 않은 과정(반의 현재 과정보다 뒤)은 숙제를 낸 과정으로 추정하지 않아요 */
+    const cur = COURSES.indexOf(hwCurC(i.cls)); if (cur >= 0) cs = cs.filter(c => COURSES.indexOf(c) <= cur); if (!cs.length) return ''; if (cs.length === 1) return cs[0];
+    return cs[cs.length - 1];
   } catch (e) { return ''; }
 }
 function hwCourseOf(i) {
   if (i.c) return i.c;
-  try { const src = String(i.src || ''); if (src.startsWith('ha_')) { const rec = Object.values(S.sess).find(r => r && r.id && src.startsWith('ha_' + r.id + '_')); if (rec && rec.c) return rec.c; }
-    const gi = hwInferCourse(i); if (gi) return gi;
+  /* 숙제를 낸 과정은 추정하지 않아요: 저장된 값 → (자동 등록 숙제는) 그 숙제를 낸 직전 수업의 과정 → 그 반의 현재 과정 */
+  try { const src = String(i.src || ''); if (src.startsWith('ha_')) { const rec = Object.values(S.sess).find(r => r && r.id && src.startsWith('ha_' + r.id + '_')); if (rec) { const c0 = clsById(rec.cls); const ps = c0 && prevSession(c0, { c: rec.c, n: rec.n, d: rec.d }); if (ps && ps.c) return ps.c; if (rec.c) return rec.c; } }
     const cl = clsById(i.cls); const inf = cl && courseInfo(cl, todayStr()); return inf && inf.cur ? inf.cur.c : ''; } catch (e) { return ''; }
 }
 const hwCurC = cid => { try { const cl = clsById(cid), inf = cl && courseInfo(cl, todayStr()); return inf && inf.cur ? inf.cur.c : ''; } catch (e) { return ''; } };
@@ -3338,7 +3340,7 @@ function syncHw(rec, sid) {
   let range = ps.n + '회차: ' + (use.length ? use.map(([k, v]) => `${SHORT[k] || k} ${v} ${reason}`).join(', ') : '범위 미입력 ' + reason);
   if (!abs && hwcText(r)) range = ps.n + '회차: ' + hwcText(r) + (r.gr ? ', ' + r.gr : '');
   const status = md(rec.d) + ' ' + (abs ? '결석' : (effGr(r) || r.g));
-  if (it) { it.src = id; if (!(it.ren && Object.keys(it.ren).length)) it.range = range; it.status = status; } else S.hw.items.push({ id: uid('h'), src: id, cls: rec.cls, name, range, status, done: false, c: rec.c });
+  if (it) { it.src = id; if (!(it.ren && Object.keys(it.ren).length)) it.range = range; it.status = status; } else S.hw.items.push({ id: uid('h'), src: id, cls: rec.cls, name, range, status, done: false, c: ps.c });
   autoCommit('hw', `공통숙제 자동 등록: ${name}`);
 }
 ACT.hwc = b => {
