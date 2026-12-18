@@ -1996,19 +1996,61 @@ function hwInferCourse(i) {
     return cs[cs.length - 1];
   } catch (e) { return ''; }
 }
+/* 숙제를 낸 과정은 추정하지 않고 실제 수업 기록과 연결해요. 연결할 기록이 없으면 ''(과정 미지정) — 현재 과정으로 채우지 않아요 */
+function hwSessC(cls, n, before) {
+  return COURSES.filter(c => { const r = S.sess[cls + '_' + c + '_' + n]; return r && (!before || !r.d || r.d < before); });
+}
+function hwLinkCourse(i, depth) {
+  const n = +((String(i.range || '').match(/^\s*(\d+)회차/) || [])[1] || 0);
+  const st = (S.roster.students || []).find(x => x.name === i.name && (!x.cls || x.cls === i.cls)) || (S.roster.students || []).find(x => x.name === i.name);
+  if (n) {
+    let cs = hwSessC(i.cls, n);
+    if (cs.length > 1 && st) {
+      /* 같은 회차 번호가 여러 과정에 있으면, 그 다음 수업에서 이 학생을 실제로 미완료로 체크한 기록이 있는 과정만 */
+      cs = cs.filter(c => { const nx = S.sess[i.cls + '_' + c + '_' + (n + 1)]; const r = nx && nx.r && nx.r[st.id]; return !!r && (stOf(r) === 'abs' || !!(r.g && r.g !== 'A+')); });
+    }
+    return cs.length === 1 ? cs[0] : '';
+  }
+  if (depth) return '';
+  /* 회차가 안 적힌 옛 숙제: 같은 학생의, 과정이 확인된 다른 숙제에 같은 문항 범위가 있으면 그 과정 */
+  const rg = String(i.range || '').match(/#?\d+\s*~\s*\d+/g); if (!rg) return '';
+  const norm = x => x.replace(/[#\s]/g, ''); const want = rg.map(norm);
+  const cs = [...new Set(S.hw.items.filter(o => o !== i && o.cls === i.cls && o.name === i.name && want.every(w => norm(String(o.range || '')).includes(w))).map(o => o.c && (!String(o.src || '').startsWith('ha_') || o.cm) ? o.c : hwSrcCourse(o) || hwLinkCourse(o, 1)).filter(Boolean))];
+  return cs.length === 1 ? cs[0] : '';
+}
+/* 수업 기록에서 자동 등록된 숙제: 그 숙제를 낸 직전 수업 기록의 과정 */
+function hwSrcCourse(i) {
+  const src = String(i.src || ''); if (!src.startsWith('ha_')) return '';
+  const rec = Object.values(S.sess).find(r => r && r.id && src.startsWith('ha_' + r.id + '_')); if (!rec) return '';
+  const n = +((String(i.range || '').match(/^\s*(\d+)회차/) || [])[1] || 0);
+  if (n && n === rec.n - 1) return rec.c;
+  if (n) {
+    const cs = hwSessC(rec.cls, n, rec.d).filter(c => c !== rec.c).sort((x, y) => String(S.sess[rec.cls + '_' + x + '_' + n].d || '').localeCompare(String(S.sess[rec.cls + '_' + y + '_' + n].d || '')));
+    if (cs.length) return cs[cs.length - 1];
+  }
+  const c0 = clsById(rec.cls), ps = c0 && prevSession(c0, { c: rec.c, n: rec.n, d: rec.d });
+  return ps && ps.c && (!n || ps.n === n) ? ps.c : '';
+}
+/* 수업 기록이 없는 옛 숙제 중 선생님이 직접 과정을 확인해 준 것 */
+const HW_CONFIRMED = { h02: '2-1', h03: '2-1', h14: '2-1', h15: '2-1', h17: '2-1' };
 function hwCourseOf(i) {
-  if (i.c) return i.c;
-  /* 숙제를 낸 과정은 추정하지 않아요: 저장된 값 → (자동 등록 숙제는) 그 숙제를 낸 직전 수업의 과정 → 그 반의 현재 과정 */
-  try { const src = String(i.src || ''); if (src.startsWith('ha_')) { const rec = Object.values(S.sess).find(r => r && r.id && src.startsWith('ha_' + r.id + '_')); if (rec) { const c0 = clsById(rec.cls); const ps = c0 && prevSession(c0, { c: rec.c, n: rec.n, d: rec.d }); if (ps && ps.c) return ps.c; if (rec.c) return rec.c; } }
-    const cl = clsById(i.cls); const inf = cl && courseInfo(cl, todayStr()); return inf && inf.cur ? inf.cur.c : ''; } catch (e) { return ''; }
+  /* 직접 담거나 직접 고친 과정(cm)은 그대로. 자동 등록 숙제는 저장된 값보다 수업 기록 연결이 먼저예요 */
+  const auto = String(i.src || '').startsWith('ha_');
+  if (i.c && (!auto || i.cm)) return i.c;
+  try {
+    if (!i.id && !i.range) { const cl = clsById(i.cls), inf = cl && courseInfo(cl, todayStr()); return inf && inf.cur ? inf.cur.c : ''; } /* 지금 새로 담는 숙제 */
+    if (auto) return hwSrcCourse(i) || i.c || '';
+    if (HW_CONFIRMED[i.id]) return HW_CONFIRMED[i.id];
+    return hwLinkCourse(i, 0);
+  } catch (e) { return ''; }
 }
 const hwCurC = cid => { try { const cl = clsById(cid), inf = cl && courseInfo(cl, todayStr()); return inf && inf.cur ? inf.cur.c : ''; } catch (e) { return ''; } };
 /* 숙제를 낸 과정 표시: 잘못 적힌 것은 여기서 바로 고쳐요 (그 학생·그 과정 묶음의 숙제 전체) */
-const hwCourseSel = g => `<select class="cc hw-gc" data-ch="hw-gc" data-ids="${esc(g.rows.filter(r => !r.ghost).map(r => r.i.id).join(','))}" aria-label="숙제를 낸 과정" title="숙제를 낸 과정이 틀리면 눌러서 바꿔요"${ccC(g.c)}>${COURSES.map(x => `<option value="${x}"${x === g.c ? ' selected' : ''}>${esc(cn(x))}</option>`).join('')}</select>`;
-const hwCcSel = c => { const it = S.hw.items.find(x => x.id === c.id); const cur = (it && it.pc && it.pc[c.i]) || (it ? hwCourseOf(it) : ''); return `<select class="hw-cc" data-ch="hw-cc" data-id="${esc(c.id)}" data-i="${c.i}" aria-label="이 과제를 낸 과정" title="이 과제를 낸 과정">${COURSES.map(x => `<option value="${x}"${x === cur ? ' selected' : ''}>${esc(cn(x))}</option>`).join('')}</select>`; };
+const hwCourseSel = g => `<select class="cc hw-gc" data-ch="hw-gc" data-ids="${esc(g.rows.filter(r => !r.ghost).map(r => r.i.id).join(','))}" aria-label="숙제를 낸 과정" title="숙제를 낸 과정이 틀리면 눌러서 바꿔요"${ccC(g.c)}>${g.c ? '' : '<option value="" selected>과정 미지정</option>'}${COURSES.map(x => `<option value="${x}"${x === g.c ? ' selected' : ''}>${esc(cn(x))}</option>`).join('')}</select>`;
+const hwCcSel = c => { const it = S.hw.items.find(x => x.id === c.id); const cur = (it && it.pc && it.pc[c.i]) || (it ? hwCourseOf(it) : ''); return `<select class="hw-cc" data-ch="hw-cc" data-id="${esc(c.id)}" data-i="${c.i}" aria-label="이 과제를 낸 과정" title="이 과제를 낸 과정">${cur ? '' : '<option value="" selected>과정 미지정</option>'}${COURSES.map(x => `<option value="${x}"${x === cur ? ' selected' : ''}>${esc(cn(x))}</option>`).join('')}</select>`; };
 ACT['hw-cedit'] = () => { S.ui.hwCEdit = !S.ui.hwCEdit; render(); };
 CH['hw-cc'] = el => { const it = S.hw.items.find(x => x.id === el.dataset.id); if (!it) return; const base = (() => { const t = Object.assign({}, it); delete t.pc; return hwCourseOf(t); })(); it.pc = it.pc || {}; if (el.value === base) delete it.pc[el.dataset.i]; else it.pc[el.dataset.i] = el.value; if (!Object.keys(it.pc).length) delete it.pc; autoCommit('hw', '숙제 과정 수정 → ' + el.value); render(); };
-CH['hw-gc'] = el => { const ids = String(el.dataset.ids || '').split(','); let n = 0; ids.forEach(id => { const it = S.hw.items.find(x => x.id === id); if (it && it.c !== el.value) { it.c = el.value; n++; } }); if (n) { autoCommit('hw', '숙제 과정 수정 → ' + el.value); render(); toast('숙제를 낸 과정을 ' + cn(el.value) + '으로 바꿨어요'); } };
+CH['hw-gc'] = el => { const ids = String(el.dataset.ids || '').split(','); let n = 0; ids.forEach(id => { const it = S.hw.items.find(x => x.id === id); if (it && (it.c !== el.value || !it.cm)) { it.c = el.value; it.cm = true; n++; } }); if (n) { autoCommit('hw', '숙제 과정 수정 → ' + el.value); render(); toast('숙제를 낸 과정을 ' + cn(el.value) + '으로 바꿨어요'); } };
 function hwGroup(rows) {
   const gs = []; rows.forEach(r => { const k = hwKeyOf(r.i.cls, r.i.name), c = hwCourseOf(r.i); let g = gs.find(x => x.k === k && x.c === c); if (!g) { g = { k, cls: r.i.cls, name: r.i.name, c, rows: [] }; gs.push(g); } g.rows.push(r); });
   const first = new Map(); gs.forEach((g, i) => { if (!first.has(g.k)) first.set(g.k, i); });
@@ -2711,7 +2753,7 @@ function hwStuChipsHtml(cid, name) {
       const chips = g.chips.sort((a, b) => bo(a) - bo(b)).map(c => { const p = hwPartSplit(c.x, c.st); const bk = p.book || (c.b && c.b !== '기타' ? c.b : ''); const lab = ((bk && !p.range.startsWith(bk) ? bk + ' ' : '') + p.range).trim() || c.x; const key = c.id + '|' + c.i;
         const it0 = S.hw.items.find(x => x.id === c.id); const on = !!(it0 && it0.chk && it0.chk[c.x]);
         return `<button type="button" class="rchip rsel${clsC(c)}${on ? ' on hw-ok' + (it0.pz && it0.pz[c.x] ? ' hw-pz' : '') : ''}" data-act="hw-chip" data-key="${esc(key)}" aria-pressed="${on}" data-rs="${c.rs ? '1' : ''}" title="${esc(on ? (it0.pz && it0.pz[c.x] ? '패스' : '완료') : (p.status || '미완료'))}&#10;${c.rs ? esc('미흡 사유\n' + c.rs) + '\n\n' : ''}${on ? '눌러서 체크 취소' : (!/미흡/.test(c.x) && (/미제출|결석|보류/.test(c.x) || /미제출|결석|보류/.test(c.st || ''))) ? '눌러서 미제출 → 미흡 (한 번 더 누르면 완료)' : '눌러서 완료 체크 (자동 저장)'}">${esc(lab)}</button>${cedit ? hwCcSel(c) : ''}`; }).join('');
-      return `<div class="hwst-g">${(multi || cedit) && g.c ? `<span class="cc">${esc(cn(g.c))}</span>` : ''}${chips}</div>`; }).join('');
+      return `<div class="hwst-g">${g.c ? ((multi || cedit) ? `<span class="cc">${esc(cn(g.c))}</span>` : '') : '<span class="cc" title="연결할 수업 기록이 없어요. 과정 수정에서 골라 주세요">과정 미지정</span>'}${chips}</div>`; }).join('');
     return body;
   } catch (e) { return ''; }
 }
