@@ -9032,7 +9032,7 @@ function wzAtt(cls, rec, W) {
   const bookOf = t => (String(t).match(/^(쎈|최상위|에이급|A급)/) || [])[1];
   const names = books.map(b => b.book);
   W.list.forEach(s => open[s.id].forEach(h => { let b = bookOf(h.item) || '기타'; if (b === 'A급') b = '에이급'; h.bk = b; if (!names.includes(b)) names.push(b); }));
-  const ORD = ['쎈', '최상위', '에이급']; const rank = b => { const i = ORD.indexOf(b); return i < 0 ? ORD.length : i; }; names.sort((a, b) => rank(a) - rank(b));
+  const ORD = ['쎈', '최상위', '에이급']; ORD.forEach(b => { if (!names.includes(b)) names.push(b); }); const rank = b => { const i = ORD.indexOf(b); return i < 0 ? ORD.length : i; }; names.sort((a, b) => rank(a) - rank(b));
   /* 지난 미완료 과제의 과정 이름은 칩마다 붙이지 않고, 표 전체(또는 학생)에 하나면 한 번만 적어요 */
   const shown = s => open[s.id].filter(h => !(stOf(rec.r[s.id]) !== 'abs' && ps && ((h.c === ps.c && h.n === ps.n) || (h.c === rec.c && h.n === rec.n))));
   const cLab = c => c ? cn(c) : '과정 미지정';
@@ -9072,7 +9072,7 @@ function wzAtt(cls, rec, W) {
     return `<tr><td>${nameLk(s)}${oneC !== null ? `<div class="small muted">미완료 ${cLab(oneC)}</div>` : ''}</td><td><div style="display:flex;align-items:flex-start;flex-wrap:nowrap">${seg.replace('<!--mm-->', extra ? `<span class="wz-mm">${extra}</span>` : '')}</div></td><td>${grade}</td>${cells}</tr>`;
   }).join('');
   return `<section class="card"><div class="card-h" style="margin:0 0 8px"><h3>① 출결 · 과제 확인</h3>${common !== null ? `<span class="pill bad">지난 미완료: ${cLab(common)}</span>` : ''}<span class="sub">검사 범위는 기본이 완료 · ★ 별표 오답 덜 고침</span></div>
-    <div class="tbl-wrap"><table class="wz-att" style="min-width:${96 + 210 + 145 + Math.max(1, names.length) * 235}px"><colgroup><col style="width:96px"><col style="width:210px"><col style="width:145px">${'<col>'.repeat(Math.max(1, names.length))}</colgroup><thead><tr><th>학생</th><th>출결</th><th>과제완성도</th>${th || '<th>과제</th>'}</tr></thead><tbody>${rows || '<tr><td colspan="4" class="empty">이 반에 학생이 없어요.</td></tr>'}</tbody></table></div>
+    <div class="tbl-wrap"><table class="wz-att" style="width:${96 + 210 + 145 + names.length * 240}px;min-width:${96 + 210 + 145 + names.length * 240}px"><colgroup><col style="width:96px"><col style="width:210px"><col style="width:145px">${'<col style="width:240px">'.repeat(names.length)}</colgroup><thead><tr><th>학생</th><th>출결</th><th>과제완성도</th>${th || '<th>과제</th>'}</tr></thead><tbody>${rows || '<tr><td colspan="4" class="empty">이 반에 학생이 없어요.</td></tr>'}</tbody></table></div>
     <div class="row" style="margin-top:8px"><span class="small muted">칩은 지난 미완료 과제예요(노랑 = 미흡, 빨강 = 미제출). 누르면 완료, 다시 누르면 취소.</span><span class="grow"></span><button type="button" class="btn sm" data-act="wz-hwtab" aria-pressed="${!!S.ui.wzHwEdit}">${S.ui.wzHwEdit ? '✓ 수정 끝내기' : '✎ 미완료 과제 고치기'}</button></div></section>`;
 }
 
@@ -9161,7 +9161,7 @@ function wzFit() {
     t.querySelectorAll('.wz-und .wz-chip, .wz-chk, .rchips > .rsel').forEach(el => { el.style.minWidth = ''; el.style.width = ''; const i = el.closest('td').cellIndex; (by[i] = by[i] || []).push(el); });
     /* 검사 줄이 있는 열은 지난 미완료 칩을 ★ 끝까지의 너비에 맞춰요 */
     const ck = {};
-    t.querySelectorAll('.wz-ck').forEach(row => { if (!row.lastElementChild) return; const i = row.closest('td').cellIndex; ck[i] = Math.max(ck[i] || 0, Math.ceil(row.lastElementChild.getBoundingClientRect().right - row.getBoundingClientRect().left)); });
+    t.querySelectorAll('.wz-ck').forEach(row => { if (!row.lastElementChild) return; const i = row.closest('td').cellIndex; ck[i] = Math.max(ck[i] || 0, Math.ceil(row.lastElementChild.getBoundingClientRect().right - row.firstElementChild.getBoundingClientRect().left)); });
     Object.entries(by).forEach(([i, list]) => { if (ck[i]) { list.forEach(el => { const g = el.closest('.wz-grp'); const lab = !t.classList.contains('wz-att') && g && g.querySelector(':scope > small'); el.style.width = (ck[i] - (lab ? Math.ceil(lab.getBoundingClientRect().width) + 6 : 0)) + 'px'; }); return; } const w = Math.ceil(Math.max(...list.map(el => el.getBoundingClientRect().width))); if (w) list.forEach(el => { el.style.minWidth = w + 'px'; }); });
   });
 }
