@@ -656,13 +656,13 @@ button.gs-i:hover,button.gs-i:focus{background:var(--surface2)}
 .fin-grid .fsub .fn{min-height:0;padding:0}
 
 /* ===== 왼쪽 메뉴 · 홈 ===== */
-.shell{max-width:2200px;margin:14px auto 0;display:grid;grid-template-columns:188px minmax(0,1fr);gap:18px;align-items:start}
+.shell{max-width:2200px;margin:14px auto 0;display:grid;grid-template-columns:204px minmax(0,1fr);gap:18px;align-items:start}
 .shell main{margin:0;max-width:none;min-width:0}
 #tabs.tabs{position:sticky;top:calc(var(--barH,var(--topH,0px)) + 12px);z-index:25;max-width:none;margin:0;padding:8px;display:flex;flex-direction:column;gap:3px;overflow:visible;background:var(--surface);border:1px solid var(--line);border-radius:16px;box-shadow:var(--shadow)}
 #tabs .tab{display:flex;align-items:center;gap:10px;width:100%;text-align:left;border:0;border-radius:11px;padding:9px 11px;font-size:14px;font-weight:600;color:var(--muted);background:none;white-space:nowrap}
 #tabs .tab .ti{flex:none;width:24px;height:24px;display:grid;place-items:center;color:var(--si)}
 #tabs .tg{font-size:11px;letter-spacing:.06em;font-weight:700;color:var(--muted);opacity:.75;padding:12px 11px 4px}#tabs .tg:first-child{padding-top:4px}
-#tabs .tab .tl{flex:1;min-width:0}
+#tabs .tab .tl{flex:1;min-width:max-content}#tabs.tabs .tab{gap:7px;padding-inline:9px}#tabs.tabs .tab .pill{padding:0 6px;font-size:11px}#tabs.tabs .tab .pill+.pill{margin-left:-4px!important}
 #tabs .tab:hover{background:var(--surface2);color:var(--ink)}
 #tabs .tab[aria-selected=true]{background:var(--sb);color:var(--si);font-weight:700;border-radius:11px}
 #tabs .tab{position:relative;font-weight:500}
@@ -682,6 +682,7 @@ button.gs-i:hover,button.gs-i:focus{background:var(--surface2)}
 .cl-drawer .tbl-wrap{overflow:visible;border:0!important;border-radius:0!important;background:none!important;box-shadow:none!important}.cl-drawer table{border:0!important;background:none!important}.cl-drawer table,.cl-drawer tbody,.cl-drawer tr,.cl-drawer td{display:block;width:auto!important}.cl-drawer thead{display:none}.cl-drawer td{border:0!important;padding:6px 0!important;min-width:0!important}
 .cl-drawer td:nth-child(n+2)::before{display:block;font-size:12px;font-weight:700;color:var(--muted);margin:6px 0 2px}.cl-drawer td:nth-child(2)::before{content:'누적테스트'}.cl-drawer td:nth-child(3)::before{content:'최상위'}.cl-drawer td:nth-child(4)::before{content:'에이급'}.cl-drawer td:nth-child(5)::before{content:'쎈 · 기타'}.cl-drawer td:nth-child(6)::before{content:'강의노트'}.cl-drawer td:nth-child(7)::before{content:'개별 추가과제'}
 .cl-drawer td.cbk:not(:has(.ciw)):not(:has(input)){display:none}
+.cl-drawer td.cbg::before{content:none!important}.ci-grp{font-size:12px;font-weight:700;color:var(--muted);margin:10px 0 3px}.ci-grp.old{color:var(--warn)}
 @media (max-width:1100px){.cl-daywrap.has-drawer{grid-template-columns:1fr}.cl-drawer{position:static;max-height:none}}
 .sj-pair{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:14px;align-items:stretch}.sj-pair>*{margin:0!important}.sj-pair-off{display:none}@media (max-width:1000px){.sj-pair{grid-template-columns:1fr}}
 #home-todo .hrow{display:grid;grid-template-columns:96px 88px minmax(0,1fr) 64px auto;gap:10px;align-items:center}#home-todo .hrow>.grow{min-width:0}
@@ -1614,13 +1615,13 @@ async function copyText(text) {
 }
 const typeOpts = sel => `<optgroup label="반 종류">${FX_TYPES.map(([t, l]) => `<option value="type:${t}"${sel === 'type:' + t ? ' selected' : ''}>${l} 전체</option>`).join('')}</optgroup>`;
 const classOpts = (sel, withAll) => (withAll ? `<option value="all"${sel === 'all' ? ' selected' : ''}>전체 반</option>` : '') + S.cfg.classes.map(c => `<option value="${c.id}"${c.id === sel ? ' selected' : ''}>${esc(c.name)}</option>`).join('');
-const TAB_ICON = {fin: '<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 4V3h6v1M9 13l2 2 4-4"/></svg>',past: '<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="4" rx="1"/><path d="M5 8v10a2 2 0 002 2h10a2 2 0 002-2V8M10 12h4"/></svg>', home: '<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11l9-8 9 8v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg>', report: '<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 4V3h6v1M9 11h6M9 15h4"/></svg>', session: '<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20h4L19 9a2.1 2.1 0 0 0-4-4L4 16z"/></svg>', clinic: '<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s-8-5-8-11a4.5 4.5 0 0 1 8-2.8A4.5 4.5 0 0 1 20 10c0 6-8 11-8 11z"/></svg>', makeup: '<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M17 2l4 4-4 4M3 11V9a3 3 0 0 1 3-3h15M7 22l-4-4 4-4M21 13v2a3 3 0 0 1-3 3H3"/></svg>', student: '<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M3 17l6-6 4 4 8-8M15 7h6v6"/></svg>', hw: '<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5a2 2 0 0 1 2-2h13v17H6a2 2 0 0 0-2 2zM4 19V5M9 8h6"/></svg>', roster: '<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0M16 4.5a3.5 3.5 0 0 1 0 7M18 14a6 6 0 0 1 3.5 6"/></svg>', sched: '<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>', campus: '<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M3 21h18M5 21V9l7-5 7 5v12M10 21v-6h4v6"/></svg>', pay: '<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M14.5 9.2a3 3 0 0 0-2.5-1.2c-1.7 0-3 .9-3 2.2s1.3 1.8 3 2.2 3 .8 3 2.2-1.3 2.2-3 2.2a3.3 3.3 0 0 1-2.8-1.4M12 6v2M12 16v2"/></svg>', set: '<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 0 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 0 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 0 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 0 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>'};
-const TAB_GRP = { home: '업무', session: '수업', roster: '관리' };
+const TAB_ICON = {wrap: '<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M20 13v6a2 2 0 01-2 2H5a2 2 0 01-2-2V6a2 2 0 012-2h6M9 15l1-4 8-8a2.1 2.1 0 013 3l-8 8z"/></svg>', att: '<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0113 0M15.5 11l2 2 4-4"/></svg>', fin: '<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 4V3h6v1M9 13l2 2 4-4"/></svg>',past: '<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="4" rx="1"/><path d="M5 8v10a2 2 0 002 2h10a2 2 0 002-2V8M10 12h4"/></svg>', home: '<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11l9-8 9 8v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg>', report: '<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 4V3h6v1M9 11h6M9 15h4"/></svg>', session: '<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20h4L19 9a2.1 2.1 0 0 0-4-4L4 16z"/></svg>', clinic: '<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s-8-5-8-11a4.5 4.5 0 0 1 8-2.8A4.5 4.5 0 0 1 20 10c0 6-8 11-8 11z"/></svg>', makeup: '<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M17 2l4 4-4 4M3 11V9a3 3 0 0 1 3-3h15M7 22l-4-4 4-4M21 13v2a3 3 0 0 1-3 3H3"/></svg>', student: '<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M3 17l6-6 4 4 8-8M15 7h6v6"/></svg>', hw: '<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5a2 2 0 0 1 2-2h13v17H6a2 2 0 0 0-2 2zM4 19V5M9 8h6"/></svg>', roster: '<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0M16 4.5a3.5 3.5 0 0 1 0 7M18 14a6 6 0 0 1 3.5 6"/></svg>', sched: '<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>', campus: '<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M3 21h18M5 21V9l7-5 7 5v12M10 21v-6h4v6"/></svg>', pay: '<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M7 8l2.5 8L12 9l2.5 7L17 8M6 12h12"/></svg>', set: '<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 0 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 0 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 0 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 0 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>'};
+const TAB_GRP = { home: '업무', session: '수업', sched: '관리' };
 const visCls = () => { const v = S.cfg.classes.filter(c => !c.hidden); return v.length ? v : S.cfg.classes; };
 const liveCls = () => S.cfg.classes.filter(c => !c.hidden);
 const isLive = s => { const c = clsById(s.cls); return !(c && c.hidden); };
 const curVisCls = id => { const c = clsById(id); return c && !c.hidden ? c : visCls()[0]; };
-const TABS = [['home', '홈'], ['report', '업무보고'], ['session', '수업관리'], ['fin', '총괄평가'], ['clinic', '토요의무클리닉'], ['makeup', '보강'], ['student', '성취도관리'], ['roster', '반·학생'], ['sched', '강의계획서'], ['campus', '초등관운영관리'], ['pay', '급여'], ['set', '설정']];
+const TABS = [['home', '홈'], ['report', '업무보고'], ['session', '수업관리'], ['fin', '총괄평가'], ['clinic', '토요의무클리닉'], ['makeup', '보강'], ['student', '성적관리'], ['roster', '학생명단'], ['sched', '강의계획서'], ['campus', '초등관운영관리'], ['pay', '급여'], ['set', '설정']];
 
 function autosize(t) { t.style.height = 'auto'; t.style.height = (t.scrollHeight + 2) + 'px'; if (t.closest && t.closest('.pit1') && !t.__as2) { t.__as2 = 1; requestAnimationFrame(() => { t.__as2 = 0; t.style.height = 'auto'; t.style.height = (t.scrollHeight + 2) + 'px'; }); } }
 function autosizeAll() { document.querySelectorAll('textarea.autosize').forEach(autosize); }
@@ -1684,7 +1685,7 @@ function render() {
   const root = $('#app');
   if (S.locked) { $('#view').innerHTML = `<div class="card empty"><h2>이 페이지는 편집 권한이 있는 계정으로 열어야 해요</h2><p>학생 정보가 들어 있어서 소유자만 볼 수 있어요.</p></div>`; return; }
   const bt = $('.brand b'), bs = $('.brand span'); if (bt) bt.textContent = S.cfg.brand.title; if (bs) bs.textContent = S.cfg.brand.sub;
-  $('#tabs').innerHTML = TABS.map(([k, l], i) => { let bd = ''; if (k === 'student') { try { const n = cnsAlertCount(); if (n) bd = ` <span class="pill bad" style="margin-left:2px">${n}</span>`; } catch (e) { } } if (k === 'fin') { try { const n = finPending(); if (n) bd = ` <span class="pill warn" style="margin-left:2px">${n}</span>`; } catch (e) { } } if (k === 'makeup') { try { const n = bgAlertCount(); if (n) bd = ` <span class="pill bad" style="margin-left:2px">${n}</span>`; } catch (e) { } } return `${TAB_GRP[k] ? `<div class="tg" aria-hidden="true">${TAB_GRP[k]}</div>` : ''}<button class="tab" role="tab" data-tc="${i % 6}" aria-selected="${S.ui.tab === k}" data-act="tab" data-k="${k}"><span class="ti" aria-hidden="true">${TAB_ICON[k] || '•'}</span><span class="tl">${l}</span>${bd}</button>`; }).join('');
+  $('#tabs').innerHTML = TABS.filter(t => t[0] !== 'fin').map(([k, l], i) => { let bd = ''; if (k === 'student') { try { const n = cnsAlertCount(); if (n) bd = ` <span class="pill bad" style="margin-left:2px">${n}</span>`; } catch (e) { } } if (k === 'student') { try { const n = finPending(); if (n) bd += ` <span class="pill warn" style="margin-left:2px">${n}</span>`; } catch (e) { } } if (k === 'makeup') { try { const n = bgAlertCount(); if (n) bd = ` <span class="pill bad" style="margin-left:2px">${n}</span>`; } catch (e) { } } return `${TAB_GRP[k] ? `<div class="tg" aria-hidden="true">${TAB_GRP[k]}</div>` : ''}<button class="tab" role="tab" data-tc="${i % 6}" aria-selected="${S.ui.tab === k || (k === 'student' && S.ui.tab === 'fin')}" data-act="tab" data-k="${k}"><span class="ti" aria-hidden="true">${TAB_ICON[k] || '•'}</span><span class="tl">${l}</span>${bd}</button>`; }).join('');
   const di = $('#date'); if (di && di.value !== S.ui.date) di.value = S.ui.date;
   const keepY = window.scrollY, keepH = $('#view').offsetHeight; $('#view').style.minHeight = keepH + 'px';
   if (S.ui.tab !== 'pay') { S.ui.payOk = false; S.ui.payPwChg = false; S.ui.payPwErr = ''; }
@@ -1715,7 +1716,7 @@ function syncCalPop() {
   if (!el) { el = document.createElement('div'); el.id = 'calpop-root'; document.body.appendChild(el); }
   S.ui.calPop = null; el.remove();
 }
-/* 브라우저 뒤로가기: 사이트 안에서 옮긴 화면(탭·반·학생 상세 등)을 기록해 두고 되돌아가요 */
+/* 브라우저 뒤로가기: 사이트 안에서 옮긴 화면(탭·학생명단 상세 등)을 기록해 두고 되돌아가요 */
 const NAV_KEYS = ['tab', 'payView', 'setTab', 'setTxt', 'sTab', 'cls', 'stuId', 'stuView', 'rosCls', 'schedCls', 'campV', 'opsV', 'ttM', 'campCls', 'campCourse', 'clTab', 'achTab', 'hwCls'];
 let navLast = null, navBusy = false;
 const navSnap = () => { const o = {}; NAV_KEYS.forEach(k => { if (S.ui[k] !== undefined) o[k] = S.ui[k]; }); return o; };
@@ -1850,7 +1851,7 @@ function softRender() {
   if (typing && a.closest('#view, #rosmodal-root')) { if (!a.__soft) { a.__soft = true; a.addEventListener('blur', () => { a.__soft = false; setTimeout(softRender, 0); }, { once: true }); } return; }
   renderSoon();
 }
-/* 특강반·개별진도반을 일반 반(특강 표시)으로 바꿔요: 수업관리, 성취도관리에 반 탭이 생겨요 */
+/* 특강반·개별진도반을 일반 반(특강 표시)으로 바꿔요: 수업관리, 성적관리에 반 탭이 생겨요 */
 function spMigrate() {
   if (!S.cfg || !S.roster) return; let ch = false, rch = false;
   const mk = (id, name, tl, pay) => { if (S.cfg.classes.some(c => c.id === id)) return; const c = { id, name, tl, hol: [], clinicDow: -1, sp: true }; if (pay) c.pay = pay; S.cfg.classes.push(c); ch = true; };
@@ -1887,7 +1888,7 @@ function ready() {
   S.loaded = true; if (!S.pay) S.pay = normPay(null);
   try { spMigrate(); } catch (e) { console.error(e); }
   try { spArchiveDue(); } catch (e) { console.error(e); }
-  /* 새로고침하면 열어 두었던 화면(탭·반·학생 상세 등)으로 돌아와요 */
+  /* 새로고침하면 열어 두었던 화면(탭·학생명단 상세 등)으로 돌아와요 */
   try { const st = (history.state && history.state.eden) || JSON.parse(sessionStorage.getItem('eden-nav') || 'null'); if (st && typeof st === 'object') NAV_KEYS.forEach(k => { if (k in st && (k !== 'tab' || typeof R[st.tab] === 'function')) S.ui[k] = st[k]; }); } catch (e) { }
   /* 처음 열 때 반은 오늘 요일에 맞춰 (월·금→월금, 화·목→화목, 수·토→수토) */
   const dayCls = S.cfg.classes.find(c => c.name.includes(DOW[dowOf(S.ui.date || todayStr())]));
@@ -2310,7 +2311,7 @@ function sparkSvg(v) { if (v.length < 2) return ''; const W = 96, H = 28, pad = 
   return `<svg class="hs-sp" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" aria-hidden="true"><polyline points="${pts.map(q => q.map(n => n.toFixed(1)).join(',')).join(' ')}" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><circle cx="${pts[pts.length - 1][0].toFixed(1)}" cy="${pts[pts.length - 1][1].toFixed(1)}" r="3" fill="currentColor"/></svg>`; }
 /* 반의 최근 시험 평균 (최신순) */
 function clsAvgSeries(cls, date, max) { const out = []; tl(cls).filter(e => e.d <= date).sort((a, b) => b.d.localeCompare(a.d) || b.n - a.n).forEach(e => { if (out.length >= max) return; const rec = getRec(cls, e); if (!rec) return; const pr = planRow(e.c, e.n); const st = pr && pr.fin ? finStats(rec) : stats(rec); if (st && st.n) out.push({ v: st.avg, n: e.n, fin: !!(pr && pr.fin), m: st.n, d: e.d }); }); return out; }
-/* ===== 성취도관리: 반별 통계 대시보드 ===== */
+/* ===== 성적관리: 반별 통계 대시보드 ===== */
 function achDash(cid) {
   const date = S.ui.date; const live = S.roster.students.filter(isLive).filter(s => !cid || s.cls === cid);
   const hwBy = {}; S.hw.items.filter(i => !i.done).forEach(i => { const k = i.cls + '|' + i.name; hwBy[k] = 1; });
@@ -3162,7 +3163,7 @@ const clsChips = cls => `<div class="seg tabx" role="group" aria-label="반 선�
 const sessHead = (cls, sub, title) => `<div class="sess-top"><div><h2>${title || '수업관리'}</h2></div><div class="sess-cls">${clsChips(cls)}</div>${sub || ''}</div>`;
 const clsPills = cls => visCls().map(c => `<button data-act="pick-cls" data-id="${c.id}" aria-pressed="${c.id === cls.id}">${esc(c.name)}</button>`).join('');
 R.session = () => R.sessionDaily();
-R.fin = () => { const cls = curVisCls(S.ui.cls); if (!cls) return '<div class="card empty">반이 없어요.</div>'; return sessHead(cls, '', '총괄평가') + finView(); };
+R.fin = () => curVisCls(S.ui.cls) ? achShell() : '<div class="card empty">반이 없어요.</div>';
 const IND_F = [['goal', '학습목표', '오늘 이 학생이 할 공부'], ['prog', '실제 진도', '실제로 한 내용 (교재·범위)'], ['memo', '비고', '질문 내용, 특이사항 등']];
 const indDates = cls => { const a = attOf(cls.id); const set = new Set(attAuto(cls).concat(a.dates || [])); Object.keys(a.m).forEach(k => set.add(k.split('|')[1])); Object.keys(a.log || {}).forEach(d => set.add(d)); return [...set].filter(Boolean).sort(); };
 const indWs = d => addDays(d, -((dowOf(d) + 6) % 7)); /* 그 주 월요일 */
@@ -3802,7 +3803,7 @@ function transitionText(cls, date) {
 function rosBtns(s) { if (isIndiv(clsById(s.cls))) return `${attEnd(s.cls, s.id) ? `<span class="pill">종료 ${esc(md(attEnd(s.cls, s.id)))}</span> <button class="btn sm" data-act="att-end-undo" data-c="${s.cls}" data-s="${s.id}">종료 취소</button>` : `<button class="btn sm danger" data-act="att-end" data-c="${s.cls}" data-s="${s.id}" title="종료일을 정하면 그 달까지 보이고 다음 달부터 목록에서 빠져요">종료</button>`} <button class="btn sm danger" data-act="stu-del-ask" data-id="${s.id}" title="수강 기록까지 완전히 지워요">삭제</button>`; const a = S.ui.stuAct || {}; const m = a.id === s.id && a.k === 'move', o = a.id === s.id && a.k === 'out'; return `<button class="btn sm${m ? ' pri' : ''}" data-act="stu-act" data-k="move" data-id="${s.id}" aria-expanded="${m}">이동</button> <button class="btn sm danger${o ? ' on' : ''}" data-act="stu-act" data-k="out" data-id="${s.id}" aria-expanded="${o}">퇴원</button> <button class="btn sm danger${a.id === s.id && a.k === 'cancel' ? ' on' : ''}" data-act="stu-act" data-k="cancel" data-id="${s.id}" aria-expanded="${a.id === s.id && a.k === 'cancel'}" title="수업을 듣기 전에 등록을 취소했어요 (급여·회차에 안 들어가요)">등록취소</button>${isIndiv(clsById(s.cls)) ? ` <button class="btn sm danger" data-act="stu-del-ask" data-id="${s.id}" title="수강 기록까지 완전히 지워요">삭제</button>` : ''}`; }
 ACT['stu-del-ask'] = b => { const st = S.roster.students.find(x => x.id === b.dataset.id); if (!st) return; ACT['stu-del'](b); toast(`${st.name} 삭제 예정이에요. 저장하면 수강 기록까지 지워지고, 저장 전에는 '삭제 취소'로 되돌릴 수 있어요`); };
 ACT['ros-edit'] = b => { S.ui.rosEdC = Object.assign({}, S.ui.rosEdC || {}); S.ui.rosEdC[b.dataset.id] = !S.ui.rosEdC[b.dataset.id]; if (!S.ui.rosEdC[b.dataset.id]) S.ui.stuAct = null; render(); };
-function stuEditRow(s, sv, svIds) { return `<tr><td style="min-width:110px"><div style="display:inline-flex;gap:6px;align-items:center;vertical-align:middle"><input type="text" aria-label="이름" data-ch="stu-edit" data-id="${s.id}" data-f="name" value="${esc(s.name)}" style="flex:none;width:80px;min-width:0"><button type="button" class="btn sm" data-act="ros-stu" data-id="${s.id}" title="성취도관리 상세 팝업 보기" style="flex:none">성취도</button></div>${sv && !svIds.has(s.id) ? ' <span class="pill acc">추가 예정</span>' : ''}</td>
+function stuEditRow(s, sv, svIds) { return `<tr><td style="min-width:110px"><div style="display:inline-flex;gap:6px;align-items:center;vertical-align:middle"><input type="text" aria-label="이름" data-ch="stu-edit" data-id="${s.id}" data-f="name" value="${esc(s.name)}" style="flex:none;width:80px;min-width:0"><button type="button" class="btn sm" data-act="ros-stu" data-id="${s.id}" title="성적관리 상세 팝업 보기" style="flex:none">성취도</button></div>${sv && !svIds.has(s.id) ? ' <span class="pill acc">추가 예정</span>' : ''}</td>
         <td style="min-width:64px;width:70px"><input type="text" inputmode="numeric" maxlength="2" aria-label="학년" placeholder="학년" data-ch="stu-edit" data-id="${s.id}" data-f="grade" title="올해(3월 기준) 학년 숫자만 입력하세요. 해마다 3월에 자동으로 올라가요" value="${esc(gradeNow(s) ? gradeNow(s).n : '')}"></td>
         <td><select style="width:auto" aria-label="클리닉 타임" data-ch="stu-edit" data-id="${s.id}" data-f="clinic">${[['', '없음'], ['1', '1타임 10시'], ['2', '2타임 12시'], ['3', '3타임 14시']].map(([v, l]) => `<option value="${v}"${(s.clinic || '') === v ? ' selected' : ''}>${l}</option>`).join('')}</select></td>
         <td style="width:150px"><input type="date" style="width:100%" aria-label="입학·편입일" title="첫 수업일. 이 날짜 전 범위는 클리닉·기록에 안 나와요" data-ch="stu-joined" data-id="${s.id}" value="${esc(s.joined || '')}"></td>
@@ -3922,12 +3923,12 @@ async function wnSync(manual) {
 }
 ACT['wn-sync'] = () => wnSync(true);
 R.roster = () => { if (S.ui.rosCls !== 'past' && S.ui.rosCls !== 'all' && liveCls().some(c => c.id === S.ui.rosCls)) { S.ui.rosPane = S.ui.rosCls; S.ui.rosCls = 'all'; } const rf = S.ui.rosCls === 'past' ? 'past' : 'all'; return `
-  ${clsGhostBar('cfg', S.cfg.classes)}<div><h2>반·학생</h2><div class="small muted">학생은 추가·수정하고, 반을 옮기거나 퇴원 처리할 수 있어요. 학생의 과정은 속한 반의 일정에 따라 자동으로 이어져요.</div></div>
+  ${clsGhostBar('cfg', S.cfg.classes)}<div><h2>학생명단</h2><div class="small muted">학생은 추가·수정하고, 반을 옮기거나 퇴원 처리할 수 있어요. 학생의 과정은 속한 반의 일정에 따라 자동으로 이어져요.</div></div>
   <div class="row" style="gap:8px;justify-content:flex-end">${rf === 'past' ? '<button type="button" class="btn sm" data-act="ros-cls" data-id="all">← 반 목록으로</button>' : `<button type="button" class="btn sm" data-act="ros-cls" data-id="past">과거반${S.cfg.classes.some(c => c.hidden) ? ' ' + S.cfg.classes.filter(c => c.hidden).length : ''}</button>`}</div>
   ${(() => { const rs = S.ui.rosStu && S.roster.students.some(x => x.id === S.ui.rosStu) ? S.ui.rosStu : null; if (rf === 'past') return pastBody(); if (rf === 'all') return rosSplit(); const cards = liveCls().filter(c => c.id === rf).map(c => classCard(c) + (isIndiv(c) ? attCard(c) : '')).join(''); return cards; })()}
 `; };
 const spcCardHtml = () => `
-  <section class="card stack"><div class="card-h" style="margin:0"><h3>특강반 추가</h3><span class="sub">특강반도 일반 반처럼 수업관리, 성취도관리에 반 탭이 생기고, 급여에는 날짜별 인원으로 들어가요</span></div>
+  <section class="card stack"><div class="card-h" style="margin:0"><h3>특강반 추가</h3><span class="sub">특강반도 일반 반처럼 수업관리, 성적관리에 반 탭이 생기고, 급여에는 날짜별 인원으로 들어가요</span></div>
     <form class="row" data-form="spc" autocomplete="off" style="align-items:flex-end">
       <div class="field" style="width:150px"><label for="sp-fn">함수특강</label><select id="sp-fn" data-ch="sp-fn" title="함수특강을 고르면 반 이름(함수특강 26/11)·총 회차·회차별 문항 범위가 자동으로 정해져요"><option value="">일반 특강반</option><option value="7">함수특강 7회</option><option value="8">함수특강 8회</option></select></div>
       <div class="field" style="width:150px"><label for="sp-name">반 이름</label><input id="sp-name" type="text" placeholder="비우면 자동 (예: 수토2 특강반)"></div>
@@ -4856,8 +4857,8 @@ const slotOf = (date, s) => { if (s.joined && date < s.joined) return ''; /* 입
 const tmOf = (date, s) => { const e = clLog(date, s.id); if (e.tm != null) return e.tm === '-' ? '' : e.tm; const r = s.clT; if (!r || !r.t) return ''; return r.dates ? (r.dates.includes(date) ? r.t : '') : (!r.to || date <= r.to ? r.t : ''); };
 const tmDay = d => `${md(d)}(${DOW[dowOf(d)]})`;
 const tmTxt = t => { if (!t) return ''; const [h, m] = t.split(':').map(Number); return m ? `${h}:${String(m).padStart(2, '0')}` : `${h}시`; };
-/* 학생 이름 → 성취도관리 상세로 이동 (모든 화면 공통) */
-const nameLk = s => s ? `<a href="#" class="name-link" data-act="stu-open" data-id="${s.id}" title="성취도관리 상세 보기"><b>${esc(s.name)}</b></a>` : '';
+/* 학생 이름 → 성적관리 상세로 이동 (모든 화면 공통) */
+const nameLk = s => s ? `<a href="#" class="name-link" data-act="stu-open" data-id="${s.id}" title="성적관리 상세 보기"><b>${esc(s.name)}</b></a>` : '';
 const nameLkRos = s => s ? `<a href="#" class="name-link" data-act="ros-stu" data-id="${s.id}" title="학생 상세 팝업 보기"><b>${esc(s.name)}</b></a>` : '';
 ACT['ros-stu'] = b => { S.ui.rosStu = b.dataset.id; S.ui.rosTab = S.ui.tab; S.ui.stuTab = S.ui.stuTab || 'all'; render(); const bx = document.querySelector('#rosmodal-root .rm-box'); if (bx) bx.scrollTop = 0; };
 ACT['ros-stu-x'] = () => { S.ui.rosStu = null; render(); };
@@ -5011,6 +5012,16 @@ function clCtl(s, date) {
   const e = clLog(date, s.id);
   return `<div style="display:inline-flex;gap:10px;align-items:center;vertical-align:middle;white-space:nowrap"><div style="display:flex;gap:8px;align-items:center;white-space:nowrap"><select style="width:auto" aria-label="이번 회차만 타임 변경" data-ch="cl-slot" data-d="${date}" data-id="${s.id}"><option value="">이번만 변경…</option>${SLOTS.filter(x => x[0] !== slotOf(date, s)).map(x => `<option value="${x[0]}">이번만 ${x[1]}으로</option>`).join('')}<option value="-">이번만 제외</option>${e.sl != null ? '<option value="=">원래 타임으로</option>' : ''}</select><div class="small row" style="gap:4px"><label class="row" style="gap:4px">등원 <input type="text" inputmode="numeric" placeholder="1100" maxlength="5" style="width:68px;text-align:center" aria-label="${esc(s.name)} 등원 시간 (예: 1100)" data-ch="cl-time" data-d="${date}" data-id="${s.id}" value="${esc(tmOf(date, s))}"></label>${tmOf(date, s) || (s.clT && s.clT.dates) || S.ui.tmOpen === s.id ? `<button class="btn sm" data-act="cl-tm-open" data-d="${date}" data-id="${s.id}" aria-expanded="${S.ui.tmOpen === s.id}" title="이 시간으로 등원하는 날짜를 여러 개 고를 수 있어요">날짜 선택${s.clT && s.clT.always ? ' (항상)' : s.clT && s.clT.dates && s.clT.dates.length ? ` (${s.clT.dates.length})` : ''}</button>` : ''}${tmOf(date, s) ? `<button class="btn sm" data-act="cl-tm-clear" data-d="${date}" data-id="${s.id}" title="이 날짜의 등원 시간을 지워요">해제</button>` : ''}</div>${S.ui.tmOpen === s.id ? tmPicker(date, s) : ''}${e.sl != null ? `<div class="small"><span class="pill acc">${(s.clinic || '') ? `이번만 (고정 ${esc(s.clinic)}타임)` : '이번만 추가'}</span></div>` : ''}</div></div>`;
 }
+/* 학생 상세(오른쪽 창): 과제가 원래 어느 클리닉 분량이었는지 — 지난 클리닉 기록에 같은 과제가 이어져 있으면 그만큼 거슬러 올라가요 */
+function ciOrigin(date, s, it, memo) {
+  const key = x => x.lab + '|' + String(x.text).replace(/\s+/g, ''); const k = key(it); let d = date;
+  for (let n = 0; n < 12; n++) { const p = prevClinicDate(d); if (!p) break; const set = memo[p] || (memo[p] = new Set(dispItems(itemsOf(p, s)).map(key))); if (!set.has(k)) break; d = p; }
+  return d;
+}
+function ciByOrigin(date, s, disp, k) {
+  const memo = {}, g = {}; disp.forEach(i => { const d = ciOrigin(date, s, i, memo); (g[d] = g[d] || []).push(i); });
+  return Object.keys(g).sort().reverse().map(d => `<div class="ci-grp${d < date ? ' old' : ''}">${mdw(d)} 클리닉${d === date ? ' · 이번' : ''}</div>${g[d].map(i => ciBtn(date, s, i, k)).join('')}`).join('');
+}
 function clRow(s, date, showSlot, slim) {
   const e = clLog(date, s.id); const cls = clsById(s.cls); const it = itemsOf(date, s); const k = it.k;
   const disp = dispItems(it); const all = disp.filter(i => k[i.key] !== 2); const nDone = all.filter(i => k[i.key] === 1).length; const nPass = all.filter(i => k[i.key] === 2).length;
@@ -5024,7 +5035,7 @@ function clRow(s, date, showSlot, slim) {
       <div style="margin-top:6px">${slim ? '' : `<select style="width:auto" aria-label="출결" data-ch="cl-edit" data-d="${date}" data-s="${s.id}" data-f="a">${CL_ATT.map(o => `<option value="${o}"${(e.a || '') === o ? ' selected' : ''}>${o || '-'}</option>`).join('')}</select>`}${e.a === '결석' && !slim ? `<div class="small" style="margin-top:4px"><label>보강일<input type="date" aria-label="${esc(s.name)} 클리닉 보강 날짜" data-ch="mk-date" data-d="${date}" data-s="${s.id}" value="${esc(e.mk || '')}"></label></div>` : ''}</div>
       <div style="margin-top:6px">${inp('m', '미완료·메모', slim ? 90 : 130)}</div>
       ${slim ? '' : clCtl(s, date)}${S.ui.clAdd ? '' : (slim ? '' : cntHtml) + emptyMsg}</td>
-    ${[0, 1, 2, 3].map(bkTd).join('')}
+    ${slim && !S.ui.clBulk && !gh.length ? `<td class="cbk cbg" style="vertical-align:top"><div class="cis">${ciByOrigin(date, s, disp, k)}</div></td>` + '<td class="cbk"></td>'.repeat(3) : [0, 1, 2, 3].map(bkTd).join('')}
     <td style="white-space:nowrap;vertical-align:top">${it.note ? `<div class="small">${esc(it.note.text)}</div>` : ''}<input type="text" aria-label="강의노트 확인값" data-ch="stu-lec" data-id="${s.id}" value="${esc(s.lec || '')}" style="width:90px"></td>
     ${S.ui.clAdd ? `<td style="vertical-align:top;min-width:170px"><input type="text" class="ci-add" aria-label="${esc(s.name)} 개별 추가과제 넣기" placeholder="+ 개별 추가과제 (예: 에이급 Ⅰ단원 STEP A)" data-ch="ci-add" data-d="${date}" data-s="${s.id}">${emptyMsg}
       <div class="small muted" style="margin-top:4px">${all.length ? `완료 ${nDone}/${all.length}` : ''} ${all.length ? `<button class="btn sm" data-act="ci-all" data-d="${date}" data-s="${s.id}" style="margin-left:6px">모두 완료</button>` : ''}</div></td>` : ''}</tr>`;
@@ -6191,7 +6202,7 @@ function ruleSummary(s, pts) {
   const notes = pts.filter(p => p.ann).slice(-3); if (notes.length) out.push('최근 안내: ' + notes.map(p => `[${p.n}회] ${p.ann.replace(/\s+/g, ' ').slice(0, 80)}`).join(' / '));
   return out.join('\n') || '아직 정리할 기록이 없어요.';
 }
-/* ===== 성취도관리: 상담 알림 (첫상담 3주 · 문자피드백 2주 · 심화총괄 후 전화) ===== */
+/* ===== 성적관리: 상담 알림 (첫상담 3주 · 문자피드백 2주 · 심화총괄 후 전화) ===== */
 const CNS_FIRST = 21, CNS_TEXT = 14;
 const dayDiff = (a, b) => Math.round((parseD(b) - parseD(a)) / 864e5);
 /* 문자에 들어간 공통 안내 + 개별 안내 (같은 문단은 한 번만) */
@@ -6483,17 +6494,17 @@ function achRoundView() {
 ACT['ach-cls'] = b => { S.ui.achCls = b.dataset.id; render(); };
 ACT['ach-course'] = b => { S.ui.achCourse = b.dataset.c; render(); };
 ACT['ach-cns'] = b => { S.ui.achTab = 'stu'; S.ui.achCls = b.dataset.id; S.ui.stuCls = b.dataset.id; S.ui.stuQ = ''; render(); window.scrollTo(0, 0); };
-ACT['ach-tab'] = b => { S.ui.achTab = b.dataset.t; render(); };
+ACT['ach-tab'] = b => { if (b.dataset.t === 'fin') S.ui.tab = 'fin'; else { S.ui.tab = 'student'; S.ui.stuView = 'list'; S.ui.achTab = b.dataset.t; } render(); };
 function stuList() {
   const f = S.ui.stuCls || 'all';
   const at = ['stu', 'kind', 'cls'].includes(S.ui.achTab) ? S.ui.achTab : 'dash';
   const tabs = lblGrp('보기', `<div class="seg tabx" role="tablist" aria-label="보기 방식"><button data-act="ach-tab" data-t="dash" aria-pressed="${at === 'dash'}">통계</button><button data-act="ach-tab" data-t="stu" aria-pressed="${at === 'stu'}">학생별</button><button data-act="ach-tab" data-t="kind" aria-pressed="${at === 'kind'}">출처별</button><button data-act="ach-tab" data-t="cls" aria-pressed="${at === 'cls'}">회차별</button></div>`);
-  if (at === 'dash') return `<div><h2>성취도관리</h2><div class="small muted">반별 통계예요. 학생·출처·회차별로 자세히 보려면 위의 탭을 눌러 주세요.</div></div><div class="row ach-bar">${tabs}</div>${achDash()}`;
-  if (at === 'kind') { const av = achAll(achClsView); return `<div><h2>성취도관리</h2><div class="small muted">수업교재·외부교재·기출별 정답률이에요. 문항이 나온 과정별로 나눠 보여줘요.</div></div><div class="row ach-bar">${tabs}${av.bar}</div><div class="stack">${av.body}</div>`; }
-  if (at === 'cls') { const av = achAll(achRoundView); return `<div><h2>성취도관리</h2><div class="small muted">반별로 1회부터 지금까지 회차별 평균·최고점과 문항별 오답률이에요.</div></div><div class="row ach-bar">${tabs}${av.bar}</div><div class="stack">${av.body}</div>`; }
+  if (at === 'dash') return `<div><h2>성적관리</h2><div class="small muted">반별 통계예요. 학생·출처·회차별로 자세히 보려면 위의 탭을 눌러 주세요.</div></div><div class="row ach-bar">${tabs}</div>${achDash()}`;
+  if (at === 'kind') { const av = achAll(achClsView); return `<div><h2>성적관리</h2><div class="small muted">수업교재·외부교재·기출별 정답률이에요. 문항이 나온 과정별로 나눠 보여줘요.</div></div><div class="row ach-bar">${tabs}${av.bar}</div><div class="stack">${av.body}</div>`; }
+  if (at === 'cls') { const av = achAll(achRoundView); return `<div><h2>성적관리</h2><div class="small muted">반별로 1회부터 지금까지 회차별 평균·최고점과 문항별 오답률이에요.</div></div><div class="row ach-bar">${tabs}${av.bar}</div><div class="stack">${av.body}</div>`; }
   const al = S.roster.students.filter(s => isLive(s) && (f === 'all' || s.cls === f)).map(s => ({ s, c: stuCns(s) })).filter(x => x.c.lv).sort((a, b) => b.c.lv - a.c.lv || a.s.name.localeCompare(b.s.name, 'ko'));
   const alRow = x => `<div class="row" style="gap:8px;padding:6px 0;border-top:1px solid var(--line)"><a href="#" class="name-link" data-act="stu-open" data-id="${x.s.id}" style="min-width:64px"><b>${esc(x.s.name)}</b></a>${cchip(x.s.cls)}<span class="grow">${x.c.al.map(cnsPill).join(' ')}</span><button class="btn sm" data-act="stu-go" data-id="${x.s.id}">관리</button></div>`;
-  return `<div><h2>성취도관리</h2><div class="small muted">학생별 상담·성적 현황이에요. 첫상담은 입학·편입 3주 뒤, 문자피드백은 2주에 한 번, 전화피드백은 심화총괄 이후에 필요해요.</div></div>
+  return `<div><h2>성적관리</h2><div class="small muted">학생별 상담·성적 현황이에요. 첫상담은 입학·편입 3주 뒤, 문자피드백은 2주에 한 번, 전화피드백은 심화총괄 이후에 필요해요.</div></div>
     <div class="row ach-bar">${tabs}${lblGrp('반', `<div class="seg tabx" role="group" aria-label="반 필터"><button data-act="stu-cls" data-id="all" aria-pressed="${f === 'all'}">전체</button>${visCls().map(c => `<button data-act="stu-cls" data-id="${c.id}" aria-pressed="${f === c.id}">${esc(c.name)}</button>`).join('')}</div>`)}</div>
   <div class="row" style="gap:8px;flex-wrap:wrap"><span class="pill${al.length ? ' bad' : ' good'}">상담 알림 ${al.length}명</span><span class="pill warn">미완료 숙제 ${new Set(S.hw.items.filter(i => !i.done).map(i => i.cls + '|' + i.name)).size}명</span></div>
   <section class="card stack"><div class="card-h" style="margin:0"><h3>상담 알림</h3><span class="sub">${al.length ? `${al.length}명 · 급한 순` : '지금 필요한 상담이 없어요 ✓'}</span></div>
@@ -6581,7 +6592,7 @@ R.stuDetail = pid => {
   const f = S.ui.stuCls || 'all'; const list = S.roster.students.filter(s => isLive(s) && (f === 'all' || s.cls === f)).sort((a, b) => S.cfg.classes.findIndex(c => c.id === a.cls) - S.cfg.classes.findIndex(c => c.id === b.cls) || a.name.localeCompare(b.name, 'ko'));
   const s = S.roster.students.find(x => x.id === (pid || S.ui.stuId)) || list[0];
   const cls0 = s && clsById(s.cls); const info0 = cls0 ? courseInfo(cls0, S.ui.date) : null; const cns0 = s ? stuCns(s) : null;
-  const head = pid ? `<div class="stu-sticky"><b style="font-size:18px">${s ? esc(s.name) : ''}</b>${s ? cchip(s.cls) : ''}${info0 ? `<span class="pill acc">${cn(info0.cur.c)} · ${info0.cur.n}회</span>` : ''}${cns0 ? cns0.al.map(cnsPill).join(' ') : ''}<span class="grow"></span>${s ? `<button class="btn sm" data-act="stu-go" data-id="${s.id}">성취도관리에서 열기</button>` : ''}<button class="btn sm" data-act="ros-stu-x" aria-label="닫기">✕ 닫기</button></div>` : `<div class="stu-sticky"><button class="btn sm" data-act="stu-back">← 목록</button>${s ? `<b style="font-size:18px">${esc(s.name)}</b>${cchip(s.cls)}${info0 ? `<span class="pill acc">${cn(info0.cur.c)} · ${info0.cur.n}회</span>` : ''}${cns0.al.map(cnsPill).join(' ')}` : ''}<span class="grow"></span>
+  const head = pid ? `<div class="stu-sticky"><b style="font-size:18px">${s ? esc(s.name) : ''}</b>${s ? cchip(s.cls) : ''}${info0 ? `<span class="pill acc">${cn(info0.cur.c)} · ${info0.cur.n}회</span>` : ''}${cns0 ? cns0.al.map(cnsPill).join(' ') : ''}<span class="grow"></span>${s ? `<button class="btn sm" data-act="stu-go" data-id="${s.id}">성적관리에서 열기</button>` : ''}<button class="btn sm" data-act="ros-stu-x" aria-label="닫기">✕ 닫기</button></div>` : `<div class="stu-sticky"><button class="btn sm" data-act="stu-back">← 목록</button>${s ? `<b style="font-size:18px">${esc(s.name)}</b>${cchip(s.cls)}${info0 ? `<span class="pill acc">${cn(info0.cur.c)} · ${info0.cur.n}회</span>` : ''}${cns0.al.map(cnsPill).join(' ')}` : ''}<span class="grow"></span>
     <select style="width:auto;max-width:46vw" aria-label="학생 바꾸기" data-ch="stu-pick">${list.map(x => `<option value="${x.id}"${s && x.id === s.id ? ' selected' : ''}>${esc(x.name)} (${esc(clsName(x.cls))})</option>`).join('')}</select></div>`;
   if (!s) return head + '<div class="card empty">학생이 없어요. 명단에서 추가해 주세요.</div>';
   const cls = clsById(s.cls); const info = cls ? courseInfo(cls, S.ui.date) : null; const pts = stuHistory(s);
@@ -8363,7 +8374,7 @@ const inbTime = t => { try { const d = new Date(t); return `${d.getMonth() + 1}/
 async function inbReady() {
   if (!rptCfg().SUPABASE_URL) throw new Error('config.js 에 Supabase 주소가 없어요');
   await rptClient();
-  if (!RPT.user) throw new Error('선생님 로그인이 필요해요. 성취도관리의 [리포트] 탭에서 로그인해 주세요');
+  if (!RPT.user) throw new Error('선생님 로그인이 필요해요. 성적관리의 [리포트] 탭에서 로그인해 주세요');
   if (!RPT.isTeacher) throw new Error('이 계정은 선생님 권한이 없어요');
 }
 async function inbLoad() {
@@ -8391,7 +8402,7 @@ function inboxBanner() { const n = inbNewCount(); return n ? `<div class="banner
 function inboxCheckOnce() {
   if (INB.checked || !S.loaded) return; INB.checked = true;
   if (!rptCfg().SUPABASE_URL) return;
-  inbLoad().then(async () => { INB.rows.forEach(r => { INB.seen[r.key] = r.updated_at; }); const n = inbNewCount(); if (!n) return; if (INB.autoOn()) { await inbAutoApply(INB.rows.filter(inbNew)); return; } toast(`오답이음에서 새 분석 ${n}건이 도착했어요 (성취도관리 › 받은 분석)`); if (S.ui.tab === 'home') softRender(); }).catch(() => { });
+  inbLoad().then(async () => { INB.rows.forEach(r => { INB.seen[r.key] = r.updated_at; }); const n = inbNewCount(); if (!n) return; if (INB.autoOn()) { await inbAutoApply(INB.rows.filter(inbNew)); return; } toast(`오답이음에서 새 분석 ${n}건이 도착했어요 (성적관리 › 받은 분석)`); if (S.ui.tab === 'home') softRender(); }).catch(() => { });
 }
 INB.seen = {};
 /* 화면을 열어 둔 동안 2분마다 새로 올라온 분석을 확인해서 자동 반영 */
@@ -8423,7 +8434,7 @@ function inboxCard() {
     ${INB.loading ? '<div class="small muted">불러오는 중…</div>' : INB.rows.length ? `<div class="tbl-wrap"><table><thead><tr><th>반</th><th>종류</th><th>받은 시각</th><th>상태</th><th></th></tr></thead><tbody>${rows}</tbody></table></div>` : (INB.err ? '' : '<div class="empty">받은 분석이 아직 없어요.</div>')}
     <div class="small muted">[미리보기]를 누르면 아래 "오답이음 분석 올리기" 카드에 연결 안 된 학생·덮어쓸 점수가 먼저 나오고, 확인하고 [반영하기]를 누르면 성적과 학생 리포트에 들어가요. 반영한 키와 받은 시각은 '반영됨'으로 표시돼요.</div></section>`;
 }
-/* ===== 성취도관리: 탭 정리 [개요] [학생 분석] [시험 분석] [출처 분석] [리포트] + 위쪽 반 선택 + 데이터 가져오기 ===== */
+/* ===== 성적관리: 탭 정리 [개요] [학생 분석] [시험 분석] [출처 분석] [리포트] + 위쪽 반 선택 + 데이터 가져오기 ===== */
 function quBars(cls, c) {
   if (!document.getElementById('qm-css')) { const st = document.createElement('style'); st.id = 'qm-css'; st.textContent = QM_CSS; document.head.appendChild(st); }
   const ag = quStats(cls, r => r.c === c), sts = studentsOf(cls.id).filter(s => ag[s.id] && ag[s.id].n > 0), m = {};
@@ -8466,12 +8477,12 @@ function achImportPanel() {
 }
 ACT['ach-import'] = () => { S.ui.tab = 'set'; S.ui.setTab = 'data'; render(); };
 function achShell(orig) {
-  if (S.ui.achImport) S.ui.achImport = false; if (S.ui.achTab === 'rpt') { S.ui.achTab = 'stu'; S.ui.stuRptOpen = true; } const AT = ['dash', 'stu', 'cls', 'kind']; const at = AT.includes(S.ui.achTab) ? S.ui.achTab : 'dash';
+  if (S.ui.achImport) S.ui.achImport = false; if (S.ui.achTab === 'rpt') { S.ui.achTab = 'stu'; S.ui.stuRptOpen = true; } const AT = ['dash', 'fin', 'stu', 'cls', 'kind']; const at = S.ui.tab === 'fin' ? 'fin' : S.ui.achTab !== 'fin' && AT.includes(S.ui.achTab) ? S.ui.achTab : 'dash';
   const vc = visCls(); const first = vc[0] && vc[0].id;
   let cid = S.ui.achCls && vc.some(c => c.id === S.ui.achCls) ? S.ui.achCls : (S.ui.achCls === 'all' && at === 'stu' ? 'all' : first);
   if (at !== 'stu' && cid === 'all') cid = first;
   S.ui.achCls = cid; if (at === 'stu') S.ui.stuCls = cid || 'all'; if (at === 'stu' && S.ui.stuRptOpen) { if (cid && cid !== 'all') { if (RPT.cls !== cid) { RPT.cls = cid; RPT.prev = null; } } else if (!RPT.cls) RPT.cls = first; }
-  const label = { dash: '개요', stu: '학생 분석', cls: '시험 분석', kind: '출처 분석', rpt: '리포트', data: '데이터관리' };
+  const label = { dash: '개요', fin: '총괄평가', stu: '학생 분석', cls: '시험 분석', kind: '출처 분석', rpt: '리포트', data: '데이터관리' };
   const tab = k => `<button role="tab" data-act="ach-tab" data-t="${k}" aria-selected="${at === k}" style="border:0;background:none;padding:8px 14px;font:inherit;font-weight:${at === k ? 800 : 500};cursor:pointer;border-bottom:3px solid ${at === k ? 'var(--accent)' : 'transparent'};color:${at === k ? 'var(--accent)' : 'var(--ink)'}">${label[k]}</button>`;
   const chip = (id, nm, cc) => `<button type="button" data-act="ach-pick" data-id="${id}" aria-pressed="${id === cid}">${esc(nm)}</button>`;
   const sel = `<div class="sess-cls"><div class="seg tabx" role="group" aria-label="반 선택">${at === 'stu' ? chip('all', '전체 반', false) : ''}${vc.map(c => chip(c.id, c.name, true)).join('')}</div></div>`;
@@ -8480,6 +8491,7 @@ function achShell(orig) {
   const cls = clsById(cid);
   let body = '', courseBar = '';
   if (at === 'dash') body = achOverview(cid);
+  else if (at === 'fin') body = `<div class="sess-cls">${clsChips(curVisCls(S.ui.cls))}</div>` + finView();
   else if (at === 'stu') {
     const f = S.ui.stuCls || 'all';
     const al = S.roster.students.filter(s => isLive(s) && (f === 'all' || s.cls === f)).map(s => ({ s, c: stuCns(s) })).filter(x => x.c.lv).sort((a, b) => b.c.lv - a.c.lv || a.s.name.localeCompare(b.s.name, 'ko'));
@@ -8489,9 +8501,9 @@ function achShell(orig) {
   else if (at === 'kind') { const v = achClsView(); courseBar = v.bar.split(achClsBar(cid)).join(''); body = `<div class="stack">${v.body}</div>`; }
   else if (at === 'data') body = achImportPanel();
   else body = (RPT && typeof R.rpt === 'function') ? R.rpt() : '';
-  return `<div class="row" style="flex-wrap:wrap"><div class="grow"><h2>성취도관리</h2></div><span class="small muted">반영된 시험 ${nDone}회 · 분석 연결 학생 ${nStu}명</span></div>
-  <div class="cl-sticky"><div role="tablist" aria-label="성취도관리 화면" style="display:flex;gap:4px;border-bottom:1px solid var(--line);flex-wrap:wrap">${AT.map(tab).join('')}</div>
-  ${at === 'rpt' || at === 'data' || at === 'dash' ? '' : `<div style="padding-top:8px;flex:0 0 100%;min-width:0;display:flex;align-items:flex-end;gap:12px;flex-wrap:wrap">${sel}<span style="flex:1 1 auto"></span>${courseBar}</div>`}</div>
+  return `<div class="row" style="flex-wrap:wrap"><div class="grow"><h2>성적관리</h2></div><span class="small muted">반영된 시험 ${nDone}회 · 분석 연결 학생 ${nStu}명</span></div>
+  <div class="cl-sticky"><div role="tablist" aria-label="성적관리 화면" style="display:flex;gap:4px;border-bottom:1px solid var(--line);flex-wrap:wrap">${AT.map(tab).join('')}</div>
+  ${at === 'rpt' || at === 'data' || at === 'dash' || at === 'fin' ? '' : `<div style="padding-top:8px;flex:0 0 100%;min-width:0;display:flex;align-items:flex-end;gap:12px;flex-wrap:wrap">${sel}<span style="flex:1 1 auto"></span>${courseBar}</div>`}</div>
   ${body}`;
 }
 ACT['ach-pick'] = b => { S.ui.achCls = b.dataset.id; S.ui.stuQ = ''; render(); };
@@ -8501,7 +8513,7 @@ CH['ach-sel'] = el => { S.ui.achCls = el.value; S.ui.stuQ = ''; render(); };
 
 /* ===== 학생 성적 리포트 발행 (Supabase) =====
    선생님이 이 탭에서 로그인 → 월별 리포트를 만들어 올리면, 학생은 student.html 에서 본인 아이디로 로그인해 봐요 */
-/* 학생 리포트는 성취도관리 > [리포트] 탭으로 합쳤어요 */
+/* 학생 리포트는 성적관리 > [리포트] 탭으로 합쳤어요 */
 const RPT = { sb: null, user: null, isTeacher: false, month: todayStr().slice(0, 7), cls: null, notes: true, busy: false, err: '', prev: null, pub: {}, courses: {}, edit: {} };
 try { RPT.pub = JSON.parse(localStorage.getItem('eden_rpt_pub') || '{}') || {}; } catch (e) { RPT.pub = {}; }
 try { RPT.courses = JSON.parse(localStorage.getItem('eden_rpt_courses') || '{}') || {}; } catch (e) { RPT.courses = {}; }
