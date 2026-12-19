@@ -8844,6 +8844,468 @@ async function rptPublish2(list) {
 ACT['rpt-pub'] = b => { const s = S.roster.students.find(x => x.id === b.dataset.sid); if (s) rptPublish([s]); };
 ACT['rpt-pub-all'] = () => { if (confirm(`${rptStudents().length}명의 ${RPT.month} 리포트를 발행할까요?`)) rptPublish(rptStudents()); };
 
+/* ===== 수업 마무리(새) — 시안 v9 시험 적용. 기존 수업관리와 같은 기록(S.sess)을 함께 써요 ===== */
+TABS.splice(TABS.findIndex(t => t[0] === 'session') + 1, 0, ['wrap', '수업관리(새)']);
+(() => {
+  const st = document.createElement('style');
+  st.textContent = `
+.wz-grid{display:flex;flex-direction:column;gap:12px;margin-top:10px}
+.wz-rail{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.wz-main table.wz-att{table-layout:fixed;width:100%}.wz-att td .wz-chip{white-space:normal;text-align:left;max-width:100%}.wz-att thead th,.wz-att thead th div{white-space:normal!important}.wz-att .wz-seg.wz-stg{grid-template-columns:repeat(3,58px);flex:none}.wz-att .wz-stg .wz-send{width:max-content;padding-inline:6px}.wz-att th,.wz-att td{white-space:nowrap}.wz-att .wz-ck .wz-b:first-child{white-space:nowrap}
+.wz-att .wz-und{flex-direction:column;align-items:flex-start}.hwt .rchip.rsel,.rchip.rsel.wz-chip,.rchip.rsel.wz-chk{box-sizing:border-box;text-align:center;white-space:nowrap;min-height:26px}.rchip.wz-chip.hw-ok{text-decoration:line-through}.wz-att .wz-ck{align-items:center;gap:5px}.wz-att .wz-ck .wz-b{padding:2px 8px}.wz-att .pill,.wz-hg th div{white-space:nowrap}.wz-main table.wz-hg{table-layout:auto}
+.wz-st{display:flex;gap:9px;align-items:center;border:1px solid var(--line);background:var(--surface);color:inherit;border-radius:12px;padding:9px 11px;text-align:left;width:100%;font:inherit;cursor:pointer}
+.wz-st .n{width:24px;height:24px;border-radius:50%;background:color-mix(in srgb,#888 22%,var(--surface));display:grid;place-items:center;font-size:12px;font-weight:700;flex:none}
+.wz-st small{display:block;opacity:.65;font-size:12px;line-height:1.25}
+.wz-st.done{background:color-mix(in srgb,#3c8f4a 16%,var(--surface))}.wz-st.done .n{background:#3c8f4a;color:#fff}
+.wz-st.cur{border:2px solid var(--acc,#1d5fbf)}
+.wz-rail .wz-st{--tip:18px;--edge:var(--line);--fill:var(--surface);--bw:1px;position:relative;isolation:isolate;border:0;border-radius:0;background:var(--edge);padding:10px calc(var(--tip) + 8px) 10px 12px;clip-path:polygon(0 0,calc(100% - var(--tip)) 0,100% 50%,calc(100% - var(--tip)) 100%,0 100%)}
+.wz-rail .wz-st::before{content:"";position:absolute;inset:var(--bw);z-index:-1;background:var(--fill);clip-path:polygon(0 0,calc(100% - var(--tip) + var(--bw)/2) 0,100% 50%,calc(100% - var(--tip) + var(--bw)/2) 100%,0 100%)}
+.wz-rail .wz-st.done{--fill:color-mix(in srgb,#3c8f4a 16%,var(--surface))}.wz-rail .wz-st.cur{--edge:var(--acc,#1d5fbf);--bw:2px}.wz-rail .wz-st:focus-visible{--edge:var(--acc,#1d5fbf);--bw:3px}
+.wz-main{min-width:0;display:flex;flex-direction:column;gap:12px}
+.wz-main table{table-layout:fixed;width:100%}.wz-main th,.wz-main td{vertical-align:middle}
+.wz-b{border:1px solid var(--line);background:var(--surface);color:inherit;border-radius:8px;padding:4px 9px;font:inherit;font-size:13px;cursor:pointer;white-space:nowrap}
+.wz-b.on{background:color-mix(in srgb,#3c8f4a 22%,var(--surface));border-color:#3c8f4a;font-weight:700}
+.wz-b.a{background:color-mix(in srgb,#d0453b 22%,var(--surface));border-color:#d0453b;font-weight:700}
+.wz-b.o{background:color-mix(in srgb,#e0912f 26%,var(--surface));border-color:#e0912f;font-weight:700}
+.wz-b.star{background:#f5c518;border-color:#d9a900;color:#3a2e00;font-weight:700}
+.wz-b.red{background:#d0453b;border-color:#d0453b;color:#fff}
+.wz-seg{display:inline-flex;gap:3px;flex-wrap:nowrap}.wz-seg .wz-b{padding:4px 7px}
+.wz-ck{display:flex;gap:3px;align-items:flex-start;margin-bottom:3px}.wz-ck .hwc-b,.wz-ck .wz-b:first-child{flex:1;min-width:0;white-space:normal;line-height:1.3;text-align:center}
+.wz-und{display:flex;gap:4px;flex-wrap:wrap}
+input.wz-memo[type=text]{width:175px;flex:none;margin-left:5px;padding:4px 7px;font-size:12.5px}.wz-seg.wz-stg{display:inline-grid;grid-template-columns:repeat(3,auto)}.wz-stg .wz-send{grid-row:2;justify-self:center;white-space:nowrap}
+.wz-sum{display:grid;grid-template-columns:max-content 1fr;gap:4px 16px;margin:6px 0 0}.wz-sum dt{opacity:.65;font-size:13px}.wz-sum dd{margin:0}
+.wz-main input.wz-num{width:100%;min-width:0;text-align:center;padding:6px 0;-moz-appearance:textfield}
+.wz-num.empty{border-color:#e0912f}
+.wz-ta{width:100%;font:inherit;font-size:13px;field-sizing:content;min-height:44px;max-height:130px;overflow:auto}
+.wz-pop .fin-pop-box{width:min(1600px,100%)}.wz-pop .wz-hg{width:100%}.wz-hg th{vertical-align:top!important}.wz-hg td{text-align:center;vertical-align:middle}.wz-hg .wz-b{padding:3px 0;width:38px;font-size:12px}
+.wz-rg{display:flex;gap:8px;align-items:center;flex-wrap:wrap;border:1px solid var(--line);border-radius:10px;padding:6px 10px;margin-bottom:5px}
+.wz-rg.in{border-color:#3c8f4a;background:color-mix(in srgb,#3c8f4a 9%,var(--surface))}
+.wz-conf{display:inline-flex;gap:4px;align-items:center;font-size:13px}
+.wz-bar{display:flex!important;flex-wrap:wrap;gap:8px;align-items:center;width:100%}.wz-bar .grow{flex:1}
+.wz-grp{display:flex;gap:6px;align-items:stretch}.wz-grp>div{display:flex;flex-direction:column;align-items:flex-start;gap:4px}.wz-grp>small{display:flex;align-items:center;border-left:2px solid color-mix(in srgb,#d0453b 45%,var(--surface));padding-left:6px;font-weight:700;opacity:.75;white-space:nowrap}
+.wz-ed{display:flex;flex-direction:column;gap:3px;padding:4px 0;border-bottom:1px dashed var(--line);width:100%;min-width:210px}.wz-ed input{width:100%;font-size:12.5px;padding:4px 7px}.wz-ed>div{display:flex;gap:4px}.wz-ed select{width:auto;font-size:12.5px;padding:2px 4px}.wz-ed .wz-b{margin-left:auto;padding:2px 9px}
+.wz-att .wz-tag{font-size:11px;font-weight:700;color:var(--muted);min-width:16px}.wz-att .wz-seg .wz-b{white-space:nowrap}.wz-sep{align-self:stretch;border-top:1px dashed var(--line);margin-top:4px;padding-top:3px;font-size:10.5px;color:var(--muted)}@media(min-width:901px){#view .tbl-wrap:has(>.wz-att){overflow:auto;max-height:calc(100vh - var(--topH,0px) - var(--wzTopH,0px) - 16px)}#view .wz-att thead th{position:sticky;top:0;z-index:15;background:var(--surface2)}#view .tbl-wrap.wz-wide-ok:has(>.wz-att){overflow:visible;max-height:none}#view .wz-wide-ok .wz-att thead th{top:calc(var(--topH,0px) + var(--wzTopH,0px))}}
+.wz-hl{display:flex;gap:3px;justify-content:center;white-space:nowrap;margin:2px 0}.wz-hl small{font-weight:700;opacity:.7}.wz-hg .wz-hl .wz-b:first-child{width:auto;min-width:82px;padding-inline:8px}.wz-days{display:flex;align-items:flex-end;width:100%;padding:4px 0}.wz-days>.wz-b{align-self:center}.wz-days>.wz-day{flex:1;min-width:0;display:flex;flex-direction:column;align-items:center;gap:1px;padding:4px 0 0;border:0;background:none;color:var(--ink);font:inherit;cursor:pointer;white-space:nowrap}.wz-day small{font-size:11px;color:var(--muted)}.wz-day>i{position:relative;align-self:stretch;height:18px}.wz-day>i::before{content:"";position:absolute;left:0;right:0;top:8px;height:2px;background:var(--line)}.wz-day>i::after{content:"";position:absolute;left:50%;top:9px;width:9px;height:9px;transform:translate(-50%,-50%);border-radius:50%;background:var(--muted)}.wz-day:hover>i::after{width:13px;height:13px}.wz-day.cur b{color:var(--accent);font-size:15px}.wz-day.cur small{color:var(--accent);font-weight:700}.wz-day.cur>i::after{width:16px;height:16px;background:var(--accent);box-shadow:0 0 0 3px var(--surface),0 0 0 5px var(--accent)}.wz-day.today b{color:#d85a30}.wz-day.today>i::after{background:#d85a30}.wz-days>.wz-day.empty{visibility:hidden}.wz-now{flex:none;display:flex;flex-direction:column;align-items:center;padding:0 6px;font-size:11px;line-height:1.3;font-weight:700;color:#d85a30;text-align:center}.wz-now i{width:3px;height:20px;margin-top:2px;background:#d85a30;border-radius:2px}@media(max-width:700px){.wz-days>.wz-day.far{display:none}}
+.wz-3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;align-items:stretch}.wz-3 .wz-col{display:flex;flex-direction:column;gap:10px;min-width:0}.wz-3 .wz-col>.field:last-child{flex:1;display:flex;flex-direction:column}.wz-3 .wz-col>.field:last-child textarea{flex:1;min-height:90px;max-height:none}.wz-3 .wz-sum dt{white-space:nowrap}@media(max-width:1000px){.wz-3{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:900px){.wz-rail{grid-template-columns:repeat(2,minmax(0,1fr))}}`;
+  document.head.appendChild(st);
+})();
+
+const WZ_STEPS = [['출결·과제 확인', '출석과 과제 검사'], ['진도·과제', '수업 내용과 숙제'], ['점수·분석', '누적테스트 점수와 분석'], ['문자 확인·발송', '검수 후 발송']];
+const WZ_ERS = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 20H9l-5-5a2 2 0 0 1 0-3l9-9a2 2 0 0 1 3 0l5 5a2 2 0 0 1 0 3L13 20"/><path d="M7 11l6 6"/></svg>';
+const wzStep = rec => (S.ui.wzStep = S.ui.wzStep || {})[rec.id] || 0;
+const wzConfOf = rec => { const a = (S.ui.wzConf = S.ui.wzConf || {}); return (a[rec.id] = a[rec.id] || {}); };
+const wzRe = () => { const y = window.scrollY; const p0 = document.querySelector('.wz-pop'); const py = p0 ? p0.scrollTop : 0; render(); window.scrollTo(0, y); const p1 = document.querySelector('.wz-pop'); if (p1) p1.scrollTop = py; };
+const wzBooks = items => { const out = []; items.forEach((it, i) => { let g = out.find(x => x.book === it.book); if (!g) out.push(g = { book: it.book, items: [] }); g.items.push(Object.assign({ i }, it)); }); return out; };
+const wzStarBooks = r => [...new Set(Object.keys((r && r.star) || {}).filter(k => r.star[k]).map(k => (String(k).match(/^(쎈|최상위|에이급|A급)/) || [k])[0]))];
+const wzStarOn = (r, bk, k) => !!(r && r.star && (r.star[bk.items[k].key] || (k === 0 && r.star[bk.book])));
+/* 같은 교재에 범위가 둘 이상일 때 붙이는 짧은 표시 (C, B) */
+const wzTag = (bk, k) => { if (bk.items.length < 2) return ''; const t = bk.items.map(it => (String(it.label).match(/STEP\s*([A-Z0-9]+)/) || [])[1] || String(it.label).replace(bk.book + ' ', '')); return t.indexOf(t[k]) === t.lastIndexOf(t[k]) ? t[k] : String(k + 1); };
+const wzAbsKey = (cls, rec, name) => `${rec.d}|abs|${cls.id}|${name}`;
+const wzVidDone = (cls, rec, name) => !!S.work.done[wzAbsKey(cls, rec, name)];
+
+/* 별표 오답을 덜 고친 표시는 숙제 미완료와 따로, 학부모 문자의 과제완성도 아래에 적어요 */
+{
+  const base = buildMsg;
+  buildMsg = function (rec, sid) {
+    const m = base(rec, sid); const r = (rec.r || {})[sid] || {}; const books = wzStarBooks(r);
+    if (!books.length || stOf(r) === 'abs') return m;
+    const line = '※ 별표 문제 오답을 덜 고친 부분이 있어요: ' + books.join(', ');
+    const add = t => { if (!t || t.includes(line)) return t; const L = t.split('\n'); let i = L.findIndex(x => x.includes('과제완성도')); if (i < 0) { i = L.findIndex(x => x.startsWith('최나영T')); i = i < 0 ? L.length - 1 : i - 2; } L.splice(i + 1, 0, line); return L.join('\n'); };
+    const auto = add(m.auto);
+    return Object.assign({}, m, { auto, text: m.edited ? m.text : add(m.text) });
+  };
+}
+/* 새 화면의 문자 목록에는 [확인] 체크를 붙여요 */
+{
+  const base = msgsHtml;
+  msgsHtml = function (rec) {
+    let h = base(rec); if (S.ui.tab !== 'wrap') return h;
+    const conf = wzConfOf(rec);
+    recStudents(rec).forEach(s => {
+      const miss = buildMsg(rec, s.id).missing.length;
+      h = h.replace(`<b style="min-width:3.2em">${esc(s.name)}</b>`, () => `<b style="min-width:3.2em">${esc(s.name)}</b><label class="wz-conf"><input type="checkbox" data-ch="wz-conf" data-sid="${s.id}" ${conf[s.id] && !miss ? 'checked' : ''} ${miss ? 'disabled' : ''} style="width:auto"> 확인</label>`);
+    });
+    return h;
+  };
+}
+
+/* ---- 분석 회차별 발송 여부 ---- */
+function wzRounds(cls, rec) {
+  const past = tl(cls).filter(x => x.c === rec.c && x.n <= rec.n);
+  const covered = {};
+  past.forEach(x => { const q = S.sess[sessKey(cls, x)]; if (!q || !q.sent) return; Object.values(q.r || {}).forEach(v => { const m = String(v.ai || '').match(/과정 (\d+)(?:~(\d+))?회의 학습 상황/); if (m) for (let n = +m[1]; n <= +(m[2] || m[1]); n++) covered[n] = q.sentOn || q.d; }); });
+  return past.filter(x => !finOf({ c: x.c, n: x.n })).slice(-8).map(x => {
+    const q = S.sess[sessKey(cls, x)] || null;
+    const man = q && typeof q.anaSent === 'string' ? q.anaSent : null;
+    const sentOn = man === 'no' ? '' : man || covered[x.n] || '';
+    return { e: x, q, sentOn, sent: !!sentOn };
+  });
+}
+
+/* ---- 화면 상태 계산 ---- */
+function wzState(cls, rec) {
+  const list = recStudents(rec).filter(s => !s.removed); const fin = finOf(rec);
+  const present = list.filter(s => stOf(rec.r[s.id]) === 'ok');
+  const need = fin ? [] : present.filter(s => !calc(rec, rec.r[s.id]));
+  const rng = aiRngOf(rec); const rounds = wzRounds(cls, rec);
+  const unsent = rounds.filter(x => x.e.n >= rng.a && x.e.n <= rng.b && !x.sent);
+  const done = [!!(S.ui.wzDone1 || {})[rec.id] || !!rec.sent, !!(rec.prog || '').trim(), !need.length && !!present.length, !!rec.sent];
+  const issues = [];
+  if (!done[1]) issues.push([1, '실제 진도가 비어 있어요', '문자에 진도가 빠져요']);
+  list.forEach(s => { const r = rec.r[s.id] || {}; if (stOf(r) === 'abs' && !wzVidDone(cls, rec, s.name)) issues.push([0, `${s.name} 결석: 영상 전달 전`, '🎬를 누르면 “결석 안내” 업무가 완료돼요']); if (stOf(r) === 'no' && !r.tst) issues.push([0, `${s.name} 미응시: 테스트 전달 전`, '']); });
+  need.forEach(s => issues.push([2, `${s.name} 점수 입력 안 됨`, '']));
+  if (!fin && unsent.length) issues.push([2, `분석 ${unsent.length}개 회차 아직 미발송`, `${rng.a}~${rng.b}회 중`]);
+  return { list, present, need, rng, rounds, done, issues, fin };
+}
+
+/* ---- ① 출결·과제 확인 ---- */
+function wzAtt(cls, rec, W) {
+  const items = hwItemsOf(rec); const books = wzBooks(items); const ps = prevSession(cls, { c: rec.c, n: rec.n, d: rec.d });
+  const lines = ps ? hwLines(ps.c, ps.n, S.sess[cls.id + '_' + ps.c + '_' + ps.n]) : [];
+  const open = {}; W.list.forEach(s => { open[s.id] = wzOpen(s, cls.id); });
+  const bookOf = t => (String(t).match(/^(쎈|최상위|에이급|A급)/) || [])[1];
+  const names = books.map(b => b.book);
+  W.list.forEach(s => open[s.id].forEach(h => { let b = bookOf(h.item) || '기타'; if (b === 'A급') b = '에이급'; h.bk = b; if (!names.includes(b)) names.push(b); }));
+  const ORD = ['쎈', '최상위', '에이급']; const rank = b => { const i = ORD.indexOf(b); return i < 0 ? ORD.length : i; }; names.sort((a, b) => rank(a) - rank(b));
+  /* 지난 미완료 과제의 과정 이름은 칩마다 붙이지 않고, 표 전체(또는 학생)에 하나면 한 번만 적어요 */
+  const shown = s => open[s.id].filter(h => !(stOf(rec.r[s.id]) !== 'abs' && ps && ((h.c === ps.c && h.n === ps.n) || (h.c === rec.c && h.n === rec.n))));
+  const cLab = c => c ? cn(c) : '과정 미지정';
+  const allC = [...new Set(W.list.flatMap(s => shown(s).map(h => h.c)))]; const common = allC.length === 1 && allC[0] !== rec.c ? allC[0] : null;
+  const th = names.map(b => { const l = lines.find(([k]) => (SHORT[k] || k) === b); return `<th>${esc(b)}${l ? `<div style="font-size:12.5px;line-height:1.3;color:var(--ink);margin-top:2px">${esc(l[1])}</div><small style="font-weight:400">이번 검사 범위</small>` : '<div><small style="font-weight:400">검사 없음</small></div>'}</th>`; }).join('');
+  const rows = W.list.map(s => {
+    const r = rec.r[s.id] || {}; const s0 = stOf(r); const sid = s.id; const first = firstLessonOf(rec, sid);
+    /* 결석이면 '영상', 미응시면 '테스트' 전달 체크를 그 버튼 바로 아래에 둬요 */
+    let send = '';
+    if (s0 !== 'ok') { const d = s0 === 'abs' ? wzVidDone(cls, rec, s.name) : !!r.tst; const what = s0 === 'abs' ? '영상' : '테스트';
+      send = `<button type="button" class="wz-b wz-send ${d ? 'on' : ''}" style="grid-column:${s0 === 'abs' ? 2 : 3}" data-act="${s0 === 'abs' ? 'wz-vid' : 'wz-tst'}" data-sid="${sid}" aria-pressed="${d}" title="${s0 === 'abs' ? '결석 영상' : '미응시 테스트'} 전달 ${d ? '완료' : '전'}">${what}${d ? ' ✓' : ''}</button>`; }
+    const seg = `<span class="wz-seg wz-stg">${[['ok', '출석', 'on'], ['abs', '결석', 'a'], ['no', '미응시', 'o']].map(([v, l, c]) => `<button type="button" class="wz-b ${s0 === v ? c : ''}" data-act="wz-st" data-sid="${sid}" data-v="${v}">${l}</button>`).join('')}${send}</span>`;
+    let extra = '';
+    if (s0 !== 'ok') {
+      if ((S.ui.wzMemo || '') === rec.id + '|' + sid) extra = `<input type="text" class="wz-memo" data-ch="wz-memo" data-sid="${sid}" placeholder="메모 입력 후 Enter" value="${esc(r.memo || '')}">`;
+      else extra = `<button type="button" class="wz-b" style="margin-left:5px" data-act="wz-memo" data-sid="${sid}" title="${r.memo ? esc(r.memo) : '메모 추가'}">${r.memo ? '📝' : '✎'}</button>`;
+    }
+    const grade = first ? '<span class="pill">첫 수업</span>' : s0 === 'abs' ? '<span class="pill bad">C(결석)</span>' : `<span class="wz-seg">${['A+', 'A', 'B', 'C'].map(g => `<button type="button" class="wz-b ${(r.g || 'A+') === g ? 'on' : ''}" data-act="wz-g" data-sid="${sid}" data-v="${g}">${g}</button>`).join('')}</span>`;
+    const cnt = {}; shown(s).forEach(h => { cnt[h.c] = (cnt[h.c] || 0) + 1; }); const ks = Object.keys(cnt).sort((a, b) => cnt[b] - cnt[a]);
+    const oneC = common === null && ks.length && !(ks.length === 1 && ks[0] === rec.c) ? ks[0] : null;
+    const cells = names.map(b => {
+      const bk = books.find(x => x.book === b); let ck = '';
+      if (bk && s0 !== 'abs' && !first) {
+        /* 범위 이름은 머리행에 있으니, 둘 이상일 때만 짧은 표시를 붙여요 */
+        const tag = k => wzTag(bk, k) ? `<span class="wz-tag">${esc(wzTag(bk, k))}</span>` : '';
+        ck = bk.items.map((it, k) => { const v = HWC_T[(r.hwc || {})[it.key]] ? r.hwc[it.key] : '';
+          return `<div class="wz-ck">${tag(k)}<span class="wz-seg" role="group" aria-label="${esc(it.label)}" title="${esc(it.label)}">${[['', '완료', 'on'], ['p', '미흡', 'o'], ['n', '미제출', 'a']].map(([x, l, c]) => `<button type="button" class="wz-b ${v === x ? c : ''}" aria-pressed="${v === x}" data-act="wz-hwset" data-sid="${sid}" data-i="${it.i}" data-v="${x}">${l}</button>`).join('')}</span><button type="button" class="wz-b ${wzStarOn(r, bk, k) ? 'star' : ''}" data-act="wz-star" data-sid="${sid}" data-b="${esc(b)}" data-i="${it.i}" aria-pressed="${wzStarOn(r, bk, k)}" title="${esc(it.label)} 별표 오답 덜 고침">★</button></div>`; }).join('');
+      }
+      const mine = shown(s).filter(h => h.bk === b);
+      const chip = h => `<button type="button" class="rchip rsel wz-chip ${h.done ? 'hw-ok' : h.k}" data-act="wz-done" data-id="${esc(h.id)}" data-i="${h.i}" title="${h.done ? '완료 · 누르면 취소' : '누르면 완료 처리'}">${h.done ? '✓ ' : ''}${esc(h.item.replace(/^(쎈|최상위|에이급|A급)\s*/, ''))}</button>`;
+      /* 이름 아래(또는 제목 옆)에 적은 과정은 칩만, 다른 과정은 묶어서 과정 이름을 한 번만 */
+      const und = mine.filter(h => oneC === null || h.c === oneC).map(chip).join('') + (oneC === null ? '' : [...new Set(mine.filter(h => h.c !== oneC).map(h => h.c))].map(c => `<div class="wz-grp"><div>${mine.filter(h => h.c === c).map(chip).join('')}</div><small>${cLab(c)}</small></div>`).join(''));
+      const edit = !S.ui.wzHwEdit ? und : mine.map(h => { const del = S.ui.wzArm === 'del|' + h.id + '|' + h.i;
+        return `<div class="wz-ed"><input type="text" data-ch="wz-hwtext" data-id="${esc(h.id)}" data-i="${h.i}" value="${esc(h.x)}" aria-label="과제 범위"><div><select data-ch="wz-hwst" data-id="${esc(h.id)}" data-i="${h.i}" aria-label="상태">${h.k ? '' : '<option value="" selected>상태</option>'}<option value="미흡"${h.k === 'p' ? ' selected' : ''}>미흡</option><option value="미제출"${h.k === 'n' ? ' selected' : ''}>미제출</option></select>${hwCcSel({ id: h.id, i: h.i })}<button type="button" class="wz-b ${del ? 'red' : ''}" data-act="wz-hwdel" data-id="${esc(h.id)}" data-i="${h.i}" title="이 과제 삭제">${del ? '한 번 더' : '✕'}</button></div></div>`; }).join('');
+      return `<td style="vertical-align:top">${ck}<div class="wz-und">${ck && mine.length ? '<div class="wz-sep">지난 미완료</div>' : ''}${edit}</div></td>`;
+    }).join('') || '<td class="muted">검사할 과제 없음</td>';
+    return `<tr><td>${nameLk(s)}${oneC !== null ? `<div class="small muted">미완료 ${cLab(oneC)}</div>` : ''}</td><td><div style="display:flex;align-items:flex-start;flex-wrap:nowrap">${seg}${extra}</div></td><td>${grade}</td>${cells}</tr>`;
+  }).join('');
+  return `<section class="card"><div class="card-h" style="margin:0 0 8px"><h3>① 출결 · 과제 확인</h3>${common !== null ? `<span class="pill bad">지난 미완료: ${cLab(common)}</span>` : ''}<span class="sub">검사 범위는 기본이 완료 · ★ 별표 오답 덜 고침</span></div>
+    <div class="tbl-wrap"><table class="wz-att" style="min-width:${96 + 385 + 145 + Math.max(1, names.length) * 235}px"><colgroup><col style="width:96px"><col style="width:385px"><col style="width:145px">${'<col>'.repeat(Math.max(1, names.length))}</colgroup><thead><tr><th>학생</th><th>출결</th><th>과제완성도</th>${th || '<th>과제</th>'}</tr></thead><tbody>${rows || '<tr><td colspan="4" class="empty">이 반에 학생이 없어요.</td></tr>'}</tbody></table></div>
+    <div class="row" style="margin-top:8px"><span class="small muted">칩은 지난 미완료 과제예요(노랑 = 미흡, 빨강 = 미제출). 누르면 완료, 다시 누르면 취소.</span><span class="grow"></span><button type="button" class="btn sm" data-act="wz-hwtab" aria-pressed="${!!S.ui.wzHwEdit}">${S.ui.wzHwEdit ? '✓ 수정 끝내기' : '✎ 미완료 과제 고치기'}</button></div></section>`;
+}
+
+/* ---- ② 진도·과제 ---- */
+function wzProg(cls, e, rec) {
+  const ps = prevSession(cls, e); const pr = planRow(e.c, e.n); const pr0 = ps && S.sess[cls.id + '_' + ps.c + '_' + ps.n];
+  return `<section class="card stack"><div class="card-h" style="margin:0"><h3>② 진도·과제</h3></div>
+    <div class="wz-3"><div style="border:1px solid var(--line);border-radius:10px;padding:10px 12px"><span class="pill acc">${cn(e.c)}과정</span>
+      <dl class="wz-sum"><dt>지난 진도 (${ps ? ps.n + '회차' : '-'})</dt><dd>${pr0 && (pr0.prog || '').trim() ? esc(pr0.prog.trim()) : '<span class="muted">입력한 진도 없음</span>'}</dd><dt>예정 진도</dt><dd>${esc(pr ? pr.unit : '-')}</dd>
+      <dt style="padding-top:6px">과제검사 (${ps ? ps.n + '회차' : '-'})</dt><dd style="padding-top:6px">${ps ? hwHtml(hwLines(ps.c, ps.n, pr0)) : '-'}</dd><dt>다음 과제 (${e.n}회차)</dt><dd>${hwHtml(hwLines(e.c, e.n, rec))}</dd></dl></div>
+    <div class="wz-col"><div class="field"><label for="f-prog">오늘 실제로 나간 진도</label><input id="f-prog" type="text" data-ch="rec" data-f="prog" value="${esc(rec.prog)}"></div>
+    <div class="field"><label for="f-hw">다음 과제 ${rec.hwText != null ? '<span class="pill warn">직접 수정함</span>' : '<span class="pill">계획서 기준</span>'}</label><textarea id="f-hw" rows="3" data-ch="rec-hw">${esc(rec.hwText != null ? rec.hwText : hwAutoText(e.c, e.n, rec))}</textarea>${rec.hwText != null ? '<button type="button" class="btn sm" data-act="hw-reset" style="align-self:flex-start">계획서 기본값으로</button>' : ''}</div></div>
+    <div class="wz-col"><div class="field wz-fill"><label for="f-common">전체 공지 (전원 문자에 들어가요. 없으면 비워두세요)</label><textarea id="f-common" rows="2" class="autosize" data-ch="rec" data-f="common">${esc(rec.common)}</textarea>${(S.cfg.phrases || []).length ? `<select data-ch="phr" data-sid="" aria-label="문구 넣기">${phraseOpts()}</select>` : ''}</div></div></div></section>`;
+}
+
+/* ---- ③ 점수·분석 ---- */
+function wzScore(cls, rec, W) {
+  if (W.fin) return `<section class="card stack"><h3>③ ${esc(W.fin.name)}평가</h3><div class="small muted">총괄평가 회차는 총괄평가 화면에서 점수·결과 문자를 써요.</div><button type="button" class="btn pri" style="align-self:flex-start" data-act="fin-open" data-sk="${rec.id}">총괄평가 화면으로 →</button></section>`;
+  const secs = rec.sections; const arm = S.ui.wzArm;
+  const er = (k, l) => `${l} <button type="button" class="wz-b ${arm === k ? 'red' : ''}" style="padding:2px 6px;vertical-align:middle" data-act="wz-clr" data-k="${k}" title="${l} 전체 지우기">${arm === k ? '한 번 더 누르면 전체 삭제' : WZ_ERS}</button>`;
+  const sw = Math.min(6, Math.floor(18 / Math.max(1, secs.length)));
+  const rows = W.list.map(s => {
+    const r = rec.r[s.id] || {}; const sid = s.id; const s0 = stOf(r);
+    const note = `<textarea rows="2" class="wz-ta" data-ch="stu" data-f="note" data-sid="${sid}" aria-label="${esc(s.name)} 개별 안내" placeholder="개별 안내">${esc(noteOf(r))}</textarea>`;
+    if (s0 !== 'ok') return `<tr><td>${nameLk(s)}</td><td colspan="2"><span class="pill ${s0 === 'abs' ? 'bad' : 'warn'}">${s0 === 'abs' ? '결석' : '미응시'}</span></td>${'<td></td>'.repeat(secs.length - 1)}<td><textarea rows="2" class="wz-ta" data-ch="stu" data-f="ai" data-sid="${sid}" aria-label="${esc(s.name)} 분석결과" placeholder="분석결과">${esc(r.ai || '')}</textarea></td><td class="small muted">${r.memo ? '📝 ' + esc(r.memo) : ''}</td><td>${note}</td></tr>`;
+    const c = calc(rec, r);
+    return `<tr><td>${nameLk(s)}</td><td id="sc-${sid}" style="white-space:nowrap">${scoreCell(rec, sid)}</td>${secs.map((x, i) => { const v = Array.isArray(r.sec) && r.sec[i] != null ? r.sec[i] : ''; return `<td><input type="text" inputmode="decimal" class="wz-num ${v === '' ? 'empty' : ''}" data-ch="stu" data-f="sec" data-i="${i}" data-sid="${sid}" data-wz="sc" aria-label="${esc(s.name)} ${cn(x.c)} 점수" value="${esc(v)}"></td>`; }).join('')}
+      <td><textarea rows="2" class="wz-ta" data-ch="stu" data-f="ai" data-sid="${sid}" aria-label="${esc(s.name)} 분석결과" placeholder="분석결과">${esc(r.ai || '')}</textarea></td><td><textarea rows="2" class="wz-ta" data-ch="stu" data-f="kind" data-sid="${sid}" aria-label="${esc(s.name)} 영역별 정답률" placeholder="영역별 정답률">${esc(kindOf(r, rec, sid))}</textarea></td><td>${note}</td></tr>`;
+  }).join('');
+  return `<section class="card stack"><div class="card-h" style="margin:0"><h3>③ 누적테스트 점수 · 분석</h3><span id="stats">${statsHtml(rec)}</span><span class="sub">Enter = 아래 학생</span></div>
+    <div class="tbl-wrap"><table style="min-width:980px"><thead><tr><th style="width:9%">학생</th><th style="width:8%">득점</th>${secs.map(x => `<th style="width:${sw}%">${cn(x.c)}<br><small>/${x.t - x.f + 1}</small></th>`).join('')}<th>${er('ai', '분석결과')}</th><th>${er('kind', '영역별 정답률')}</th><th>${er('note', '개별 안내')}</th></tr></thead><tbody>${rows}</tbody></table></div>
+    <details data-wz="file" ${S.ui.wzFile || (S.ui.ntUp || S.ui.ntRes) ? 'open' : ''}><summary>점수·분석 파일 올리기 (사진·엑셀·오답이음)</summary>${imgCardHtml()}${ntCard(true)}</details></section>${wzAna(cls, rec, W)}`;
+}
+function wzAna(cls, rec, W) {
+  const { a, b } = W.rng; const inr = W.rounds.filter(x => x.e.n >= a && x.e.n <= b); const n = inr.filter(x => x.sent).length;
+  const opts = v => Array.from({ length: rec.n }, (_, i) => i + 1).map(k => `<option value="${k}"${k === v ? ' selected' : ''}>${k}</option>`).join('');
+  const ro = (S.ui.wzRo = S.ui.wzRo || {});
+  return `<section class="card"><div class="row" style="gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:8px"><h3 style="margin:0">분석 결과</h3><span class="small muted">회차 범위</span><select data-ch="ai-rng" data-w="a" style="width:auto">${opts(a)}</select>회 ~ <select data-ch="ai-rng" data-w="b" style="width:auto">${opts(b)}</select>회
+    <span class="pill ${n === inr.length ? 'good' : 'warn'}">${inr.length}개 회차 중 ${n}개 발송 완료</span><span class="grow"></span><button type="button" class="btn pri" data-act="kind-ai-all">분석결과 넣기 (점수 있는 학생)</button><button type="button" class="btn sm" data-act="hw-note-all">미완료과제 안내 넣기</button></div>
+    <div class="row" style="margin-bottom:6px"><span class="small muted">회차별 분석 내용과 발송 여부 (범위 안은 초록색)</span><span class="grow"></span><button type="button" class="btn sm" data-act="wz-rall" data-v="1">모두 펼치기</button><button type="button" class="btn sm" data-act="wz-rall" data-v="">모두 접기</button></div>
+    ${W.rounds.map(x => { const q = x.q; const s = q ? stats(q) : { n: 0 }; const open = !!ro[x.e.n];
+      return `<div class="wz-rg ${x.e.n >= a && x.e.n <= b ? 'in' : ''}"><button type="button" class="wz-b" data-act="wz-ro" data-n="${x.e.n}">${open ? '▴' : '▾'}</button><b style="min-width:44px">${x.e.n}회</b><span class="small muted">${md(x.e.d)}</span><span class="grow">${s.n ? `평균 ${fmt1(s.avg)} · 최고 ${s.max}` : '<span class="muted">점수 기록 없음</span>'}</span>${x.sent ? `<span class="pill good">발송 완료 ${md(x.sentOn)}</span>` : '<span class="pill warn">미발송</span>'}${q ? `<button type="button" class="btn sm" data-act="wz-asent" data-sk="${q.id}" data-v="${x.sent ? '0' : '1'}">${x.sent ? '미발송으로' : '발송함 표시'}</button>` : ''}
+      ${open ? `<div class="small muted" style="width:100%;white-space:pre-wrap">${q ? recStudents(q).map(st => { const v = (q.r || {})[st.id] || {}; const c = calc(q, v); return `<b>${esc(st.name)}</b> ${c ? c.total + '점' : stOf(v) === 'abs' ? '결석' : '-'}${aiSplit(v.ai).body ? '\n' + esc(aiSplit(v.ai).body) : ''}`; }).join('\n') : '기록 없음'}</div>` : ''}</div>`; }).join('')}
+  </section>`;
+}
+
+/* ---- ④ 문자 확인·발송 ---- */
+function wzSend(rec, W) {
+  const conf = wzConfOf(rec); const all = recStudents(rec);
+  const n = all.filter(s => conf[s.id] && !buildMsg(rec, s.id).missing.length).length; const ok = all.length && n === all.length;
+  return `<section class="card stack"><div class="card-h" style="margin:0"><h3>④ 문자 확인 · 발송</h3><div class="row"><button type="button" class="btn sm" data-act="msg-all" data-v="1">모두 펼치기</button><button type="button" class="btn sm" data-act="msg-all" data-v="0">모두 접기</button><button type="button" class="btn sm" data-act="wz-confall">문제없는 문자 모두 확인</button></div></div>
+    <div id="msgs">${msgsHtml(rec)}</div>
+    <div class="row" style="gap:8px;flex-wrap:wrap;align-items:center"><b>발송</b><span class="small muted">${n}/${all.length}명 확인 · 모두 확인해야 보낼 수 있어요</span><span class="grow"></span>
+      ${rec.sent ? `<span class="pill good">발송 완료${rec.sentOn ? ' ' + md(rec.sentOn) : ''}</span><button type="button" class="btn sm" data-act="aca-mark" data-v="0">완료 해제</button>` : ''}
+      <button type="button" class="btn pri" data-act="aca-open" ${ok ? '' : 'disabled'}>ACA 예약 보내기</button><button type="button" class="btn" data-act="wz-copyall" ${ok ? '' : 'disabled'}>문자 전체 복사</button>${rec.sent ? '' : `<button type="button" class="btn" data-act="aca-mark" data-v="1" ${ok ? '' : 'disabled'}>직접 발송함 표시</button>`}</div>
+    ${ok ? acaPanel(rec) : acaResHtml(rec)}</section>`;
+}
+
+/* ---- 과제 체크표 ---- */
+function wzGrid(cls, e, rec) {
+  const past = tl(cls).filter(x => x.c === e.c && x.n <= e.n).slice(-6);
+  const cols = past.map(x => { const q = S.sess[sessKey(cls, x)] || null; const base = q || { cls: cls.id, c: x.c, n: x.n, d: x.d, r: {} }; const ps = prevSession(cls, { c: x.c, n: x.n, d: x.d });
+    return { x, q, books: wzBooks(hwItemsOf(base)), lines: ps ? hwLines(ps.c, ps.n, S.sess[cls.id + '_' + ps.c + '_' + ps.n]) : [], used: !!q && (q.sent || Object.values(q.r || {}).some(v => v.g || v.gr || v.hwc || v.sec || v.star || v.st)) }; });
+  const list = studentsOf(cls.id); const full = cols.map(() => [0, 0]);
+  const rows = list.map(s => { let d = 0, t = 0, st = 0;
+    const tds = cols.map((c, k) => { if (!c.used || firstLessonOf(c.q, s.id) || (s.joined && c.x.d < s.joined)) return '<td class="muted">-</td>';
+      const r = c.q.r[s.id] || {}; if (stOf(r) === 'abs') return '<td><span class="pill bad">결석</span></td>'; if (!c.books.length) return '<td class="muted">-</td>';
+      let allOk = true;
+      const lines = c.books.map(bk => bk.items.map((it, k) => { const v = HWC_T[(r.hwc || {})[it.key]] ? r.hwc[it.key] : ''; const on = wzStarOn(r, bk, k); const word = v === 'p' ? '미흡' : v === 'n' ? '미제출' : '완료';
+        t++; if (!v) d++; else allOk = false; if (on) st++;
+        const at = `data-sk="${c.q.id}" data-sid="${s.id}" data-b="${esc(bk.book)}" data-i="${it.i}" title="${esc(it.label)}`;
+        return `<div class="wz-hl"><button type="button" class="wz-b ${v === 'p' ? 'o' : v === 'n' ? 'a' : 'on'}" data-act="wz-hg" ${at} ${word}"><small>${esc(bk.book[0])}${esc(wzTag(bk, k))}</small> ${word}</button><button type="button" class="wz-b ${on ? 'star' : ''}" data-act="wz-star" ${at} 별표 오답 덜 고침" aria-pressed="${on}">★</button></div>`; }).join('')).join('');
+      full[k][1]++; if (allOk) full[k][0]++;
+      return `<td>${lines}</td>`; }).join('');
+    return `<tr><td>${nameLk(s)}</td>${tds}<td><b>${t ? Math.max(0, Math.round(d / t * 100) - st) + '%' : '-'}</b>${st ? `<div class="small muted">★${st} −${st}%</div>` : ''}</td></tr>`; }).join('');
+  return `<section class="card"><div class="card-h" style="margin:0 0 8px"><h3>과제 체크표</h3><span class="sub">${cchip(cls.id)} 상태는 누를 때마다 미흡 → 미제출 → 완료 · ★ = 별표 오답 덜 고침(하나에 완료율 1% 감점)</span></div>
+    <div class="tbl-wrap"><table class="wz-hg" style="min-width:${180 + cols.length * 150}px"><thead><tr><th style="width:90px">학생</th>${cols.map(c => `<th><b>${c.x.n}회</b> <small>${md(c.x.d)}</small><div style="font-weight:400;font-size:11.5px;line-height:1.35;text-align:left;margin-top:3px">${c.lines.map(([k, v]) => `<div><span class="muted">${esc(SHORT[k] || k)}</span> ${esc(v)}</div>`).join('') || '<span class="muted">과제 없음</span>'}</div></th>`).join('')}<th style="width:70px">완료율</th></tr></thead><tbody>${rows}<tr><td class="small muted">모두 완료</td>${full.map(f => `<td class="small muted">${f[1] ? f[0] + '/' + f[1] + '명' : '-'}</td>`).join('')}<td></td></tr></tbody></table></div></section>`;
+}
+
+/* 같은 열의 미완료 칩은 가장 긴 것에 길이를 맞춰요 */
+function wzFit() {
+  { const h = document.querySelector("#view .sess-top"); document.documentElement.style.setProperty("--wzTopH", (h && h.querySelector(".wz-bar") ? h.offsetHeight : h ? h.offsetHeight : 0) + "px"); }
+  document.querySelectorAll('#view .wz-att').forEach(t => { const w = t.parentElement; w.classList.remove('wz-wide-ok'); w.classList.toggle('wz-wide-ok', t.offsetWidth <= w.clientWidth + 1); });
+  document.querySelectorAll('#view .wz-att, #view table.hwt').forEach(t => {
+    const by = {};
+    t.querySelectorAll('.wz-und .wz-chip, .wz-chk, .rchips > .rsel').forEach(el => { el.style.minWidth = ''; el.style.width = ''; const i = el.closest('td').cellIndex; (by[i] = by[i] || []).push(el); });
+    /* 검사 줄이 있는 열은 지난 미완료 칩을 ★ 끝까지의 너비에 맞춰요 */
+    const ck = {};
+    t.querySelectorAll('.wz-ck').forEach(row => { if (!row.lastElementChild) return; const i = row.closest('td').cellIndex; ck[i] = Math.max(ck[i] || 0, Math.ceil(row.lastElementChild.getBoundingClientRect().right - row.getBoundingClientRect().left)); });
+    Object.entries(by).forEach(([i, list]) => { if (ck[i]) { list.forEach(el => { const g = el.closest('.wz-grp'); const lab = g && g.querySelector(':scope > small'); el.style.width = (ck[i] - (lab ? Math.ceil(lab.getBoundingClientRect().width) + 6 : 0)) + 'px'; }); return; } const w = Math.ceil(Math.max(...list.map(el => el.getBoundingClientRect().width))); if (w) list.forEach(el => { el.style.minWidth = w + 'px'; }); });
+  });
+}
+new MutationObserver(() => wzFit()).observe(document.querySelector('#view'), { childList: true, subtree: true });
+
+/* 지난 미완료 과제: 남은 것 + 오늘 완료 체크한 것(다시 눌러 취소할 수 있게) */
+function wzOpen(s, clsId) {
+  const out = [];
+  S.hw.items.filter(it => !it.done && it.cls === clsId && it.name === s.name).forEach(it => {
+    const src = String(it.src || ''), rc = src.startsWith('ha_') ? Object.values(S.sess).find(r => r && r.id && src.startsWith('ha_' + r.id + '_')) : null;
+    const head = +((String(it.range || '').match(/^(\d+)회차/) || [])[1] || 0);
+    hwChipsOf([{ i: it }]).forEach(c => {
+      const at = it.chk && it.chk[c.x]; if (at && at !== todayStr()) return;
+      const co = (it.pc && it.pc[c.i]) || hwCourseOf(it) || '', m = c.x.match(/\s*((?:결석|일부)?(?:미제출|미흡|보류))\s*$/);
+      const st = c.x + ' ' + (c.st || ''); const k = /미흡/.test(c.x) ? 'p' : /미제출|결석|보류/.test(/미제출|결석|보류/.test(c.x) ? c.x : st) ? 'n' : /미흡/.test(st) ? 'p' : '';
+      out.push({ k, x: c.x, id: it.id, i: c.i, done: !!at, c: co, n: rc && rc.c === co ? rc.n : head, item: m ? c.x.slice(0, m.index) : c.x });
+    });
+  });
+  return out.sort((a, b) => COURSES.indexOf(a.c) - COURSES.indexOf(b.c) || a.n - b.n);
+}
+ACT['wz-done'] = b => {
+  const it = S.hw.items.find(x => x.id === b.dataset.id); if (!it) return; const x = hwSplitParts(it.range).parts[+b.dataset.i]; if (x == null) return;
+  const was = !!(it.chk && it.chk[x]); hwMark(it, [x], !was); autoCommit('hw', (was ? '과제 완료 취소: ' : '과제 완료: ') + it.name + ' ' + x.slice(0, 16)); wzRe();
+};
+
+R.wrap = () => {
+  if (!S.cfg.classes.length) return '<div class="card empty">반이 없어요.</div>';
+  const { cls, e, rec } = curCtx(); if (isIndiv(cls)) return sessHead(cls, '', '수업관리(새)') + '<div class="card empty">개별진도반은 기존 수업관리 화면에서 입력해 주세요.</div>';
+  const t = tl(cls); const td = todayStr(); let mid = 0; t.forEach((x, i) => { if (x.d <= td) mid = i; });
+  const off = (S.ui.wzOff = S.ui.wzOff || {})[cls.id] || 0; const cen = Math.max(0, Math.min(t.length - 1, mid + off));
+  /* 오늘 수업이 없으면 지난 회차와 다음 회차 사이에 '오늘' 세로선을 둬요 */
+  const nowMark = `<span class="wz-now">오늘<br>${md(td)}<i></i></span>`;
+  const days = [-3, -2, -1, 0, 1, 2, 3].map(k => { const x = t[cen + k]; if (!x) return `<span class="wz-day empty${Math.abs(k) > 1 ? ' far' : ''}"></span>`;
+    const prev = t[cen + k - 1]; const gap = prev && prev.d < td && x.d > td ? nowMark : '';
+    return gap + `<button type="button" class="wz-day${x === e ? ' cur' : ''}${x.d === td ? ' today' : ''}${Math.abs(k) > 1 ? ' far' : ''}" data-act="wz-day" data-sk="${sessKey(cls, x)}" aria-pressed="${x === e}"><b>${x.d === td ? '오늘 ' : ''}${mdw(x.d)}</b><small>${cn(x.c)} ${x.n}회</small><i></i></button>`; }).join('');
+  const strip = `<div class="wz-days"><button type="button" class="wz-b" data-act="wz-off" data-v="-1" aria-label="이전 회차">‹</button>${days}<button type="button" class="wz-b" data-act="wz-off" data-v="1" aria-label="다음 회차">›</button>${off ? '<button type="button" class="wz-b" data-act="wz-off" data-v="0">오늘로</button>' : ''}</div>`;
+  const head = `<div class="sess-top"><div><h2>수업관리(새)</h2></div><div class="sess-cls wz-bar">${clsChips(cls)}<span class="grow"></span><button type="button" class="btn" data-act="wz-grid-open" title="회차별 과제 완료 체크표">✅ 과제 체크표</button></div>${strip}</div>`;
+  const pop = S.ui.wzGridOpen ? `<div class="fin-pop wz-pop"><div class="fin-pop-bg" data-act="wz-grid-close"></div><div class="fin-pop-box"><div class="row" style="margin-bottom:10px"><span class="grow"></span><button class="btn sm" type="button" data-act="wz-grid-close">닫기 ✕</button></div>${wzGrid(cls, e, rec)}</div></div>` : '';
+  try { __hwSp = hwSplit(); } catch (err) { }
+  const W = wzState(cls, rec); const s = Math.min(3, wzStep(rec));
+  const sub = [`출석 ${W.present.length} · 결석 ${W.list.filter(x => stOf(rec.r[x.id]) === 'abs').length}`, W.done[1] ? '입력됨' : '진도를 적어 주세요', W.fin ? '총괄평가 회차' : W.need.length ? `${W.present.length - W.need.length}/${W.present.length}명 입력` : '모두 입력됨', rec.sent ? '발송 완료' : '발송 전'];
+  const rail = WZ_STEPS.map((x, i) => `<button type="button" class="wz-st ${W.done[i] ? 'done' : ''} ${s === i ? 'cur' : ''}" data-act="wz-step" data-i="${i}"><span class="n">${W.done[i] ? '✓' : i + 1}</span><span><b>${x[0]}</b><small>${sub[i]}</small></span></button>`).join('');
+  const body = s === 0 ? wzAtt(cls, rec, W) : s === 1 ? wzProg(cls, e, rec) : s === 2 ? wzScore(cls, rec, W) : wzSend(rec, W);
+  const warn = W.issues.length ? `<details class="card" data-wz="iss" ${S.ui.wzIss ? 'open' : ''}><summary><b>확인 필요</b> <span class="pill warn">${W.issues.length}</span></summary><div class="row" style="gap:6px;flex-wrap:wrap;margin-top:8px">${W.issues.map(x => `<button type="button" class="wz-b o" data-act="wz-step" data-i="${x[0]}" title="${esc(x[2])}">⚠ ${esc(x[1])}</button>`).join('')}</div></details>` : '<div class="card small">✓ 확인할 것이 없어요</div>';
+  const next = s < 3 ? `<div class="row"><span class="grow"></span><button type="button" class="btn pri" data-act="wz-next">다음: ${WZ_STEPS[s + 1][0]} →</button></div>` : '';
+  return head + `<div class="wz-grid"><div class="wz-rail">${rail}</div><div class="wz-main">${warn}${body}${next}</div></div>${pop}`;
+};
+
+/* ---- 동작 (저장은 기존 수업관리와 같은 함수를 써요) ---- */
+const wzStu = (b, f) => CH.stu({ dataset: { sid: b.dataset.sid, f }, value: b.dataset.v });
+ACT['wz-st'] = b => { const y = window.scrollY; if (b.dataset.v !== 'ok') S.ui.wzMemo = curCtx().rec.id + '|' + b.dataset.sid; else S.ui.wzMemo = ''; wzStu(b, 'st'); render(); window.scrollTo(0, y); };
+ACT['wz-g'] = b => { const y = window.scrollY; wzStu(b, 'g'); render(); window.scrollTo(0, y); };
+ACT['wz-memo'] = b => { S.ui.wzMemo = curCtx().rec.id + '|' + b.dataset.sid; wzRe(); const i = document.querySelector(`input[data-ch="wz-memo"][data-sid="${b.dataset.sid}"]`); if (i) i.focus(); };
+const wzMemoSave = el => { const { rec } = curCtx(); const r = resOf(rec, el.dataset.sid, stuName(el.dataset.sid)); if (el.value.trim()) r.memo = el.value.trim(); else delete r.memo; commitRec(rec, `${clsName(rec.cls)} ${rec.n}회 ${stuName(el.dataset.sid)} 출결 메모`); };
+CH['wz-memo'] = el => { wzMemoSave(el); S.ui.wzMemo = ''; setTimeout(wzRe, 0); };
+document.addEventListener('keydown', ev => {
+  const el = ev.target; if (ev.key !== 'Enter' || ev.isComposing || !el.dataset) return;
+  if (el.dataset.ch === 'wz-memo') { ev.preventDefault(); wzMemoSave(el); S.ui.wzMemo = ''; wzRe(); }
+  else if (el.dataset.wz === 'sc') { ev.preventDefault(); const all = Array.from(document.querySelectorAll(`input[data-wz="sc"][data-i="${el.dataset.i}"]`)); const nx = all[all.indexOf(el) + 1]; el.blur(); if (nx) { nx.focus(); nx.select(); } }
+});
+document.addEventListener('toggle', ev => { const k = ev.target.dataset && ev.target.dataset.wz; if (k === 'file') S.ui.wzFile = ev.target.open; if (k === 'iss') S.ui.wzIss = ev.target.open; }, true);
+ACT['wz-vid'] = b => { const { cls, rec } = curCtx(); const name = stuName(b.dataset.sid); const key = wzAbsKey(cls, rec, name); CH.task({ dataset: { key, text: `${name} ${rec.n}회 결석 영상 안내` }, checked: !S.work.done[key] }); };
+ACT['wz-tst'] = b => { const { rec } = curCtx(); const r = resOf(rec, b.dataset.sid, stuName(b.dataset.sid)); if (r.tst) { delete r.tst; delete r.tstOn; } else { r.tst = true; r.tstOn = todayStr(); } commitRec(rec, `${clsName(rec.cls)} ${rec.n}회 ${stuName(b.dataset.sid)} 미응시 테스트 전달`); wzRe(); };
+ACT['wz-star'] = b => { const rec = b.dataset.sk ? S.sess[b.dataset.sk] : curCtx().rec; if (!rec) return; const bk = wzBooks(hwItemsOf(rec)).find(x => x.book === b.dataset.b); if (!bk) return; const k = bk.items.findIndex(x => x.i === +b.dataset.i); if (k < 0) return; const key = bk.items[k].key; const r = resOf(rec, b.dataset.sid, stuName(b.dataset.sid)); const on = wzStarOn(r, bk, k); r.star = r.star || {}; if (on) { delete r.star[key]; if (k === 0) delete r.star[bk.book]; } else r.star[key] = true; if (!Object.keys(r.star).length) delete r.star; commitRec(rec, `${clsName(rec.cls)} ${rec.n}회 ${stuName(b.dataset.sid)} 별표 오답 ${key}`); wzRe(); };
+ACT['wz-hg'] = b => {
+  const rec = S.sess[b.dataset.sk]; if (!rec) return; const sid = b.dataset.sid; const all = hwItemsOf(rec); const mine = all.filter((x, i) => i === +b.dataset.i); if (!mine.length) return;
+  const r = resOf(rec, sid, stuName(sid)); r.hwc = r.hwc || {}; const cur = mine.map(x => r.hwc[x.key]); const nx = cur.includes('n') ? '' : cur.includes('p') ? 'n' : 'p';
+  mine.forEach(x => { if (nx) r.hwc[x.key] = nx; else delete r.hwc[x.key]; });
+  const vals = Object.values(r.hwc); if (!vals.length) delete r.hwc;
+  if (nx && (!r.g || r.g === 'A+')) r.g = nx === 'n' ? 'B' : 'A';
+  if (!r.hwc && !(r.gr || '').trim()) r.g = 'A+';
+  const allN = !!r.hwc && all.every(x => r.hwc[x.key] === 'n');
+  if (allN && stOf(r) !== 'abs') { r.g = 'C'; r.gAutoC = 1; } else if (r.gAutoC) { delete r.gAutoC; if (r.g === 'C') r.g = r.hwc ? (Object.values(r.hwc).includes('n') ? 'B' : 'A') : 'A+'; }
+  autoRec(rec, `${clsName(rec.cls)} ${rec.n}회 ${stuName(sid)} 과제 체크표: ${mine[0].key} ${nx ? HWC_T[nx] : '완료'}`); syncHw(rec, sid); wzRe();
+};
+ACT['wz-day'] = b => { CH['pick-sess']({ value: b.dataset.sk, dataset: {} }); };
+ACT['wz-off'] = b => { const id = curCtx().cls.id; const o = (S.ui.wzOff = S.ui.wzOff || {}); const v = +b.dataset.v; o[id] = v ? (o[id] || 0) + v : 0; wzRe(); };
+ACT['wz-grid-open'] = () => { S.ui.wzGridOpen = true; wzRe(); };
+ACT['wz-grid-close'] = () => { S.ui.wzGridOpen = false; wzRe(); };
+const wzGo = i => { const { rec } = curCtx(); (S.ui.wzStep = S.ui.wzStep || {})[rec.id] = i; render(); };
+ACT['wz-step'] = b => { wzGo(+b.dataset.i); };
+ACT['wz-next'] = () => { const { rec } = curCtx(); const s = wzStep(rec); if (s === 0) (S.ui.wzDone1 = S.ui.wzDone1 || {})[rec.id] = true; wzGo(Math.min(3, s + 1)); window.scrollTo(0, 0); };
+ACT['wz-clr'] = b => {
+  const k = b.dataset.k; if (S.ui.wzArm !== k) { S.ui.wzArm = k; wzRe(); setTimeout(() => { if (S.ui.wzArm === k) { S.ui.wzArm = null; if (S.ui.tab === 'wrap') wzRe(); } }, 4000); return; }
+  S.ui.wzArm = null; const { rec } = curCtx();
+  recStudents(rec).forEach(s => { const r = rec.r[s.id]; if (!r) { if (k === 'kind') resOf(rec, s.id, s.name).kind = ''; return; } if (k === 'ai') { r.ai = ''; delete r.hwn; } else if (k === 'kind') { r.note = noteOf(r); r.kind = ''; } else { if (typeof r.kind !== 'string') r.kind = kindOf(r, rec, s.id); r.note = ''; } });
+  commitRec(rec, `${clsName(rec.cls)} ${rec.n}회 ${({ ai: '분석결과', kind: '영역별 정답률', note: '개별 안내' })[k]} 전체 지움`); wzRe();
+};
+ACT['wz-ro'] = b => { const o = (S.ui.wzRo = S.ui.wzRo || {}); o[b.dataset.n] = !o[b.dataset.n]; wzRe(); };
+ACT['wz-rall'] = b => { const { cls, rec } = curCtx(); const o = (S.ui.wzRo = {}); if (b.dataset.v) wzRounds(cls, rec).forEach(x => { o[x.e.n] = true; }); wzRe(); };
+ACT['wz-asent'] = b => { const q = S.sess[b.dataset.sk]; if (!q) return; q.anaSent = b.dataset.v === '1' ? todayStr() : 'no'; commitRec(q, `${clsName(q.cls)} ${q.n}회 분석 ${b.dataset.v === '1' ? '발송함' : '미발송'} 표시`); wzRe(); };
+CH['wz-conf'] = el => { const { rec } = curCtx(); wzConfOf(rec)[el.dataset.sid] = el.checked; wzRe(); };
+ACT['wz-confall'] = () => { const { rec } = curCtx(); const c = wzConfOf(rec); recStudents(rec).forEach(s => { if (!buildMsg(rec, s.id).missing.length) c[s.id] = true; }); wzRe(); };
+ACT['wz-copyall'] = async () => { const { rec } = curCtx(); if (await copyText(recStudents(rec).map(s => '[' + s.name + ']\n' + buildMsg(rec, s.id).text.trim()).join('\n--------------------\n'))) toast('문자를 모두 복사했어요'); };
+/* 원하는 상태를 바로 고르기: 기존 순환(완료→미흡→미제출) 처리의 바로 앞 상태로 맞춘 뒤 한 번 눌러요 (등급 자동 조정 그대로) */
+ACT['wz-hwset'] = b => {
+  const { rec } = curCtx(); const sid = b.dataset.sid; const it = hwItemsOf(rec)[+b.dataset.i]; if (!it) return;
+  const r = resOf(rec, sid, stuName(sid) || (rec.r[sid] || {}).name); const to = b.dataset.v;
+  if ((((r.hwc || {})[it.key]) || '') === to) return;
+  const prev = { p: '', n: 'p', '': 'n' }[to]; r.hwc = r.hwc || {};
+  if (prev) r.hwc[it.key] = prev; else delete r.hwc[it.key];
+  ACT.hwc(b);
+};
+ACT['wz-hwtab'] = () => { S.ui.wzHwEdit = !S.ui.wzHwEdit; S.ui.wzArm = null; wzRe(); };
+const wzPart = el => { const it = S.hw.items.find(x => x.id === el.dataset.id); if (!it) return null; const sp = hwSplitParts(it.range); const i = +el.dataset.i; const old = sp.parts[i]; return old == null ? null : { it, head: sp.head, parts: sp.parts.slice(), i, old }; };
+/* 범위·상태를 바꾼 기록(ren)을 남겨야 수업 기록을 다시 저장해도 옛 글자로 돌아가지 않아요 */
+function wzRename(o, v) {
+  const { it, parts, i, old, head } = o; parts[i] = v;
+  ['chk', 'pz'].forEach(k => { if (it[k] && it[k][old]) { it[k][v] = it[k][old]; delete it[k][old]; } });
+  const ren = Object.assign({}, it.ren || {}); const fk = Object.keys(ren).find(k => ren[k] === old); ren[fk || old] = v; it.ren = ren;
+  it.range = head + parts.join(', '); autoCommit('hw', '숙제 내용 수정: ' + it.name);
+}
+CH['wz-hwtext'] = el => { const o = wzPart(el); const v = el.value.trim(); if (o && v && v !== o.old) wzRename(o, v); setTimeout(wzRe, 0); };
+CH['wz-hwst'] = el => { const o = wzPart(el); if (o && el.value) { const v = (o.old.replace(/\s*(?:결석\s*)?(?:미제출|일부미흡|미흡|보류)\s*$/, '').trim() + ' ' + el.value).trim(); if (v !== o.old) wzRename(o, v); } setTimeout(wzRe, 0); };
+ACT['wz-hwdel'] = b => {
+  const key = 'del|' + b.dataset.id + '|' + b.dataset.i;
+  if (S.ui.wzArm !== key) { S.ui.wzArm = key; wzRe(); setTimeout(() => { if (S.ui.wzArm === key) { S.ui.wzArm = null; if (S.ui.tab === 'wrap') wzRe(); } }, 4000); return; }
+  S.ui.wzArm = null; const o = wzPart(b); if (!o) return; const { it, parts, i, old, head } = o; parts.splice(i, 1);
+  if (!parts.length) S.hw.items = S.hw.items.filter(x => x !== it);
+  else {
+    ['chk', 'pz'].forEach(k => { if (it[k]) delete it[k][old]; });
+    if (it.pc) { const pc = {}; Object.keys(it.pc).forEach(k => { if (+k !== i) pc[+k > i ? +k - 1 : +k] = it.pc[k]; }); if (Object.keys(pc).length) it.pc = pc; else delete it.pc; }
+    it.ren = Object.assign({}, it.ren || {}, { [old]: '' }); it.range = head + parts.join(', ');
+  }
+  autoCommit('hw', '숙제 삭제: ' + it.name + ' ' + old.slice(0, 18)); wzRe();
+};
+
+
+
+/* ===== 출결 (새 화면) : 수업관리의 출결(r.st)·결석 영상 업무·미응시 테스트 표시를 그대로 써요 ===== */
+TABS.splice(TABS.findIndex(t => t[0] === 'wrap') + 1, 0, ['att', '출결관리']);
+{
+  const st = document.createElement('style');
+  st.textContent = '.att-scroll{overflow-x:auto}.att-t{table-layout:fixed;width:100%;min-width:760px;border-collapse:collapse}.att-t th,.att-t td{text-align:center;white-space:nowrap;vertical-align:top;border:0}.att-t thead th{background:none;padding:0;vertical-align:bottom;text-transform:none}.att-t thead th.att-ar{vertical-align:middle}.att-ar .wz-b+.wz-b{display:block;margin:4px auto 0;padding-inline:5px;font-size:11.5px}.att-t tbody td{border-bottom:1px solid var(--line)}.att-t .nm{text-align:left;position:sticky;left:0;background:var(--bg);vertical-align:middle}.att-t .wz-day{display:flex;flex-direction:column;align-items:center;gap:1px;width:100%;padding:4px 0 0;border:0;background:none;color:var(--ink);font:inherit;cursor:pointer;white-space:nowrap}.att-t .wz-day small{font-weight:400}.att-t .wz-day.cur small{font-weight:700}.att-t .wz-now{padding:0}.att-t td.att-nw{background:linear-gradient(#d85a30,#d85a30) center/3px 100% no-repeat}';
+  st.textContent += '.att-c{min-width:58px}.att-t th,.att-t td{padding-inline:5px}.att-c.fut{border-style:dashed}.att-mini{display:block;margin-top:4px}.att-mini .wz-b{padding:1px 8px;font-size:11.5px}.att-grid{display:grid;grid-template-columns:minmax(0,4fr) minmax(230px,1fr);gap:12px;align-items:start}.att-row{display:flex;gap:8px;align-items:center;flex-wrap:wrap;padding:6px 0;border-bottom:1px solid var(--line)}.att-row .wz-b{margin-left:auto}.att-row.sent>:not(.wz-b){opacity:.45}@media(max-width:1100px){.att-grid{grid-template-columns:minmax(0,1fr)}}';
+  document.head.appendChild(st);
+}
+const attClsList = () => visCls().filter(c => !isIndiv(c));
+/* 보여줄 수업일: 수업관리(새)처럼 가운데 날짜 앞뒤 3회. ‹ › 로 넘기고 날짜를 누르면 가운데로 와요 */
+const attWin = cls => { const t = tl(cls), td = todayStr(); let mid = 0; t.forEach((x, i) => { if (x.d <= td) mid = i; });
+  const off = (S.ui.attOff = S.ui.attOff || {})[cls.id] || 0; const cen = Math.max(0, Math.min(t.length - 1, mid + off));
+  return { t, mid, off, cen, days: t.slice(Math.max(0, cen - 3), cen + 4) }; };
+const attRec = (cls, e) => S.sess[sessKey(cls, e)] || null;
+const attSent = (cls, e, stu, r) => stOf(r) === 'abs' ? !!S.work.done[`${e.d}|abs|${cls.id}|${stu.name}`] : !!r.tst;
+function attList() {
+  const td = todayStr(), lo = addDays(td, -7), hi = addDays(td, 14), out = [];
+  attClsList().forEach(cls => tl(cls).forEach(e => { if (e.d < lo || e.d > hi) return; const rec = attRec(cls, e); if (!rec) return;
+    studentsOf(cls.id).forEach(s => { const r = (rec.r || {})[s.id]; const v = stOf(r); if (v !== 'ok') out.push({ cls, e, s, r, v }); }); }));
+  return out.sort((a, b) => a.e.d.localeCompare(b.e.d) || a.s.name.localeCompare(b.s.name, 'ko'));
+}
+const attSendBtn = (cls, e, s, r) => { const abs = stOf(r) === 'abs', on = attSent(cls, e, s, r); return `<button type="button" class="wz-b ${on ? 'on' : ''}" data-act="att-send" data-c="${cls.id}" data-k="${sessKey(cls, e)}" data-sid="${s.id}" aria-pressed="${on}">${abs ? '영상' : '테스트'}${on ? ' ✓' : ''}</button>`; };
+/* 미리 적어 둔 결석은 그 날짜가 지나면 그때 과제 미완료에 반영해요 */
+function attSettle() {
+  const td = todayStr();
+  Object.values(S.sess).forEach(rec => { if (!rec.d || rec.d > td) return; Object.entries(rec.r || {}).forEach(([sid, r]) => { if (r.planned) { delete r.planned; syncHw(rec, sid); autoRec(rec, `${clsName(rec.cls)} ${rec.n}회 예정 결석 반영`); } }); });
+}
+R.att = () => {
+  const list0 = attClsList(); if (!list0.length) return '<div class="card empty">반이 없어요.</div>';
+  attSettle();
+  const all = !!S.ui.attAll; let cls = curVisCls(S.ui.cls); if (isIndiv(cls)) cls = list0[0];
+  const td = todayStr(); const L = attList();
+  const sentOn = x => x.v === 'abs' ? (S.work.doneOn || {})[`${x.e.d}|abs|${x.cls.id}|${x.s.name}`] : x.r && x.r.tstOn;
+  /* 오늘 체크한 것은 완료 표시로 남겨 두고, 다음 날부터 목록에서 빠져요 */
+  const shownP = L.filter(x => x.e.d <= td && (!attSent(x.cls, x.e, x.s, x.r) || sentOn(x) === td));
+  const pend = shownP.filter(x => !attSent(x.cls, x.e, x.s, x.r)); const fut = L.filter(x => x.e.d > td);
+  /* 머리글은 수업관리(새)와 같은 반 탭 모양 */
+  const tab = (id, on, name, cc) => `<button type="button" data-act="att-cls" data-c="${id}"${cc == null ? '' : ` data-cc="${cc}"`} aria-pressed="${on}">${esc(name)}</button>`;
+  const head = `<div class="sess-top"><div><h2>출결관리</h2></div><div class="sess-cls wz-bar"><div class="seg tabx" role="group" aria-label="반 선택">${list0.map(c => tab(c.id, !all && c.id === cls.id, c.name, clsCc(c.id))).join('')}${tab('all', all, '전체 반')}</div></div></div>`;
+  const line = x => `<div class="att-row${x.e.d <= td && attSent(x.cls, x.e, x.s, x.r) ? ' sent' : ''}">${cchip(x.cls.id)}${nameLk(x.s)}<span>${mdw(x.e.d)}</span><span class="pill ${x.v === 'abs' ? 'bad' : 'warn'}">${x.v === 'abs' ? (x.e.d > td ? '결석 예정' : '결석') : '미응시'}</span>${x.r && x.r.memo ? `<span class="small muted">${esc(x.r.memo)}</span>` : ''}${x.e.d > td ? '' : attSendBtn(x.cls, x.e, x.s, x.r)}</div>`;
+  let main = '';
+  if (all) main = `<section class="card"><h3>전체 반 · 결석·미응시 (지난 7일 ~ 앞으로 14일)</h3>${L.map(line).join('') || '<div class="muted">없어요</div>'}</section>`;
+  else {
+    const W = attWin(cls); const days = W.days; const cur = W.t[W.cen];
+    /* 오늘 수업이 없으면 지난 회차와 다음 회차 사이에 '오늘' 세로선 칸을 둬요 */
+    const nowAt = days.findIndex((e, i) => { const prev = W.t[W.t.indexOf(e) - 1]; return prev && prev.d < td && e.d > td; });
+    const nowMark = `<th class="att-nw"><span class="wz-now">오늘<br>${md(td)}<i></i></span></th>`;
+    const th = days.map((e, i) => (i === nowAt ? nowMark : '') + `<th><button type="button" class="wz-day${e === cur ? ' cur' : ''}${e.d === td ? ' today' : ''}" data-act="att-day" data-c="${cls.id}" data-k="${sessKey(cls, e)}" aria-pressed="${e === cur}"><b>${e.d === td ? '오늘 ' : ''}${mdw(e.d)}</b><small>${cn(e.c)} ${e.n}회</small><i></i></button></th>`).join('');
+    const arrow = (v, t, lb) => `<button type="button" class="wz-b" data-act="att-off" data-c="${cls.id}" data-v="${v}" aria-label="${lb}">${t}</button>`;
+    const cols = `<colgroup><col style="width:96px">${days.map((e, i) => (i === nowAt ? '<col style="width:44px">' : '') + '<col>').join('')}<col style="width:62px"></colgroup>`;
+    const rows = studentsOf(cls.id).map(s => `<tr><td class="nm">${nameLk(s)}</td>${days.map((e, i) => {
+      const gap = i === nowAt ? '<td class="att-nw"></td>' : '';
+      const rec = attRec(cls, e), r = rec && (rec.r || {})[s.id], v = stOf(r), isFut = e.d > td;
+      if ((s.joined && e.d < s.joined)) return gap + `<td class="muted">-</td>`;
+      const lab = v === 'abs' ? (isFut ? '결석 예정' : '결석') : v === 'no' ? '미응시' : isFut ? '·' : rec ? '출석' : '·';
+      return gap + `<td><button type="button" class="wz-b att-c ${v === 'abs' ? 'a' : v === 'no' ? 'o' : lab === '출석' ? 'on' : ''}${isFut ? ' fut' : ''}" data-act="att-cell" data-c="${cls.id}" data-k="${sessKey(cls, e)}" data-sid="${s.id}" title="${esc(s.name)} ${mdw(e.d)}${r && r.memo ? ' · ' + esc(r.memo) : ''}">${lab}</button>${v !== 'ok' && !isFut ? `<span class="att-mini">${attSendBtn(cls, e, s, r)}</span>` : ''}</td>`; }).join('')}<td></td></tr>`).join('');
+    main = `<section class="att-main"><div class="att-scroll"><table class="att-t">${cols}<thead><tr><th class="att-ar">${arrow(-1, '‹', '이전 회차')}</th>${th}<th class="att-ar">${arrow(1, '›', '다음 회차')}${W.off ? arrow(0, '오늘로', '오늘로') : ''}</th></tr></thead><tbody>${rows || '<tr><td class="empty" colspan="10">이 반에 학생이 없어요.</td></tr>'}</tbody></table></div><div class="small muted" style="margin-top:8px">칸을 누르면 출석 → 결석 → 미응시 순서로 바뀌어요. 다음 회차 칸은 결석 예정만 표시해요. 결석은 영상, 미응시는 테스트 전달을 체크해요.</div></section>`;
+  }
+  const side = `<section class="card"><h3>전달 대기 <span class="pill warn">${pend.length}</span></h3>${shownP.map(line).join('') || '<div class="muted">모두 전달했어요</div>'}<h3 style="margin-top:14px">결석 예정 <span class="pill">${fut.length}</span></h3>${fut.map(line).join('') || '<div class="muted">없어요</div>'}</section>`;
+  return `${head}<div class="att-grid">${main}${side}</div>`;
+};
+const attCtx = b => { const cls = clsById(b.dataset.c); const e = tl(cls).find(x => sessKey(cls, x) === b.dataset.k); return { cls, e, s: S.roster.students.find(x => x.id === b.dataset.sid) }; };
+ACT['att-cls'] = b => { S.ui.attAll = b.dataset.c === 'all'; if (!S.ui.attAll) S.ui.cls = b.dataset.c; render(); };
+ACT['att-off'] = b => { const o = (S.ui.attOff = S.ui.attOff || {}); const c = b.dataset.c; const v = +b.dataset.v; o[c] = v ? (o[c] || 0) + v : 0; wzRe(); };
+ACT['att-day'] = b => { const cls = clsById(b.dataset.c); const W = attWin(cls); const i = W.t.findIndex(x => sessKey(cls, x) === b.dataset.k); if (i < 0) return; S.ui.attOff[cls.id] = i - W.mid; wzRe(); };
+ACT['att-cell'] = b => {
+  const { cls, e, s } = attCtx(b); if (!e || !s) return; const td = todayStr(), isFut = e.d > td;
+  const rec = ensureRec(cls, e); const r = resOf(rec, s.id, s.name); const cur = stOf(r);
+  /* 아직 기록이 없는 지난 날(·)은 첫 누름이 결석, 다음 회차는 결석 예정 ↔ 지우기 */
+  const nx = isFut ? (cur === 'abs' ? 'ok' : 'abs') : cur === 'ok' ? 'abs' : cur === 'abs' ? 'no' : 'ok';
+  r.st = nx; if (isFut && nx === 'abs') r.planned = true; else { delete r.planned; syncHw(rec, s.id); }
+  autoRec(rec, `${cls.name} ${e.n}회 ${s.name} 출결: ${nx === 'abs' ? '결석' : nx === 'no' ? '미응시' : '출석'}`); wzRe();
+};
+ACT['att-send'] = b => {
+  const { cls, e, s } = attCtx(b); if (!e || !s) return; const rec = ensureRec(cls, e); const r = resOf(rec, s.id, s.name);
+  if (stOf(r) === 'abs') { const key = `${e.d}|abs|${cls.id}|${s.name}`; CH.task({ dataset: { key, text: `${s.name} ${e.n}회 결석 영상 안내` }, checked: !S.work.done[key] }); }
+  else { if (r.tst) { delete r.tst; delete r.tstOn; } else { r.tst = true; r.tstOn = todayStr(); } commitRec(rec, `${cls.name} ${e.n}회 ${s.name} 미응시 테스트 전달`); }
+  wzRe();
+};
+
 boot().then(initSample).catch(e => { console.error(e); $('#view').innerHTML = '<div class="card empty">불러오지 못했어요. 새로고침해 주세요.</div>'; });
 
 
