@@ -189,10 +189,7 @@ button.kc{cursor:pointer}button.kc:hover{border-color:var(--accent)}.kc small{fo
 @media (max-width:1200px){.rp-wrap{grid-template-columns:minmax(0,1fr)}.rp-prev{position:static;max-height:none}}
 tr.rp-dh>td{background:var(--surface2,#f3f5f8);padding:6px 10px;border-top:1px solid var(--line)}
 .rp-chips{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0 4px}.rp-chips button{border:1px solid transparent;border-radius:99px;padding:2px 12px;font:inherit;font-size:12.5px;background:var(--surface2,#f3f5f8);cursor:pointer}.rp-chips button[aria-pressed=true]{border-color:var(--accent);background:var(--accent-soft);font-weight:700}
-.set-wrap{display:grid;grid-template-columns:190px minmax(0,1fr);gap:16px;align-items:start}.set-body{min-width:0}button.pill.tok{border:1px solid var(--line);cursor:pointer;font:inherit;font-size:12px}button.pill.tok:hover{border-color:var(--accent)}
-.set-wrap .set-nav.seg.tabx{flex-direction:column;align-items:stretch;border:1px solid var(--line);border-radius:14px;padding:8px;gap:2px;position:sticky;top:calc(var(--topH,0px) + 8px);background:var(--surface);overflow:visible}
-.set-wrap .set-nav button{text-align:left;border:0;border-radius:8px;padding:9px 12px;border-bottom:0!important;margin:0}.set-wrap .set-nav button[aria-pressed=true]{background:var(--accent-soft);color:var(--accent);font-weight:700}
-@media (max-width:900px){.set-wrap{grid-template-columns:minmax(0,1fr)}.set-wrap .set-nav.seg.tabx{flex-direction:row;overflow-x:auto;position:static}}
+.set-body{min-width:0}button.pill.tok{border:1px solid var(--line);cursor:pointer;font:inherit;font-size:12px}button.pill.tok:hover{border-color:var(--accent)}
 .spk{vertical-align:middle;margin-left:6px}
 .camp-sticky{position:sticky;top:var(--topH,0px);z-index:18;background:var(--bg);padding:6px 0 8px;display:flex;flex-direction:column;gap:8px}
 .bg-2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;align-items:start}.bg-2>div{min-width:0}.bg-2 td,.bg-2 th{white-space:normal!important}.bg-2 td:last-child{text-align:left!important}.bg-2 .btn.sm{margin:1px 0}@media (max-width:900px){.bg-2{grid-template-columns:minmax(0,1fr)}}.bg-3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;align-items:start}.bg-3>.card{min-width:0}.bg-3 td,.bg-3 th{white-space:normal!important}.bg-3 td:last-child{text-align:left!important}.bg-3 .btn.sm{margin:1px 0}@media (max-width:1100px){.bg-3{grid-template-columns:minmax(0,1fr)}}
@@ -661,7 +658,7 @@ button.gs-i:hover,button.gs-i:focus{background:var(--surface2)}
 #tabs.tabs{position:sticky;top:calc(var(--barH,var(--topH,0px)) + 12px);z-index:25;max-width:none;margin:0;padding:8px;display:flex;flex-direction:column;gap:3px;overflow:visible;background:var(--surface);border:1px solid var(--line);border-radius:16px;box-shadow:var(--shadow)}
 #tabs .tab{display:flex;align-items:center;gap:10px;width:100%;text-align:left;border:0;border-radius:11px;padding:9px 11px;font-size:14px;font-weight:600;color:var(--muted);background:none;white-space:nowrap}
 #tabs .tab .ti{flex:none;width:24px;height:24px;display:grid;place-items:center;color:var(--si)}
-#tabs .tg{font-size:11px;letter-spacing:.06em;font-weight:700;color:var(--muted);opacity:.75;padding:12px 11px 4px}#tabs .tg:first-child{padding-top:4px}
+#tabs .tg{display:block;font-size:12.5px;letter-spacing:.14em;font-weight:800;color:var(--ink);opacity:1;background:var(--surface2);border-radius:8px;margin:12px 0 3px;padding:5px 11px}#tabs .tg:first-child{margin-top:0}
 #tabs .tab .tl{flex:1;min-width:max-content}#tabs.tabs .tab{gap:7px;padding-inline:9px}#tabs.tabs .tab .pill{padding:0 6px;font-size:11px}#tabs.tabs .tab .pill+.pill{margin-left:-4px!important}
 #tabs .tab:hover{background:var(--surface2);color:var(--ink)}
 #tabs .tab[aria-selected=true]{background:var(--sb);color:var(--si);font-weight:700;border-radius:11px}
@@ -4426,8 +4423,8 @@ R.set = () => {
     ${S.ui.importData ? `<div class="banner bad">백업 파일(학생 ${(S.ui.importData.roster.students || []).length}명, 수업 기록 ${Object.keys(S.ui.importData.sess || {}).length}개)로 화면의 데이터를 바꿔요. 저장하기 전에는 [전체 취소]로 되돌릴 수 있어요. <div class="row" style="margin-top:8px"><button class="btn danger armed" data-act="import-ok">불러오기</button><button class="btn" data-act="import-cancel">취소</button></div></div>` : ''}</section>${achImportPanel()}`
   };
   return `<div class="row"><div class="grow"><h2>설정</h2></div></div>
-  <div class="set-wrap"><div class="seg tabx set-nav" role="tablist" aria-label="설정 구분">${SET_TABS.map(([k, l]) => `<button role="tab" data-act="set-tab" data-k="${k}" aria-pressed="${k === tab}">${l}</button>`).join('')}</div>
-  <div class="set-body stack">${P[tab]()}</div></div>`;
+  <div class="seg tabx" role="tablist" aria-label="설정 구분">${SET_TABS.map(([k, l]) => `<button role="tab" data-act="set-tab" data-k="${k}" aria-pressed="${k === tab}">${l}</button>`).join('')}</div>
+  <div class="set-body stack">${P[tab]()}</div>`;
 };
 ACT['set-txt'] = b => { S.ui.setTxt = b.dataset.k; render(); };
 /* 문자 양식 항목 칩: 마지막으로 눌러 둔 양식 칸의 커서 자리에 {항목}을 넣고 저장 처리 */
@@ -7151,6 +7148,26 @@ function holGaps() { const o = [];
 function holGapBar() { const g = holGaps(); if (!g.length) return '';
   const lab = g.slice(0, 6).map(x => esc(mdw(x.h.d) + ' ' + kLabFull(x.k, x.h.d))).join(', ') + (g.length > 6 ? ' 외 ' + (g.length - 6) + '건' : '');
   return `<section class="card row" role="alert" style="justify-content:space-between;gap:10px;border-color:#dc2626;background:#fef2f2"><span class="small"><b>휴강 기록은 있는데 수업이 그대로 남은 반이 ${g.length}건 있어요.</b> ${lab}</span><button class="btn sm pri" data-act="k-hol-fix">모두 휴강으로 바로잡기</button></section>`; }
+/* 전체쌤·선생님 휴강인데 반별 '예외'로 빠져 있는 날 */
+function holExList() { const o = [];
+  S.campus.holLog.forEach(h => { if (!(h.scope === 'all' || (h.scope || '').startsWith('t:'))) return;
+    (h.ex || []).forEach(id => { if ((h.keep || []).includes(id)) return; const k = kById(id), x = k || clsById(id); if (!x || (x.hol || []).includes(h.d)) return;
+      if (k ? (h.scope !== 'all' && !tchOn(k, h.d).split('/').map(s => s.trim()).includes(h.scope.slice(2))) : !myScope(h.scope)) return;
+      if (inRange(x, h.d) && classDows(x).includes(dowOf(h.d))) o.push({ h, x, k: !!k }); }); });
+  return o; }
+const holExName = e => e.k ? `${tchOn(e.x, e.h.d)}T ${e.x.name}` : `내 반 ${e.x.name}`;
+function holExBar() { const g = holExList(); if (!g.length) return '';
+  const by = {}; g.forEach(e => { (by[e.x.id] = by[e.x.id] || []).push(e); });
+  const lab = Object.values(by).map(L => { const ds = L.map(e => e.h.d).sort(); return `<b>${esc(holExName(L[0]))}</b> ${L.length}일 <span class="muted">(${ds.slice(0, 4).map(d => mdw(d)).join(', ')}${ds.length > 4 ? ' …' : ''})</span>`; }).join(' · ');
+  return `<section class="card row" role="alert" style="justify-content:space-between;gap:10px;flex-wrap:wrap;border-color:#dc2626;background:#fef2f2;color:#1f2937"><span class="small"><b>공통 휴강에서 빠져 있는 반이 있어요.</b> ${lab}</span><span class="row" style="gap:6px"><button class="btn sm pri" data-act="k-hol-ex-fix">다시 넣기</button><button class="btn sm" data-act="k-hol-ex-keep" title="이 반들은 그날 수업하는 것으로 두고 이 알림을 닫아요">그대로 두기</button></span></section>`; }
+ACT['k-hol-ex-fix'] = () => { let n = 0; const names = new Set();
+  /* 다시 넣으면 반 일정이 뒤로 늘어나서 뒤쪽 휴강일이 새로 걸릴 수 있어 몇 번 반복해요 */
+  for (let i = 0; i < 6; i++) { const g = holExList(); if (!g.length) break; const first = {};
+    g.forEach(e => { const x = e.x, h = e.h; names.add(holExName(e)); x.hol = x.hol || []; x.hol.push(h.d); h.ex = h.ex.filter(id => id !== x.id); if (e.k) { if (!h.ks.includes(x.id)) h.ks.push(x.id); } else { h.cs = h.cs || []; if (!h.cs.includes(x.id)) h.cs.push(x.id); } if (!first[x.id] || h.d < first[x.id].d) first[x.id] = { d: h.d, x, k: e.k }; n++; });
+    Object.values(first).forEach(f => { if (f.k) regenFrom(f.x, f.d); else cfgRegen(f.x, f.d); }); }
+  if (!n) return; commit('campus', `빠진 공통 휴강 ${n}건 다시 넣기`); commit('cfg', '빠진 공통 휴강 다시 넣기'); const y = window.scrollY; render(); window.scrollTo(0, y); saveAll(true).then(() => toast(`${names.size}개 반에 휴강 ${n}일을 다시 넣고 저장했어요`)); };
+ACT['k-hol-ex-keep'] = () => { const g = holExList(); if (!g.length) return; g.forEach(e => { e.h.keep = e.h.keep || []; e.h.keep.push(e.x.id); });
+  commit('campus', '공통 휴강 예외 그대로 두기'); const y = window.scrollY; render(); window.scrollTo(0, y); saveAll(true).then(() => toast('그대로 두고 저장했어요')); };
 function holFixApply(g) {
   g.forEach(x => { const k = x.k; if (!k.hol.includes(x.h.d)) k.hol.push(x.h.d); if (!x.h.ks.includes(k.id)) x.h.ks.push(k.id); });
   [...new Set(g.map(x => x.k.id))].forEach(id => { const k = kById(id); const ds = g.filter(x => x.k.id === id).map(x => x.h.d).sort(); regenFrom(k, ds[0]); }); }
@@ -7186,9 +7203,9 @@ ACT['k-hol-fix'] = () => { const g = holGaps(); if (!g.length) return; holFixApp
   commit('campus', `휴강 누락 ${g.length}건 바로잡기`); const y = window.scrollY; render(); window.scrollTo(0, y); saveAll(true).then(() => toast(`${g.length}건을 휴강으로 바로잡고 저장했어요`)); };
 const kcScopes = () => (S.ui.kcScopes && S.ui.kcScopes.length ? S.ui.kcScopes : ['all']);
 function kcImpList(d) { const hs = S.campus.holLog.filter(h => h.d === d); const o = [];
-  S.campus.classes.forEach(k => { if ((k.hol || []).includes(d) && !hs.some(h => h.ks.includes(k.id))) o.push({ t: 'k', id: k.id }); });
-  S.cfg.classes.forEach(c => { if ((c.hol || []).includes(d) && !hs.some(h => (h.cs || []).includes(c.id))) o.push({ t: 'c', id: c.id }); });
-  if (clHol(d) && !hs.some(h => h.cl)) o.push({ t: 'cl', id: 'cl' }); return o; }
+  S.campus.classes.forEach(k => { if ((k.hol || []).includes(d) && !hs.some(h => h.ks.includes(k.id) || h.scope === 'all' || ((h.scope || '').startsWith('t:') && tchOn(k, d).split('/').map(x => x.trim()).includes(h.scope.slice(2))))) o.push({ t: 'k', id: k.id }); }); /* 공통 휴강 날짜는 '기존 휴강'이 아니에요 */
+  S.cfg.classes.forEach(c => { if ((c.hol || []).includes(d) && !hs.some(h => (h.cs || []).includes(c.id) || myScope(h.scope))) o.push({ t: 'c', id: c.id }); });
+  if (clHol(d) && !hs.some(h => h.cl || (dowOf(d) === 6 && myScope(h.scope)))) o.push({ t: 'cl', id: 'cl' }); return o; }
 const kcSel = () => S.ui.kcSel || (S.ui.kcSel = []);
 const kcMon = () => S.ui.kcMon || (S.ui.date || todayStr()).slice(0, 7);
 function kcTargets(scope, d) { return S.campus.classes.filter(k => { if (scope.startsWith('t:') && !tchOn(k, d).split('/').map(x => x.trim()).includes(scope.slice(2))) return false; return inRange(k, d) && classDows(k).includes(dowOf(d)); }); }
@@ -7481,7 +7498,10 @@ function hrPlan() {
   const y0 = new Date().getFullYear(); const f = S.ui.hrFrom || y0, t = Math.max(f, S.ui.hrTo || (y0 + 3)); const today = todayStr(); const off = S.ui.hrOff || {};
   const items = []; for (let y = f; y <= t; y++) hrItems(y).forEach(it => items.push(it));
   items.forEach(it => {
-    const def = it.days.slice(); const sv = ((S.campus && S.campus.hrEdit) || {})[it.id]; const ov = (S.ui.hrEdit || {})[it.id] || sv;
+    const def = it.days.slice(); let sv = ((S.campus && S.campus.hrEdit) || {})[it.id];
+    /* 저장된 수정값이 없어도, 기본 날짜 대신 다른 날짜로 적용해 둔 방학이면 그 날짜를 보여줘요 */
+    if (!sv && !def.some(d => S.campus.holLog.some(h => h.d === d && h.scope === 'all'))) { const lo = addDays(def[0], -45), hi = addDays(def[def.length - 1], 45); const ap = [...new Set(S.campus.holLog.filter(h => h.scope === 'all' && h.why === it.name && h.d >= lo && h.d <= hi).map(h => h.d))].sort(); if (ap.length) sv = ap; }
+    const ov = (S.ui.hrEdit || {})[it.id] || sv;
     it.def = def; it.sv = sv || null; if (ov && ov.length) { it.days = ov.slice().sort(); it.pat = hrPat(it.days); it.edited = it.days.join() !== def.join(); it.touched = true; }
     it.done = it.days.filter(d => S.campus.holLog.some(h => h.d === d && h.scope === 'all'));
     const need = d => S.campus.classes.filter(k => { const lg = S.campus.holLog.find(h => h.d === d && h.scope === 'all'); return inRange(k, d) && classDows(k).includes(dowOf(d)) && !(k.hol || []).includes(d) && !(lg && (lg.ex || []).includes(k.id)); });
@@ -7521,7 +7541,7 @@ CH['hr-edit'] = el => {
   if (!v) { toast('날짜를 5/1~5/5 또는 5/1~5/3, 5/6 처럼 적어 주세요'); const sy = window.scrollY; render(); window.scrollTo(0, sy); return; }
   S.ui.hrEdit = S.ui.hrEdit || {}; S.ui.hrEdit[id] = v; if (S.ui.hrOff) delete S.ui.hrOff[id]; S.ui.kcMon = v[0].slice(0, 7); /* 달력도 고친 달로 */ const sy = window.scrollY; render(); window.scrollTo(0, sy);
 };
-ACT['hr-reset'] = b => { const id = b.dataset.id; if (((S.campus && S.campus.hrEdit) || {})[id]) { const d = hrItems(+id.slice(0, 4)).find(x => x.id === id); if (d) (S.ui.hrEdit = S.ui.hrEdit || {})[id] = d.days; } else if (S.ui.hrEdit) delete S.ui.hrEdit[id]; const sy = window.scrollY; render(); window.scrollTo(0, sy); };
+ACT['hr-reset'] = b => { const id = b.dataset.id; if (((S.campus && S.campus.hrEdit) || {})[id] || !((S.ui.hrEdit || {})[id])) { const d = hrItems(+id.slice(0, 4)).find(x => x.id === id); if (d) (S.ui.hrEdit = S.ui.hrEdit || {})[id] = d.days; } else if (S.ui.hrEdit) delete S.ui.hrEdit[id]; const sy = window.scrollY; render(); window.scrollTo(0, sy); };
 ACT['hr-toggle'] = () => { S.ui.hrOpen = !S.ui.hrOpen; const y = window.scrollY; render(); window.scrollTo(0, y); };
 CH['hr-y'] = el => { const v = +el.value; if (el.dataset.p === 'f') { S.ui.hrFrom = v; if ((S.ui.hrTo || 0) < v) S.ui.hrTo = v; } else { S.ui.hrTo = v; if ((S.ui.hrFrom || new Date().getFullYear()) > v) S.ui.hrFrom = v; } const y = window.scrollY; render(); window.scrollTo(0, y); };
 CH['hr-pick'] = el => { S.ui.hrOff = S.ui.hrOff || {}; if (el.checked) delete S.ui.hrOff[el.dataset.id]; else S.ui.hrOff[el.dataset.id] = true; const y = window.scrollY; render(); window.scrollTo(0, y); };
@@ -7584,7 +7604,7 @@ function campHol() {
   const id_ = S.ui.kcImp; const impL = id_ ? kcImpList(id_) : [];
   const impPanel = id_ && impL.length ? `<div class="card stack kc-imp"><div class="row"><b>${mdw(id_)} 기존 휴강 ${impL.length}건</b><span class="small muted">날짜를 바꾸면 휴강일이 옮겨지고, 취소하면 이후 회차가 다시 계산돼요</span><span class="grow"></span><button class="btn sm danger" data-act="kc-imp-del" data-d="${id_}">이 날 전체 취소</button><button class="btn sm" data-act="kc-imp">닫기</button></div>${impL.map(x => { const k = x.t === 'k' ? kById(x.id) : x.t === 'c' ? clsById(x.id) : null; const lab = x.t === 'cl' ? '🩺 토요의무클리닉' : x.t === 'c' ? `<span class="pill acc">내 반</span> ${esc(k.name)}` : `${cChip(offC(k, id_))} ${esc(kLabFull(k, id_))}`; return `<div class="row" style="gap:8px"><span class="grow">${lab}</span><input type="date" style="width:150px" aria-label="휴강일 변경" data-ch="kc-imp-mv" data-t="${x.t}" data-k="${x.id}" data-d="${id_}" value="${id_}"><button class="btn sm" data-act="kc-imp-del" data-d="${id_}" data-t="${x.t}" data-k="${x.id}">취소</button></div>`; }).join('')}</div>` : '';
   const mo = S.ui.kcMemoOpen; const me = S.ui.kcMemoE ? S.campus.events.find(e => e.id === S.ui.kcMemoE) : null; const md0 = me ? me.d : (S.ui.kcMemoD || sel[0] || todayStr());
-  return holGapBar() + '<div class="hr-2c">' + holRuleCard() + `
+  return holGapBar() + holExBar() + '<div class="hr-2c">' + holRuleCard() + `
   <section class="card stack"><div class="card-h" style="margin:0"><h3>학원일정</h3><span class="sub">① 쉬는 선생님을 체크 → ② 달력에서 날짜를 체크 → ③ [휴강 적용]. 그날 수업이 있는 반만 쉬고 그 뒤 회차가 한 칸씩 밀려요. 전체쌤·최나영T를 고르면 내 반 일정과 토요의무클리닉(토요일)에도 같이 반영돼요. 칸의 ×로 취소해요</span></div>
     <div class="row" style="gap:10px 14px;flex-wrap:wrap;align-items:center">
       <span class="row kc-tch" role="group" aria-label="휴강 선생님"><label class="kc-t"><input type="checkbox" data-ch="kc-scope" data-s="all"${scs.includes('all') ? ' checked' : ''}> 전체쌤</label>${tl_.map(t => `<label class="kc-t"><input type="checkbox" data-ch="kc-scope" data-s="t:${esc(t)}"${scs.includes('t:' + t) ? ' checked' : ''}> ${esc(t)}</label>`).join('')}</span>
