@@ -3284,12 +3284,35 @@ async function acaGetDir(ask) {
 }
 const acaBytes = t => { let n = 0; for (const ch of String(t || '').replace(/\n/g, '\r\n')) n += ch.charCodeAt(0) > 127 ? 2 : 1; return n; };
 function acaWhen(rec) { const w = (S.ui.acaW = S.ui.acaW || {}); if (!w[rec.id]) { let d = addDays(rec.d || todayStr(), 1); if (new Date(d + 'T15:00:00') <= new Date()) d = addDays(todayStr(), 1); w[rec.id] = { d, t: '15:00' }; } return w[rec.id]; }
+/* 도우미 상태: 도우미가 3초마다 남기는 helper_status.json을 읽어 켜져 있는지, 어디까지 했는지 알아요 */
+const ACAS = { st: null, read: false };
+async function acaStatus() {
+  const dir = await acaGetDir(false); if (!dir) { ACAS.read = false; return; }
+  try { ACAS.st = JSON.parse(await (await (await dir.getFileHandle('helper_status.json')).getFile()).text()); } catch (e) { ACAS.st = null; }
+  ACAS.read = true;
+}
+const acaResBox = h => h ? '<div id="aca-res">' + h + '</div>' : '';
+const acaBtn = (act, label, pri) => ` <button type="button" class="btn sm${pri ? ' pri' : ''}" data-act="${act}">${label}</button>`;
+function acaWaitHtml(a, when) {
+  const head = `ACA 예약 ${a.n}명 · ${esc(when)} — `;
+  const box = (txt, btn, bad) => `<div class="banner small${bad ? ' bad' : ''}" role="status">${head}${txt}${btn}</div>`;
+  if (a.state === 'file') return box('파일을 받았어요. 도우미가 가져가서 보내요(결과는 도우미 창에서 확인).', acaBtn('aca-resend', '다시 보내기'));
+  if (!ACAS.read) return box('도우미 상태를 보려면 폴더를 다시 연결해 주세요.', acaBtn('aca-status', '상태 확인') + acaBtn('aca-resend', '다시 보내기'));
+  const st = ACAS.st, age = st ? Date.now() - st.beat : Infinity;
+  if (age > 15000 && Date.now() - a.at > 15000) return box(`<b>도우미가 꺼져 있어요</b>${st ? ' (마지막 신호 ' + new Date(st.beat).toTimeString().slice(0, 5) + ')' : ''}. 문자가 더 나가지 않아요. ACA_도우미 폴더의 <b>register_startup.bat</b>을 실행하거나 PC를 다시 켠 뒤 [다시 보내기]를 눌러 주세요.`, acaBtn('aca-resend', '다시 보내기', true), true);
+  if (a.stopAsked) return box('중지를 요청했어요. 보내던 학생까지만 하고 멈춰요.', '');
+  if (st && st.state === 'sending' && st.at === a.at) {
+    const sec = Math.round((Date.now() - st.stepAt) / 1000);
+    return box(sec > 90 ? `<b>${Math.floor(sec / 60)}분 넘게 같은 단계에 멈춰 있어요</b>: ${esc(st.step)} · ACA 화면에 열린 창이 없는지 확인해 주세요.` : `보내는 중: ${esc(st.step)} · 마우스·키보드를 잠시 쓰지 말아 주세요.`, acaBtn('aca-stop', '중지'), sec > 90);
+  }
+  return box('도우미가 가져가길 기다리는 중이에요.', acaBtn('aca-stop', '중지'));
+}
 function acaResHtml(rec) {
   const a = rec.aca; if (!a) return '';
   const r = a.res, when = String(a.when || '').replace('T', ' ').slice(5, 16);
-  if (!r) return `<div class="banner small" role="status">ACA 예약 ${a.n}명 · ${esc(when)} — ${a.state === 'file' ? '파일을 받았어요. 도우미가 가져가서 보내요(결과는 도우미 창에서 확인).' : '도우미가 가져가서 보내는 중이에요. PC의 마우스·키보드를 잠시 쓰지 말아 주세요.'}</div>`;
+  if (!r) return acaResBox(acaWaitHtml(a, when));
   const bad = r.fail || (r.skip || []).length;
-  return `<div class="banner small${bad ? ' bad' : ''}" role="status"><b>ACA 예약 결과 · ${esc(when)}</b><br>예약 완료 ${r.ok.length}명${r.ok.length ? ': ' + esc(r.ok.join(', ')) : ''}${(r.already || []).length ? `<br>이미 보낸 학생이라 건너뜀: ${esc(r.already.join(', '))}` : ''}${(r.skip || []).length ? `<br>ACA에서 못 찾아 직접 보내야 함: ${esc(r.skip.join(', '))}` : ''}${r.fail ? `<br>멈춤${r.fail.name ? ' (' + esc(r.fail.name) + ')' : ''}: ${esc(r.fail.reason)}` : ''}${(r.left || []).length ? `<br>아직 안 보낸 학생: ${esc(r.left.join(', '))}` : ''}</div>`;
+  return `<div class="banner small${bad ? ' bad' : ''}" role="status"><b>ACA 예약 결과 · ${esc(when)}</b><br>예약 완료 ${r.ok.length}명${r.ok.length ? ': ' + esc(r.ok.join(', ')) : ''}${(r.already || []).length ? `<br>이미 보낸 학생이라 건너뜀: ${esc(r.already.join(', '))}` : ''}${(r.skip || []).length ? `<br>ACA에서 못 찾아 직접 보내야 함: ${esc(r.skip.join(', '))}` : ''}${r.fail ? `<br>멈춤${r.fail.name ? ' (' + esc(r.fail.name) + ')' : ''}: ${esc(r.fail.reason)}` : ''}${(r.left || []).length ? `<br>아직 안 보낸 학생: ${esc(r.left.join(', '))}<br>${acaBtn('aca-resend', '안 보낸 ' + r.left.length + '명 다시 보내기', true)}` : ''}${r.fail && r.fail.name ? `<br>${esc(r.fail.name)} 학생은 ACA 예약 목록을 확인한 뒤 필요하면 직접 골라 주세요.` : ''}</div>`;
 }
 function acaPanelIn(rec) {
   if (!S.ui.acaOpen) return acaResHtml(rec);
@@ -3300,9 +3323,11 @@ function acaPanelIn(rec) {
   const folder = acaCan()
     ? `<div class="row small" style="gap:8px;flex-wrap:wrap;align-items:center">${ACAH.ok ? `<span class="pill good">도우미 폴더 연결됨 · ${esc(ACAH.name)}</span>` : '<span class="pill warn">도우미 폴더를 아직 안 골랐어요</span>'}<button type="button" class="btn sm" data-act="aca-pick">폴더 ${ACAH.ok ? '바꾸기' : '고르기'}</button><span class="muted">ACA_도우미 › 보낼문자 폴더를 골라 주세요 (처음 한 번만)</span></div>`
     : '<div class="small muted">이 화면에서는 폴더를 고를 수 없어서 파일(aca_….json)로 받아요. 도우미가 다운로드 폴더에서 가져가요.</div>';
+  const again = S.ui.acaResend === rec.id ? `<div class="small"><b>다시 보낼 학생 ${n}명</b>: ${esc(info.filter(x => x.on).map(x => x.s.name).join(', '))} <span class="muted">(이 회차에서 이미 보낸 학생은 도우미가 건너뛰어요)</span></div>` : '';
   return `<div class="stack" style="border:1px solid var(--line);border-radius:10px;padding:12px;background:var(--surface);gap:10px"><div class="row" style="gap:8px;flex-wrap:wrap;align-items:center"><b>ACA 예약 보내기</b><span class="small muted">ACA [SMS발송]에 학부모 문자를 <b>예약</b>으로 넣어요. 바로 발송은 하지 않아요. 잘못 넣어도 ACA SMS분석 › 일반문자 취소처리로 취소돼요.</span><span class="grow"></span><button type="button" class="btn sm" data-act="aca-open">닫기</button></div>
     ${folder}
-    <div class="row small" style="gap:10px;flex-wrap:wrap;align-items:center"><label class="row" style="gap:6px"><input type="checkbox" data-ch="aca-all" ${n === list.length ? 'checked' : ''}> <b>전체 선택</b></label><span><b>보낼 학생 ${n}/${list.length}명</b> <span class="muted">· 아래 문자 목록에서 학생 이름 왼쪽 체크박스로 고르세요 (같은 회차에서 이미 보낸 학생은 도우미가 건너뛰어요)</span></span></div>
+    ${again}
+    <div class="row small" style="gap:10px;flex-wrap:wrap;align-items:center"><label class="row" style="gap:6px"><input type="checkbox" data-ch="aca-all" ${n === list.length ? 'checked' : ''}> <b>전체 선택</b></label><span><b>보낼 학생 ${n}/${list.length}명</b> <span class="muted">· 문자 목록에서 학생 이름 왼쪽 체크박스로 고르세요 (같은 회차에서 이미 보낸 학생은 도우미가 건너뛰어요)</span></span></div>
     <div class="row" style="gap:10px;flex-wrap:wrap;align-items:flex-end"><div class="field" style="width:170px"><label>예약 날짜</label><input type="date" data-ch="aca-d" value="${esc(W.d)}"></div><div class="field" style="width:120px"><label>예약 시간</label><input type="time" data-ch="aca-t" value="${esc(W.t)}"></div><span class="small muted">기본은 수업 다음 날 오후 3시예요. 지난 시간이나 2주 넘게 뒤로는 예약할 수 없어요.</span></div>
     ${!valid ? '<div class="small" style="color:var(--bad,#b3261e)">예약 시간이 지났거나 너무 멀어요. 날짜·시간을 다시 골라 주세요.</div>' : ''}${over ? `<div class="small" style="color:var(--bad,#b3261e)">2000 byte가 넘는 문자 ${over}명은 ACA에서 잘려서 보낼 수 없어요. 문자를 줄여 주세요.</div>` : ''}${miss ? `<div class="small" style="color:var(--bad,#b3261e)">진도·점수 등 확인이 필요한 항목이 남은 문자 ${miss}명은 그대로 나가요. 채우거나, 보낼 학생에서 빼 주세요.</div>` : ''}
     <div class="row" style="gap:10px;flex-wrap:wrap;align-items:center"><label class="row small" style="gap:6px"><input type="checkbox" data-ch="aca-ok" ${S.ui.acaOk ? 'checked' : ''}> <b>${esc(mdw(W.d))} ${esc(W.t)}</b>에 예약하는 게 맞아요</label><button type="button" class="btn pri" data-act="aca-send" ${(S.ui.acaOk && valid && n && !over && !miss) ? '' : 'disabled'}>이 시간으로 보내기 (${n}명)</button></div>
@@ -3311,7 +3336,7 @@ function acaPanelIn(rec) {
 const acaPanel = rec => '<div id="aca-panel">' + acaPanelIn(rec) + '</div>';
 /* 체크할 때 화면 전체를 다시 그리지 않고 이 칸만 바꿔요 (문자 목록이 접히지 않아요) */
 function acaRefresh() { const p = document.getElementById('aca-panel'); if (!p) return; const { rec } = curCtx(); p.outerHTML = acaPanel(rec); }
-ACT['aca-open'] = async () => { S.ui.acaOpen = !S.ui.acaOpen; S.ui.acaOk = false; if (S.ui.acaOpen) await acaGetDir(false); render(); };
+ACT['aca-open'] = async () => { delete S.ui.acaResend; S.ui.acaOpen = !S.ui.acaOpen; S.ui.acaOk = false; if (S.ui.acaOpen) await acaGetDir(false); render(); };
 ACT['aca-pick'] = async () => {
   try { const h = await window.showDirectoryPicker({ id: 'eden-aca', mode: 'readwrite' }); ACAH.dir = h; ACAH.name = h.name; ACAH.ok = true; try { await acaKv('put', 'dir', h); } catch (e) { } toast('도우미 폴더를 연결했어요'); }
   catch (e) { if (e && e.name !== 'AbortError') toast('폴더를 고르지 못했어요: ' + (e.message || e)); }
@@ -3337,9 +3362,35 @@ ACT['aca-send'] = async () => {
   } else {
     const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([json], { type: 'application/json' })); a.download = 'aca_' + at + '.json'; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 5000); state = 'file';
   }
-  rec.aca = { at, when: job.when, n: items.length, state }; delete rec.aca.res; autoRec(rec, `${clsName(rec.cls)} ${rec.n}회 ACA 예약 ${items.length}명`);
+  rec.aca = { at, when: job.when, n: items.length, state }; delete rec.aca.res; rec.aca.ids = items.map(s => s.id); delete S.ui.acaResend; acaStatus().then(acaBanner); autoRec(rec, `${clsName(rec.cls)} ${rec.n}회 ACA 예약 ${items.length}명`);
   S.ui.acaOk = false; S.ui.acaOpen = false; render(); toast(state === 'file' ? '예약 파일을 받았어요. 도우미가 가져가서 보내요' : `도우미 폴더에 넣었어요. 도우미가 ${items.length}명을 예약으로 보내요`);
 };
+function acaBanner() { const el = document.getElementById('aca-res'); if (!el) return; const { rec } = curCtx(); const h = acaResHtml(rec); if (h && el.outerHTML !== h) el.outerHTML = h; }
+ACT['aca-status'] = async () => { await acaGetDir(true); await acaStatus(); render(); };
+ACT['aca-stop'] = async () => {
+  const { rec } = curCtx(); const a = rec.aca; if (!a) return;
+  const dir = await acaGetDir(true); if (!dir) { toast('도우미 폴더를 연결해 주세요'); return; }
+  try { const w = await (await dir.getFileHandle('stop_' + a.at + '.txt', { create: true })).createWritable(); await w.write('stop'); await w.close(); }
+  catch (e) { toast('중지 표시를 남기지 못했어요: ' + (e.message || e)); return; }
+  a.stopAsked = true; autoRec(rec, `${clsName(rec.cls)} ${rec.n}회 ACA 예약 중지`); render();
+};
+/* 다시 보내기: 예전 묶음은 중지 표시를 남기고 지운 뒤, 안 보낸 학생을 골라 보내기 칸을 열어요 */
+ACT['aca-resend'] = async () => {
+  const { rec } = curCtx(); const a = rec.aca; if (!a) return;
+  const dir = a.state === 'file' ? null : await acaGetDir(true);
+  if (!a.res && a.state !== 'file') {
+    if (!dir) { toast('도우미 폴더를 연결해 주세요'); return; }
+    await acaStatus(); const st = ACAS.st;
+    if (st && Date.now() - st.beat <= 15000 && st.state === 'sending' && st.at === a.at) { toast('아직 보내는 중이에요. 먼저 [중지]를 눌러 주세요'); render(); return; }
+    try { const w = await (await dir.getFileHandle('stop_' + a.at + '.txt', { create: true })).createWritable(); await w.write('stop'); await w.close(); } catch (e) { toast('예전 묶음을 멈추지 못해서 다시 보내기를 하지 않았어요'); return; }
+    try { await dir.removeEntry('aca_' + a.at + '.json'); } catch (e) { }
+  }
+  const left = a.res ? new Set(a.res.left || []) : null; const sel = {};
+  recStudents(rec).forEach(x => { sel[x.id] = left ? left.has(x.name) : !a.ids || a.ids.includes(x.id); });
+  (S.ui.acaSel = S.ui.acaSel || {})[rec.id] = sel; if (S.ui.acaW) delete S.ui.acaW[rec.id];
+  S.ui.acaResend = rec.id; S.ui.acaOpen = true; S.ui.acaOk = false; render();
+};
+setInterval(async () => { if (!document.getElementById('aca-res')) return; const { rec } = curCtx(); if (!rec.aca || rec.aca.res || rec.aca.state !== 'wait') return; await acaStatus(); acaBanner(); }, 5000);
 /* 도우미가 남긴 결과 파일(결과/result_<번호>.json)을 읽어 문자 화면에 보여 줘요. 전부 예약되면 발송 완료로 표시해요 */
 async function acaPoll() {
   try {
@@ -9119,11 +9170,11 @@ function wzSend(rec, W) {
   const conf = wzConfOf(rec); const all = recStudents(rec);
   const n = all.filter(s => conf[s.id] && !buildMsg(rec, s.id).missing.length).length; const ok = all.length && n === all.length;
   return `<section class="card stack"><div class="card-h" style="margin:0"><h3>④ 문자 확인 · 발송</h3><div class="row"><button type="button" class="btn sm" data-act="msg-all" data-v="1">모두 펼치기</button><button type="button" class="btn sm" data-act="msg-all" data-v="0">모두 접기</button><button type="button" class="btn sm" data-act="wz-confall">문제없는 문자 모두 확인</button></div></div>
-    <div id="msgs">${msgsHtml(rec)}</div>
+    <div class="wz-send2"><div id="msgs">${msgsHtml(rec)}</div><div class="wz-side">
     <div class="row" style="gap:8px;flex-wrap:wrap;align-items:center"><b>발송</b><span class="small muted">${n}/${all.length}명 확인 · 모두 확인해야 보낼 수 있어요</span><span class="grow"></span>
       ${rec.sent ? `<span class="pill good">발송 완료${rec.sentOn ? ' ' + md(rec.sentOn) : ''}</span><button type="button" class="btn sm" data-act="aca-mark" data-v="0">완료 해제</button>` : ''}
       <button type="button" class="btn pri" data-act="aca-open" ${ok ? '' : 'disabled'}>ACA 예약 보내기</button><button type="button" class="btn" data-act="wz-copyall" ${ok ? '' : 'disabled'}>문자 전체 복사</button>${rec.sent ? '' : `<button type="button" class="btn" data-act="aca-mark" data-v="1" ${ok ? '' : 'disabled'}>직접 발송함 표시</button>`}</div>
-    ${ok ? acaPanel(rec) : acaResHtml(rec)}</section>`;
+    ${ok || S.ui.acaResend === rec.id ? acaPanel(rec) : acaResHtml(rec)}</div></div></section>`;
 }
 
 /* ---- 과제 체크표 ---- */
@@ -9156,7 +9207,7 @@ function wzFit() {
     const fit = () => { const m = t.style.minWidth; t.style.zoom = ''; t.style.width = ''; t.style.minWidth = '0'; const room = w.clientWidth - 2; t.style.minWidth = m; t.style.setProperty('--wzz', 1);
       if (need && room > 700 && need > room) { const z = Math.floor(room / need * 1000) / 1000; t.style.zoom = z; t.style.width = need + 'px'; t.style.setProperty('--wzz', z); } };
     fit(); if (t.getBoundingClientRect().width > w.clientWidth + 1) fit();
-    w.classList.remove('wz-wide-ok'); w.classList.toggle('wz-wide-ok', t.getBoundingClientRect().width <= w.clientWidth + 1); });
+    w.classList.toggle('wz-wide-ok', t.getBoundingClientRect().width <= w.clientWidth + 1); });
   document.querySelectorAll('#view .wz-att, #view table.hwt').forEach(t => {
     const by = {}; const z = +t.style.zoom || 1;
     t.querySelectorAll('.wz-und .wz-chip, .wz-chk, .rchips > .rsel').forEach(el => { el.style.minWidth = ''; el.style.width = ''; const i = el.closest('td').cellIndex; (by[i] = by[i] || []).push(el); });
@@ -9546,7 +9597,7 @@ document.addEventListener('click', e => { if (e.target.closest && e.target.close
 /* ===== 수업관리(새): 개별진도반 (날짜별 해야 할 일 + 학생별 기록) ===== */
 (() => { const st = document.createElement('style');
   st.textContent = '.wi-todo{display:flex;flex-wrap:wrap;gap:8px;align-items:center}.wi-chip{border:1px solid var(--line);border-radius:99px;padding:5px 12px;font:inherit;font-size:13px;font-weight:700;background:var(--surface);color:var(--ink)}.wi-chip.need{background:#fbebd0;border-color:#e8c98a;color:#8a5300}.wi-chip.ok{color:var(--muted);font-weight:600}button.wi-chip{cursor:pointer}'
-    + '.wz-att thead th{text-align:center!important;vertical-align:middle!important}.wz-att tbody td:nth-child(n+4){text-align:center}.wz-att .wz-ck{justify-content:center}.wz-att .wz-und{align-items:center!important}.wz-att .wz-und .wz-grp{text-align:center}.wz-att .wz-und .wz-grp>div{display:flex;flex-direction:column;align-items:center}.wz-att td .wz-chip{text-align:center!important}.wz-att .wz-sep{align-self:stretch;text-align:center}.wz-att th+th,.wz-att td+td{border-left:1px solid color-mix(in srgb,var(--ink) 14%,transparent)}.wz-att tbody td:nth-child(2),.wz-att tbody td:nth-child(3){background:color-mix(in srgb,var(--accent) 6%,transparent)}.wz-att .wz-stg .wz-send{border:0!important;background:none!important;box-shadow:none;border-radius:0;min-width:0;padding:2px 3px;font-weight:400;font-size:12.5px;color:var(--muted)}.wz-att .wz-stg .wz-send::before{content:"☐";font-size:16px;margin-right:3px;vertical-align:-1px}.wz-att .wz-stg .wz-send.on{color:var(--good,#1b7a4b)!important;font-weight:700}.wz-att .wz-stg .wz-send.on::before{content:"☑"}.wz-att .wz-b[data-act=wz-memo]{border:0;background:none;box-shadow:none;min-width:0;padding:2px 3px;font-size:14px;color:var(--muted)}.wz-att .wz-gw{display:inline-flex;width:124px;box-sizing:border-box;justify-content:center}.wz-att .wz-seg.wz-gw .wz-b{flex:1;padding-inline:0}.wz-att .wz-stg .wz-mm{grid-column:2/4;grid-row:2;display:flex;align-items:center;min-width:0}.wz-att .wz-stg .wz-mm .wz-memo[type=text]{width:100%;margin:0;box-sizing:border-box}.wz-att .wz-und .wz-grp{flex-direction:column;align-items:center;gap:4px;align-self:stretch}.wz-att .wz-und .wz-grp>small{order:-1;align-self:stretch;justify-content:center;border-left:0;border-top:1px dashed var(--line);padding:3px 0 0;margin-top:4px}.tbl-wrap.yh-all{max-height:none!important;overflow-y:visible!important}#cld-detail.cl-drawer{position:static;max-height:none;overflow:visible}.wz-att td.wz-note .wz-memo[type=text]{width:100%;margin:0;box-sizing:border-box;font-size:13px;padding:6px 8px}.wz-wide-ok .wz-att thead th{top:calc((var(--topH,0px) + var(--wzTopH,0px)) / var(--wzz,1))!important}.wi-list{display:flex;flex-direction:column}.wi-row{display:grid;grid-template-columns:150px 96px repeat(3,minmax(0,1fr));gap:10px;padding:10px 0;border-top:1px solid var(--line);align-items:start}.wi-row>.wi-ac{align-self:stretch;display:flex;justify-content:center;align-items:flex-start;border-left:1px solid var(--line);border-right:1px solid var(--line)}.wi-row.hd>span:nth-child(2){text-align:center}.wi-row.hd{border-top:0;padding:0 0 6px;font-size:12px;font-weight:700;color:var(--muted)}.wi-row textarea{width:100%;box-sizing:border-box}.wi-who{display:flex;flex-direction:column;gap:6px;align-items:flex-start}.wi-att{min-width:64px;border:1px solid var(--line);border-radius:8px;padding:5px 10px;font:inherit;font-size:13px;font-weight:700;background:var(--surface);color:var(--muted);cursor:pointer}.wi-att.in{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}.wi-att.abs{background:#b0302a;border-color:#b0302a;color:#fff}.wi-prev{font-size:12px;color:var(--muted);white-space:pre-line}'
+    + '.wz-att thead th{text-align:center!important;vertical-align:middle!important}.wz-att tbody td:nth-child(n+4){text-align:center}.wz-att .wz-ck{justify-content:center}.wz-att .wz-und{align-items:center!important}.wz-att .wz-und .wz-grp{text-align:center}.wz-att .wz-und .wz-grp>div{display:flex;flex-direction:column;align-items:center}.wz-att td .wz-chip{text-align:center!important}.wz-att .wz-sep{align-self:stretch;text-align:center}.wz-att th+th,.wz-att td+td{border-left:1px solid color-mix(in srgb,var(--ink) 14%,transparent)}.wz-att tbody td:nth-child(2),.wz-att tbody td:nth-child(3){background:color-mix(in srgb,var(--accent) 6%,transparent)}.wz-att .wz-stg .wz-send{border:0!important;background:none!important;box-shadow:none;border-radius:0;min-width:0;padding:2px 3px;font-weight:400;font-size:12.5px;color:var(--muted)}.wz-att .wz-stg .wz-send::before{content:"☐";font-size:16px;margin-right:3px;vertical-align:-1px}.wz-att .wz-stg .wz-send.on{color:var(--good,#1b7a4b)!important;font-weight:700}.wz-att .wz-stg .wz-send.on::before{content:"☑"}.wz-att .wz-b[data-act=wz-memo]{border:0;background:none;box-shadow:none;min-width:0;padding:2px 3px;font-size:14px;color:var(--muted)}.wz-att .wz-gw{display:inline-flex;width:124px;box-sizing:border-box;justify-content:center}.wz-att .wz-seg.wz-gw .wz-b{flex:1;padding-inline:0}.wz-att .wz-stg .wz-mm{grid-column:2/4;grid-row:2;display:flex;align-items:center;min-width:0}.wz-att .wz-stg .wz-mm .wz-memo[type=text]{width:100%;margin:0;box-sizing:border-box}.wz-att .wz-und .wz-grp{flex-direction:column;align-items:center;gap:4px;align-self:stretch}.wz-att .wz-und .wz-grp>small{order:-1;align-self:stretch;justify-content:center;border-left:0;border-top:1px dashed var(--line);padding:3px 0 0;margin-top:4px}.tbl-wrap.yh-all{max-height:none!important;overflow-y:visible!important}#cld-detail.cl-drawer{position:static;max-height:none;overflow:visible}.wz-att td.wz-note .wz-memo[type=text]{width:100%;margin:0;box-sizing:border-box;font-size:13px;padding:6px 8px}.wz-wide-ok .wz-att thead th{top:calc((var(--topH,0px) + var(--wzTopH,0px)) / var(--wzz,1))!important}.wz-send2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:14px;align-items:start}.wz-side{display:flex;flex-direction:column;gap:12px;min-width:0;position:sticky;top:calc(var(--topH,0px) + var(--wzTopH,0px) + 8px)}@media (max-width:1000px){.wz-send2{grid-template-columns:minmax(0,1fr)}.wz-side{position:static}}.wi-list{display:flex;flex-direction:column}.wi-row{display:grid;grid-template-columns:150px 96px repeat(3,minmax(0,1fr));gap:10px;padding:10px 0;border-top:1px solid var(--line);align-items:start}.wi-row>.wi-ac{align-self:stretch;display:flex;justify-content:center;align-items:flex-start;border-left:1px solid var(--line);border-right:1px solid var(--line)}.wi-row.hd>span:nth-child(2){text-align:center}.wi-row.hd{border-top:0;padding:0 0 6px;font-size:12px;font-weight:700;color:var(--muted)}.wi-row textarea{width:100%;box-sizing:border-box}.wi-who{display:flex;flex-direction:column;gap:6px;align-items:flex-start}.wi-att{min-width:64px;border:1px solid var(--line);border-radius:8px;padding:5px 10px;font:inherit;font-size:13px;font-weight:700;background:var(--surface);color:var(--muted);cursor:pointer}.wi-att.in{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}.wi-att.abs{background:#b0302a;border-color:#b0302a;color:#fff}.wi-prev{font-size:12px;color:var(--muted);white-space:pre-line}'
     + '@media (max-width:760px){.wi-row{grid-template-columns:1fr}.wi-row.hd{display:none}}';
   document.head.appendChild(st);
 })();
