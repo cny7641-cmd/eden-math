@@ -1439,7 +1439,7 @@ function docData(name) {
   if (name === 'cfg') return { v: 1, classes: S.cfg.classes, tpl: S.cfg.tpl, phrases: S.cfg.phrases, startDate: S.cfg.startDate, brand: S.cfg.brand, fx: S.cfg.fx || {}, fixedCustom: S.cfg.fixedCustom || [], special: S.cfg.special || [], secDef: S.cfg.secDef || {}, tplSp: S.cfg.tplSp || {}, tplInd: S.cfg.tplInd || {}, spInit: S.cfg.spInit || 0, archive: S.cfg.archive || [], fxOrder: S.cfg.fxOrder || [], qunits: S.cfg.qunits || {}, finRng: S.cfg.finRng || {} };
   if (name === 'plan') return { courses: S.plan };
   if (name === 'clinic') return { logs: S.clinic.logs, cm: S.clinic.cm || {}, psel: S.clinic.psel || {}, ssel: S.clinic.ssel || {}, pselOff: !!S.clinic.pselOff, bg: S.clinic.bg || [], bgDef: S.clinic.bgDef || '', bgDel: S.clinic.bgDel || [], hol: S.clinic.hol || {}, pst: S.clinic.pst || {}, stt: S.clinic.stt || {}, bxp: S.clinic.bxp || {}, hwk: S.clinic.hwk || {} };
-  if (name === 'roster') return { students: S.roster.students, gone: S.roster.gone || [], grp: S.roster.grp || {}, att: S.roster.att || {}, finAll: S.roster.finAll || {}, nta: S.roster.nta || {}, hwa: S.roster.hwa || {}, inb: S.roster.inb || {}, nlog: S.roster.nlog || [] };
+  if (name === 'roster') return { students: S.roster.students, gone: S.roster.gone || [], grp: S.roster.grp || {}, att: S.roster.att || {}, finAll: S.roster.finAll || {}, nta: S.roster.nta || {}, hwa: S.roster.hwa || {}, inb: S.roster.inb || {}, inbSkip: S.roster.inbSkip || {}, nlog: S.roster.nlog || [] };
   if (name === 'hw') return S.hw.bf && Object.keys(S.hw.bf).length ? { items: S.hw.items, bf: S.hw.bf } : { items: S.hw.items };
   if (name === 'work') return { done: S.work.done, manual: S.work.manual, ov: S.work.ov || {}, notes: S.work.notes || [], noteLabels: S.work.noteLabels || {}, pass: S.work.pass || {}, doneOn: S.work.doneOn || {}, passOn: S.work.passOn || {} };
   if (name === 'campus') return S.campus ? S.campus : null;
@@ -1468,7 +1468,7 @@ const schoolOf = x => [x.school || '', gradeTxt(x)].filter(Boolean).join(' ');
 function applyDoc(name, js) {
   const d = js == null ? null : JSON.parse(js);
   if (name === 'cfg') { if (d) S.cfg = normalizeCfg(d); }
-  else if (name === 'roster') { S.roster = { students: d ? (d.students || []) : [], gone: d ? (d.gone || []) : [], grp: d ? (d.grp || {}) : {}, att: d ? (d.att || {}) : {}, finAll: d ? (d.finAll || {}) : {}, nta: d ? (d.nta || {}) : {}, hwa: d ? (d.hwa || {}) : {}, inb: d ? (d.inb || {}) : {}, nlog: d ? (d.nlog || []) : [] }; S.roster.students.forEach(x => { splitSch(x); if (x.grade && x.gy == null) x.gy = acYear(todayStr()); }); }
+  else if (name === 'roster') { S.roster = { students: d ? (d.students || []) : [], gone: d ? (d.gone || []) : [], grp: d ? (d.grp || {}) : {}, att: d ? (d.att || {}) : {}, finAll: d ? (d.finAll || {}) : {}, nta: d ? (d.nta || {}) : {}, hwa: d ? (d.hwa || {}) : {}, inb: d ? (d.inb || {}) : {}, inbSkip: d ? (d.inbSkip || {}) : {}, nlog: d ? (d.nlog || []) : [] }; S.roster.students.forEach(x => { splitSch(x); if (x.grade && x.gy == null) x.gy = acYear(todayStr()); }); }
   else if (name === 'hw') S.hw = { items: d ? (d.items || []) : [], bf: d && d.bf ? d.bf : {} };
   else if (name === 'work') S.work = { done: d ? (d.done || {}) : {}, manual: d ? (d.manual || []) : [], ov: d ? (d.ov || {}) : {}, notes: d ? (d.notes || []) : [], noteLabels: d ? (d.noteLabels || {}) : {}, pass: d ? (d.pass || {}) : {}, doneOn: d ? (d.doneOn || {}) : {}, passOn: d ? (d.passOn || {}) : {} };
   else if (name === 'plan') { S.plan = d ? (d.courses || {}) : {}; Object.keys(S.plan).forEach(c => { if (!COURSES.includes(c)) (S.plan[c] || []).forEach(r => { if (r.test) { if (!r.hwn) r.hwn = r.test; r.test = ''; } }); }); }  /* 특강반의 강의노트는 테스트범위가 아니라 숙제 */
@@ -3942,7 +3942,7 @@ function wnPayload() {
   const classes = liveCls().map(c => { const tl = c.tl || []; let cur = tl[0]; for (const e of tl) if (e[2] <= today) cur = e; return { name: c.name, course: cur ? String(cur[0]) : '', clinicDow: c.clinicDow === undefined ? -1 : c.clinicDow, sessions: tl.map(e => e[2]).filter(d => d), sessionNos: tl.filter(e => e[2]).map(e => parseInt(e[1], 10) || 0) }; });
   /* 토요의무클리닉 '학생체크용 범위' 중 최상위·에이급·쎈만 오답이음으로 보내요 (선택된 날짜 기준 지난주~5주 뒤) */
   const weeks = [];
-  try { const d0 = clDate(); [-14, -7, 0, 7, 14, 21, 28].forEach(n => { const d = addDays(d0, n); weeks.push({ date: d, classes: bxClasses(d).map(c => { const g = f => { try { return String(autoCm(c, d, f) || ''); } catch (e) { return ''; } }; let nt; try { nt = ntSess(c, d).map(e => ({ c: String(e.c), n: +e.n, d: e.d })); } catch (e) { nt = undefined; } return { name: c.name, ranges: { n: g('n'), t: g('t'), a: g('a'), s: g('s') }, nt }; }) }); }); } catch (e) { console.warn('weeks', e); }
+  try { const d0 = clDate(); [-14, -7, 0, 7, 14, 21, 28].forEach(n => { const d = addDays(d0, n); weeks.push({ date: d, classes: bxClasses(d).map(c => { const g = f => { try { return String(autoCm(c, d, f) || ''); } catch (e) { return ''; } }; let nt; try { nt = ntSess(c, d).map(e => ({ c: String(e.c), n: +e.n, d: e.d })); } catch (e) { nt = undefined; } let hw; try { hw = ntSess(c, d, true).map(e => { const r = planRow(e.c, e.n); return { c: String(e.c), n: +e.n, d: e.d, t: r ? String(fmtTop(r.top) || '') : '', a: r ? String(fmtA(r.a) || '') : '', s: r ? String(fmtSsen(r.ssen) || '') : '' }; }); } catch (e) { hw = undefined; } /* hw: 수업일별 숙제 범위 (오답이음의 A/B 날짜 나눔용) */ return { name: c.name, ranges: { n: g('n'), t: g('t'), a: g('a'), s: g('s') }, nt, hw }; }) }); }); } catch (e) { console.warn('weeks', e); }
   return { source: '이든수학 업무관리', savedAt: new Date().toISOString(), classes, weeks, students: list, finRng: S.cfg.finRng || {} };
 }
 ACT['ros-export-wn'] = async () => {
@@ -8466,7 +8466,7 @@ function ntApplyItems(items, auto) {
   const res = []; let nCfg = 0, nRos = 0, nRec = 0;
   items.forEach(P => {
     if (P.err) return;
-    if (P.inbox) { (S.roster.inb = S.roster.inb || {})[P.inbox.key] = P.inbox.updated_at; nRos++; }
+    if (P.inbox) { (S.roster.inb = S.roster.inb || {})[P.inbox.key] = P.inbox.updated_at; if (S.roster.inbSkip) delete S.roster.inbSkip[P.inbox.key]; nRos++; }
     if (P.kind === 'nt') {
       const j = P.j, cname = P.cls.name; let sc = 0, st = 0;
       P.tests.forEach(x => {
@@ -8525,7 +8525,8 @@ function ntCard(inline) {
 /* ===== 받은 분석 (오답이음 자동 전송): Supabase analysis_inbox 표를 읽어 반별·종류별 최신 목록 → 미리보기 → 반영 ===== */
 const INB = { rows: [], loading: false, err: '', loaded: false, checked: false };
 const inbApplied = key => (S.roster.inb || {})[key] || '';
-const inbNew = r => { const a = inbApplied(r.key); return !a || new Date(r.updated_at) > new Date(a); };
+const inbSkipped = r => { const k = (S.roster.inbSkip || {})[r.key]; return !!k && new Date(r.updated_at) <= new Date(k); };
+const inbNew = r => { if (inbSkipped(r)) return false; const a = inbApplied(r.key); return !a || new Date(r.updated_at) > new Date(a); };
 const inbNewCount = () => INB.rows.filter(inbNew).length;
 const inbTime = t => { try { const d = new Date(t); return `${d.getMonth() + 1}/${d.getDate()} ${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`; } catch (e) { return String(t || ''); } };
 async function inbReady() {
@@ -8553,6 +8554,8 @@ function inbOpenPlans(keys) {
 }
 ACT['inb-reload'] = async () => { render(); await inbLoad(); render(); };
 ACT['inb-prev'] = b => { inbOpenPlans([b.dataset.key]); };
+ACT['inb-skip'] = b => { const r = INB.rows.find(x => x.key === b.dataset.key); if (!r) return; (S.roster.inbSkip = S.roster.inbSkip || {})[r.key] = r.updated_at; delete (INB.hold || {})[r.key]; if (S.ui.ntUp) { const rest = S.ui.ntUp.filter(P => !(P.inbox && P.inbox.key === r.key)); S.ui.ntUp = rest.length ? rest : null; } commit('roster', '오답이음 분석 무시'); render(); toast('이 분석은 무시할게요 (성적은 바뀌지 않아요)'); };
+ACT['inb-unskip'] = b => { if (S.roster.inbSkip) delete S.roster.inbSkip[b.dataset.key]; commit('roster', '오답이음 분석 무시 취소'); render(); };
 ACT['inb-prev-new'] = () => { const ks = INB.rows.filter(inbNew).map(r => r.key); if (!ks.length) { toast('새 분석이 없어요'); return; } inbOpenPlans(ks); };
 ACT['inb-go'] = () => { S.ui.tab = 'set'; S.ui.setTab = 'data'; render(); setTimeout(() => { const el = document.getElementById('inbox-card'); if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' }); else window.scrollTo(0, document.body.scrollHeight); }, 50); };
 function inboxBanner() { const n = inbNewCount(); return n ? `<div class="banner" role="status">🔔 오답이음에서 새 분석 <b>${n}건</b>이 도착했어요. <button class="btn sm pri" data-act="inb-go">받은 분석 보기</button></div>` : ''; }
@@ -8584,12 +8587,12 @@ function inboxCard() {
   const byCls = {}; INB.rows.forEach(r => { (byCls[r.class_name || '(반 없음)'] = byCls[r.class_name || '(반 없음)'] || []).push(r); });
   const order = S.cfg.classes.map(c => c.name); const names = Object.keys(byCls).sort((a, b) => (order.indexOf(a) < 0 ? 99 : order.indexOf(a)) - (order.indexOf(b) < 0 ? 99 : order.indexOf(b)));
   const n = inbNewCount();
-  const rows = names.map(cn_ => byCls[cn_].sort((a, b) => String(a.kind).localeCompare(String(b.kind)) || String(a.key).localeCompare(String(b.key))).map((r, i) => `<tr><td><b>${esc(cn_)}</b></td><td>${esc(kindLab(r))}</td><td class="small">${esc(inbTime(r.updated_at))}</td><td>${inbNew(r) ? (inbApplied(r.key) ? '<span class="pill warn">새 버전</span>' : '<span class="pill acc">새로 받음</span>') : `<span class="pill good">반영됨</span> <span class="small muted">${esc(inbTime(inbApplied(r.key)))}</span>`}</td><td style="text-align:right"><button class="btn sm${inbNew(r) ? ' pri' : ''}" data-act="inb-prev" data-key="${esc(r.key)}">미리보기</button></td></tr>`).join('')).join('');
+  const rows = names.map(cn_ => byCls[cn_].sort((a, b) => String(a.kind).localeCompare(String(b.kind)) || String(a.key).localeCompare(String(b.key))).map((r, i) => `<tr><td><b>${esc(cn_)}</b></td><td>${esc(kindLab(r))}</td><td class="small">${esc(inbTime(r.updated_at))}</td><td>${inbSkipped(r) ? '<span class="pill">무시함</span>' : inbNew(r) ? (inbApplied(r.key) ? '<span class="pill warn">새 버전</span>' : '<span class="pill acc">새로 받음</span>') : `<span class="pill good">반영됨</span> <span class="small muted">${esc(inbTime(inbApplied(r.key)))}</span>`}</td><td style="text-align:right;white-space:nowrap">${inbSkipped(r) ? `<button class="btn sm" data-act="inb-unskip" data-key="${esc(r.key)}">무시 취소</button> ` : inbNew(r) ? `<button class="btn sm" data-act="inb-skip" data-key="${esc(r.key)}">무시</button> ` : ''}<button class="btn sm${inbNew(r) ? ' pri' : ''}" data-act="inb-prev" data-key="${esc(r.key)}">미리보기</button></td></tr>`).join('')).join('');
   return `<section class="card stack" id="inbox-card"><div class="card-h" style="margin:0"><h3>받은 분석 (오답이음 자동 전송)</h3>${n ? `<span class="pill acc">새 분석 ${n}건</span>` : ''}<span class="sub">오답이음이 올린 최신 분석 · 같은 키는 덮어써서 항상 최신 한 건이에요</span><span class="grow"></span><label class="row small" style="gap:5px"><input type="checkbox" data-ch="inb-auto" ${INB.autoOn() ? 'checked' : ''}>열 때 자동 반영</label><button class="btn sm" data-act="inb-reload">새로고침</button>${n ? '<button class="btn sm pri" data-act="inb-prev-new">새 분석 모두 미리보기</button>' : ''}</div>
     ${Object.keys(INB.hold || {}).length ? `<div class="banner">확인이 필요해서 자동 반영하지 않은 분석이에요:<br>${Object.entries(INB.hold).map(([k, v]) => '· ' + esc(k.split('|').slice(1).join(' · ')) + ' — ' + esc(v)).join('<br>')}<br><span class="small">아래 '오답이음 분석 올리기' 미리보기에서 확인하고 [반영하기]를 눌러 주세요.</span></div>` : ''}
     ${INB.err ? `<div class="banner bad">${esc(INB.err)} ${/로그인/.test(INB.err) ? '<button class="btn sm" data-act="tab" data-k="rpt">리포트 탭으로</button>' : ''}</div>` : ''}
     ${INB.loading ? '<div class="small muted">불러오는 중…</div>' : INB.rows.length ? `<div class="tbl-wrap"><table><thead><tr><th>반</th><th>종류</th><th>받은 시각</th><th>상태</th><th></th></tr></thead><tbody>${rows}</tbody></table></div>` : (INB.err ? '' : '<div class="empty">받은 분석이 아직 없어요.</div>')}
-    <div class="small muted">[미리보기]를 누르면 아래 "오답이음 분석 올리기" 카드에 연결 안 된 학생·덮어쓸 점수가 먼저 나오고, 확인하고 [반영하기]를 누르면 성적과 학생 리포트에 들어가요. 반영한 키와 받은 시각은 '반영됨'으로 표시돼요.</div></section>`;
+    <div class="small muted">[미리보기]를 누르면 아래 "오답이음 분석 올리기" 카드에 연결 안 된 학생·덮어쓸 점수가 먼저 나오고, 확인하고 [반영하기]를 누르면 성적과 학생 리포트에 들어가요. 반영한 키와 받은 시각은 '반영됨'으로 표시돼요. [무시]한 분석은 새 분석에서 빠지고, 같은 분석이 새로 올라오면 다시 알려 드려요.</div></section>`;
 }
 /* ===== 성적관리: 탭 정리 [개요] [학생 분석] [시험 분석] [출처 분석] [리포트] + 위쪽 반 선택 + 데이터 가져오기 ===== */
 function quBars(cls, c) {
