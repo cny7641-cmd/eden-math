@@ -3272,9 +3272,30 @@ R.sessionDaily = () => {
 ACT['pick-cls'] = b => { S.ui.cls = b.dataset.id; S.ui.indI = null; S.ui.sk = null; S.ui.imgResult = null; PENDING.length = 0; render(); };
 CH['pick-sess'] = el => { S.ui.sk = el.value; S.ui.imgResult = null; PENDING.length = 0; render(); };
 CH.rec = el => { const { rec } = curCtx(); rec[el.dataset.f] = el.value; commitRec(rec, `${clsName(rec.cls)} ${rec.n}회 ${({ prog: '실제 진도', extra: '추가 과제', common: '공통 안내', resultDate: '총괄 결과 발송일' })[el.dataset.f]} 입력`); updateDerived(); };
+/* 과제 범위를 고치면, 다음 수업에서 옛 범위 이름으로 눌러 둔 미흡·미제출 표시를 새 범위로 옮겨요 */
+function hwcPrune(rec, r) { const keys = hwItemsOf(rec).map(x => x.key); if (!keys.length || !r || !r.hwc) return; Object.keys(r.hwc).forEach(k => { if (!keys.includes(k)) delete r.hwc[k]; }); }
+function hwRangeChange(rec, change) {
+  const cls = clsById(rec.cls);
+  const next = Object.values(S.sess).filter(q => { if (!q || !q.r || !cls || q.cls !== rec.cls) return false; const ps = prevSession(cls, { c: q.c, n: q.n, d: q.d }); return !!ps && ps.c === rec.c && +ps.n === +rec.n; });
+  const before = next.map(q => hwItemsOf(q));
+  change();
+  next.forEach((q, qi) => {
+    const old = before[qi]; const now = hwItemsOf(q); if (!now.length) return;
+    const to = {}; old.forEach(o => { if (now.some(x => x.key === o.key)) return; const a = old.filter(x => x.book === o.book); const b = now.filter(x => x.book === o.book); to[o.key] = a.length === b.length ? b[a.indexOf(o)].key : ''; });
+    let touched = false;
+    Object.entries(q.r).forEach(([sid, r]) => {
+      let moved = false;
+      ['hwc', 'star'].forEach(f => { const m = r[f]; if (!m) return; Object.keys(to).forEach(k => { if (!(k in m)) return; if (to[k] && !(to[k] in m)) m[to[k]] = m[k]; delete m[k]; moved = true; }); if (!Object.keys(m).length) delete r[f]; });
+      const it = S.hw.items.find(x => x.src === 'ha_' + q.id + '_' + sid);
+      if (it ? !it.done && !Object.values(it.chk || {}).some(Boolean) : moved) syncHw(q, sid);
+      if (moved) touched = true;
+    });
+    if (touched) autoRec(q, `${clsName(q.cls)} ${q.n}회 과제 검사 표시를 새 범위로 맞춤`);
+  });
+}
 CH['rec-hw'] = el => {
   const { cls, e, rec } = curCtx(); const v = el.value.replace(/\s+$/g, '');
-  if (v.trim() === hwAutoText(e.c, e.n, rec).trim()) delete rec.hwText; else rec.hwText = v;
+  hwRangeChange(rec, () => { if (v.trim() === hwAutoText(e.c, e.n, rec).trim()) delete rec.hwText; else rec.hwText = v; });
   commitRec(rec, `${clsName(rec.cls)} ${rec.n}회 내줄 과제 수정`); render();
 };
 ACT['hw-part'] = b => {
@@ -3286,7 +3307,7 @@ ACT['hw-part'] = b => {
 };
 ACT['sj-tab'] = b => { S.ui.sjTab = b.dataset.t; render(); };
 ACT.jump = b => { const tabOf = { 'sj-prog': 'lesson', 'sj-rec': 'lesson', 'sj-hw': 'lesson', 'sj-test': 'test', 'sj-msg': 'msg' }[b.dataset.t]; if (tabOf && S.ui.tab === 'session' && S.ui.sjTab !== tabOf) { S.ui.sjTab = tabOf; render(); } const el = document.getElementById(b.dataset.t); if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' }); };
-ACT['hw-reset'] = () => { const { rec } = curCtx(); delete rec.hwText; commitRec(rec, `${clsName(rec.cls)} ${rec.n}회 내줄 과제 기본값으로`); render(); };
+ACT['hw-reset'] = () => { const { rec } = curCtx(); hwRangeChange(rec, () => { delete rec.hwText; }); commitRec(rec, `${clsName(rec.cls)} ${rec.n}회 내줄 과제 기본값으로`); render(); };
 CH.flag = el => { const { rec } = curCtx(); rec[el.dataset.f] = el.checked; if (el.dataset.f === 'sent') { if (el.checked) { rec.written = true; rec.sentOn = todayStr(); } else delete rec.sentOn; } commitRec(rec, `${clsName(rec.cls)} ${rec.n}회 문자 ${el.dataset.f === 'sent' ? (el.checked ? '발송 완료 표시' : '발송 완료 취소') : (el.checked ? '작성 완료 표시' : '작성 완료 취소')}`); render(); };
 /* ===== ACA 예약 보내기: 이 PC의 ACA 도우미(ACA_도우미 › 보낼문자 폴더)에 묶음 파일을 넣어요 =====
    예약 발송만 해요. 도우미가 ACA [SMS발송]에서 반·예약 시간·학생을 맞춰 보내고, 끝나면 결과 파일을 남겨요. */
@@ -3482,7 +3503,7 @@ function syncHw(rec, sid) {
 }
 ACT.hwc = b => {
   const { rec } = curCtx(); const sid = b.dataset.sid; const it = hwItemsOf(rec)[+b.dataset.i]; if (!it) return;
-  const r = resOf(rec, sid, stuName(sid) || (rec.r[sid] || {}).name); r.hwc = r.hwc || {};
+  const r = resOf(rec, sid, stuName(sid) || (rec.r[sid] || {}).name); r.hwc = r.hwc || {}; hwcPrune(rec, r);
   const cur = r.hwc[it.key] || ''; const nx = cur === '' ? 'p' : cur === 'p' ? 'n' : '';
   if (nx) r.hwc[it.key] = nx; else delete r.hwc[it.key];
   if (!Object.keys(r.hwc).length) delete r.hwc;
@@ -9155,8 +9176,8 @@ function wzState(cls, rec) {
 function wzAtt(cls, rec, W) {
   const items = hwItemsOf(rec); const books = wzBooks(items); const ps = prevSession(cls, { c: rec.c, n: rec.n, d: rec.d });
   const lines = ps ? hwLines(ps.c, ps.n, S.sess[cls.id + '_' + ps.c + '_' + ps.n]) : [];
-  const open = {}; W.list.forEach(s => { open[s.id] = wzOpen(s, cls.id); });
-  const bookOf = t => (String(t).match(/^(쎈|최상위|에이급|A급)/) || [])[1];
+  const open = {}; W.list.forEach(s => { open[s.id] = wzOpen(s, cls.id, rec.d); });
+  const bookOf = t => (String(t).match(/^(쎈|최상위|에이급|A급|강의노트)/) || [])[1];
   const names = books.map(b => b.book);
   W.list.forEach(s => open[s.id].forEach(h => { let b = bookOf(h.item) || '기타'; if (b === 'A급') b = '에이급'; h.bk = b; if (!names.includes(b)) names.push(b); }));
   const ORD = ['쎈', '최상위', '에이급']; [...ORD, '기타'].forEach(b => { if (!names.includes(b)) names.push(b); }); const rank = b => { const i = ORD.indexOf(b); return b === '기타' ? ORD.length + 1 : i < 0 ? ORD.length : i; }; names.sort((a, b) => rank(a) - rank(b));
@@ -9295,11 +9316,12 @@ new MutationObserver(() => wzFit()).observe(document.querySelector('#view'), { c
 window.addEventListener('resize', () => wzFit());
 
 /* 지난 미완료 과제: 남은 것 + 오늘 완료 체크한 것(다시 눌러 취소할 수 있게) */
-function wzOpen(s, clsId) {
+function wzOpen(s, clsId, upTo) {
   const out = [];
   S.hw.items.filter(it => !it.done && !hwFut(it) && it.cls === clsId && it.name === s.name).forEach(it => {
     const src = String(it.src || ''), rc = src.startsWith('ha_') ? Object.values(S.sess).find(r => r && r.id && src.startsWith('ha_' + r.id + '_')) : null;
     const head = +((String(it.range || '').match(/^(\d+)회차/) || [])[1] || 0);
+    if (upTo && rc && rc.d > upTo) return;  /* 지난 수업을 볼 때는 그 뒤 수업에서 생긴 미완료를 보이지 않아요 */
     hwChipsOf([{ i: it }]).forEach(c => {
       const at = it.chk && it.chk[c.x]; if (at && at !== todayStr()) return;
       const co = (it.pc && it.pc[c.i]) || hwCourseOf(it) || '', m = c.x.match(/\s*((?:결석|일부)?(?:미제출|미흡|보류))\s*$/);
@@ -9355,7 +9377,7 @@ ACT['wz-tst'] = b => { const { rec } = curCtx(); const r = resOf(rec, b.dataset.
 ACT['wz-star'] = b => { const rec = b.dataset.sk ? S.sess[b.dataset.sk] : curCtx().rec; if (!rec) return; const bk = wzBooks(hwItemsOf(rec)).find(x => x.book === b.dataset.b); if (!bk) return; const k = bk.items.findIndex(x => x.i === +b.dataset.i); if (k < 0) return; const key = bk.items[k].key; const r = resOf(rec, b.dataset.sid, stuName(b.dataset.sid)); const on = wzStarOn(r, bk, k); r.star = r.star || {}; if (on) { delete r.star[key]; if (k === 0) delete r.star[bk.book]; } else r.star[key] = true; if (!Object.keys(r.star).length) delete r.star; commitRec(rec, `${clsName(rec.cls)} ${rec.n}회 ${stuName(b.dataset.sid)} 별표 오답 ${key}`); wzRe(); };
 ACT['wz-hg'] = b => {
   const rec = S.sess[b.dataset.sk]; if (!rec) return; const sid = b.dataset.sid; const all = hwItemsOf(rec); const mine = all.filter((x, i) => i === +b.dataset.i); if (!mine.length) return;
-  const r = resOf(rec, sid, stuName(sid)); r.hwc = r.hwc || {}; const cur = mine.map(x => r.hwc[x.key]); const nx = cur.includes('n') ? '' : cur.includes('p') ? 'n' : 'p';
+  const r = resOf(rec, sid, stuName(sid)); r.hwc = r.hwc || {}; hwcPrune(rec, r); const cur = mine.map(x => r.hwc[x.key]); const nx = cur.includes('n') ? '' : cur.includes('p') ? 'n' : 'p';
   mine.forEach(x => { if (nx) r.hwc[x.key] = nx; else delete r.hwc[x.key]; });
   const vals = Object.values(r.hwc); if (!vals.length) delete r.hwc;
   if (nx && (!r.g || r.g === 'A+')) r.g = nx === 'n' ? 'B' : 'A';
