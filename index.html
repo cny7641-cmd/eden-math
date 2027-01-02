@@ -1305,7 +1305,6 @@ const FX = {
   absent: { n: '결석 안내', t: '{이름} {회}회 누적테스트 파일·수업 영상 안내', v: '{이름} {회}' },
   review: { n: '총괄안내문자발송', t: '{반} {회}회 {총괄}총괄안내문자발송{평가}', v: '{반} {회} {총괄} {평가}' },
   msg: { n: '문자 작성·발송', t: '{반} {회}회차 문자 작성·발송', v: '{반} {회}' },
-  clinic: { n: '클리닉 오답 프린트', t: '{반} {날짜} 클리닉용 누적테스트 {회차} 오답 프린트', v: '{반} {날짜} {회차}' },
   finres: { n: '총괄 결과 문자', t: '{반} {과정}과정 {총괄} 결과 문자 발송', v: '{반} {과정} {총괄}' },
   range: { n: '토요 클리닉 범위표', t: '학생별 토요 클리닉 범위표 작성', v: '' },
   weekly: { n: '주간 누적테스트 업데이트', t: '주간 누적테스트 업데이트', v: '' }
@@ -1314,7 +1313,7 @@ const FX_TYPES = [['reg', '정규반'], ['sp', '특강반'], ['ind', '개별진�
 const FX_GLOBAL = new Set(['range', 'weekly']);
 const clsType = c => !c ? 'reg' : isIndiv(c) ? 'ind' : c.sp ? 'sp' : 'reg';
 let curFxCls = null;
-const FX_CAT0 = { print: 'prep', review: 'prep', clinic: 'prep', grade: 'msgsend', msg: 'msgsend', absent: 'msgsend', finres: 'msgsend', weekly: 'week' };
+const FX_CAT0 = { print: 'prep', review: 'prep', grade: 'msgsend', msg: 'msgsend', absent: 'msgsend', finres: 'msgsend', weekly: 'week' };
 const fxCat = k => { const f = (S.cfg.fx && S.cfg.fx[k]) || {}; return f.cat !== undefined ? f.cat : (FX_CAT0[k] || ''); };
 const fxName = k => (S.cfg.fx && S.cfg.fx[k] && S.cfg.fx[k].n) || FX[k].n;
 const fxOrder = () => { const o = ((S.cfg && S.cfg.fxOrder) || []).filter(k => FX[k]); Object.keys(FX).forEach(k => { if (!o.includes(k)) o.push(k); }); return o; };
@@ -1352,11 +1351,6 @@ function autoTasksRaw(date) {
     /* 어제 수업의 문자 */
     const y = entryOn(cls, addDays(date, -1));
     if (y) push('msg', `msg|${sessKey(cls, y)}`, fxT('msg', { 반: cls.name, 회: y.n }), { cls: cls.id, rec: sessKey(cls, y) });
-    /* 클리닉 오답 프린트 */
-    if (cls.clinicDow != null && cls.clinicDow >= 0 && dowOf(date) === +cls.clinicDow) {
-      const cd = dowOf(date) === 6 ? date : nextDow(date, 6); const lab = lastLabel(cls, cd); /* 클리닉 휴강이면 업무가 안 생기고, 다음 클리닉에 이월돼요 */
-      if (lab) push('clinic', `${date}|clinic|${cls.id}`, fxT('clinic', { 반: cls.name, 날짜: md(cd), 회차: lab }), { cls: cls.id });
-    }
   });
   curFxCls = null;
   Object.values(S.sess).forEach(r => { if (r.resultDate === date && !r.fsent) { curFxCls = clsById(r.cls) || null; const f = finOf(r); push('finres', `finres|${r.id}`, fxT('finres', { 반: clsName(r.cls), 과정: cn(r.c), 총괄: f ? f.name : '총괄' }), { cls: r.cls, rec: r.id }); } });
@@ -3875,9 +3869,7 @@ function classCard(cls) {
       <span class="grow"></span>
       ${cls.sp && cls.pay !== 'ind' ? `<label class="small muted row" style="gap:6px" title="수업 날짜마다 듣는 학생이 다른 반(개별진도반)이에요. 날짜별 참석 명단을 만들 수 있어요"><input type="checkbox" data-ch="cls-indiv" data-id="${cls.id}"${isIndiv(cls) ? ' checked' : ''}${cls.pay === 'ind' ? ' disabled' : ''}> 회차별 명단</label>` : ''}
       <div style="flex-basis:100%;height:0"></div>
-      <span class="small muted row" style="gap:10px" title="이 반 문자에 쓸 양식이에요. 특강반 양식은 설정의 '특강반 문자 양식'을 써요"><label class="row" style="gap:5px"><input type="radio" name="spf-${cls.id}" data-ch="cls-sp" data-v="reg" data-id="${cls.id}"${cls.sp || cls.mt === 'ind' ? '' : ' checked'}> 정규반 양식</label><label class="row" style="gap:5px"><input type="radio" name="spf-${cls.id}" data-ch="cls-sp" data-v="sp" data-id="${cls.id}"${cls.sp && cls.mt !== 'ind' ? ' checked' : ''}> 특강반 양식</label><label class="row" style="gap:5px"><input type="radio" name="spf-${cls.id}" data-ch="cls-sp" data-v="ind" data-id="${cls.id}"${cls.mt === 'ind' ? ' checked' : ''}> 개별진도반 양식</label></span>
-      ${isIndiv(cls) ? '' : `<label class="small muted row" style="gap:6px">클리닉 프린트 요일 <select class="w-sm" data-ch="cls-clinic" data-id="${cls.id}" style="width:auto"><option value="-1"${cls.clinicDow < 0 ? ' selected' : ''}>없음</option>${[...DOW].map((d, i) => `<option value="${i}"${+cls.clinicDow === i ? ' selected' : ''}>${d}</option>`).join('')}</select></label>
-      <label class="small muted row" style="gap:6px" title="체크하면 프린트하는 날 그 반 수업 회차도 클리닉 범위에 넣어요"><input type="checkbox" data-ch="cls-clinic-inc" data-id="${cls.id}"${cls.clinicIncl ? ' checked' : ''}> 프린트하는 날 수업도 포함</label>`}</div>
+      <span class="small muted row" style="gap:10px" title="이 반 문자에 쓸 양식이에요. 특강반 양식은 설정의 '특강반 문자 양식'을 써요"><label class="row" style="gap:5px"><input type="radio" name="spf-${cls.id}" data-ch="cls-sp" data-v="reg" data-id="${cls.id}"${cls.sp || cls.mt === 'ind' ? '' : ' checked'}> 정규반 양식</label><label class="row" style="gap:5px"><input type="radio" name="spf-${cls.id}" data-ch="cls-sp" data-v="sp" data-id="${cls.id}"${cls.sp && cls.mt !== 'ind' ? ' checked' : ''}> 특강반 양식</label><label class="row" style="gap:5px"><input type="radio" name="spf-${cls.id}" data-ch="cls-sp" data-v="ind" data-id="${cls.id}"${cls.mt === 'ind' ? ' checked' : ''}> 개별진도반 양식</label></span></div>
     ${cls.sp ? spRangeHtml(cls) : chainHtml(cls, S.ui.date)}${cls.sp ? '' : `<div class="small muted">${esc(transitionText(cls, S.ui.date))} 학생은 반을 따라 과정이 자동으로 바뀌어요.</div>`}
     ${isIndiv(cls) ? '' : `<div class="tbl-wrap"><table class="ros-tbl"><thead><tr>${sortTh('ros', 'name', '이름')}${sortTh('ros', 'grade', '학년')}${sortTh('ros', 'clinic', '토요 클리닉')}<th>입학·편입일</th><th>메모</th><th></th></tr></thead><tbody>
       ${(sortSt('ros') ? sortBy(list, 'ros', { name: s => s.name, school: s => s.school || '', grade: s => (gradeNow(s) || { ord: 0 }).ord, clinic: s => s.clinic || '' }) : list.slice().sort((a, b) => a.name.localeCompare(b.name, 'ko'))).map(s => { const ed = !isIndiv(cls); return (ed ? stuEditRow(s, sv, svIds) : `<tr><td style="min-width:110px">${nameLkRos(s)}${sv && !svIds.has(s.id) ? ' <span class="pill acc">추가 예정</span>' : ''}${s.joined ? `<div class="small muted">${md(s.joined)} 입학·편입</div>` : ''}</td><td>${gradeTxt(s) ? esc(gradeTxt(s)) : '<span class="muted">-</span>'}</td><td>${({ '1': '1타임 10시', '2': '2타임 12시', '3': '3타임 14시' })[s.clinic || ''] || '<span class="muted">없음</span>'}</td><td style="min-width:180px">${isIndiv(cls) ? `<input type="text" aria-label="${esc(s.name)} 메모" data-ch="stu-edit" data-id="${s.id}" data-f="memo" value="${esc(s.memo || '')}" placeholder="메모">` : (s.memo ? esc(s.memo) : '<span class="muted">-</span>')}</td><td></td></tr>`) + ((S.ui.stuAct || {}).id === s.id ? stuActRow(s) : ''); }).join('') + ghosts.map(g => `<tr class="done-row"><td>${esc(g.name)} <span class="pill bad" style="text-decoration:none">삭제 예정</span></td><td colspan="5"></td><td style="text-decoration:none"><button class="btn sm" data-act="stu-undel" data-id="${g.id}">삭제 취소</button></td></tr>`).join('') || (isIndiv(cls) && attStus(cls.id).some(x => x.linked) ? '' : '<tr><td colspan="8" class="empty">학생이 없어요. 아래에서 추가해 주세요.</td></tr>')}${isIndiv(cls) ? attStus(cls.id).filter(x => x.linked).map(x => `<tr class="note-row" style="background:var(--bg-soft,#f6f8fb)"><td style="min-width:110px"><b>${esc(x.name)}</b> ${cchip(x.cls)}</td><td>${esc(gradeTxt(x))}</td><td>${x.clinic ? esc(x.clinic) + '타임' : '없음'}</td><td><input type="text" aria-label="${esc(x.name)} 메모" data-ch="stu-edit" data-id="${x.id}" data-f="memo" value="${esc(x.memo || '')}" placeholder="메모 (정규반 학생 · 연결됨 · 정규반 메모와 같아요)"></td><td></td></tr>`).join('') : ''}</tbody></table></div>`}
@@ -3939,10 +3931,10 @@ function wnPayload() {
   if (!list.length) return null;
   /* 반별 현재 과정: 반 일정(tl)에서 오늘 날짜에 해당하는 항목의 과정(2-1, 2-2, 3-1, 특강 등). 특강반도 같은 구조로 들어가요 */
   const today = todayStr();
-  const classes = liveCls().map(c => { const tl = c.tl || []; let cur = tl[0]; for (const e of tl) if (e[2] <= today) cur = e; return { name: c.name, course: cur ? String(cur[0]) : '', clinicDow: c.clinicDow === undefined ? -1 : c.clinicDow, sessions: tl.map(e => e[2]).filter(d => d), sessionNos: tl.filter(e => e[2]).map(e => parseInt(e[1], 10) || 0) }; });
+  const classes = liveCls().map(c => { const tl = c.tl || []; let cur = tl[0]; for (const e of tl) if (e[2] <= today) cur = e; return { name: c.name, course: cur ? String(cur[0]) : '', clinicDow: (clRule(c) || { dow: -1 }).dow, sessions: tl.map(e => e[2]).filter(d => d), sessionNos: tl.filter(e => e[2]).map(e => parseInt(e[1], 10) || 0) }; });
   /* 토요의무클리닉 '학생체크용 범위' 중 최상위·에이급·쎈만 오답이음으로 보내요 (선택된 날짜 기준 지난주~5주 뒤) */
   const weeks = [];
-  try { const d0 = clDate(); [-14, -7, 0, 7, 14, 21, 28].forEach(n => { const d = addDays(d0, n); weeks.push({ date: d, classes: bxClasses(d).map(c => { const g = f => { try { return String(autoCm(c, d, f) || ''); } catch (e) { return ''; } }; let nt; try { nt = ntSess(c, d).map(e => ({ c: String(e.c), n: +e.n, d: e.d })); } catch (e) { nt = undefined; } let hw; try { hw = ntSess(c, d, true).map(e => { const r = planRow(e.c, e.n); return { c: String(e.c), n: +e.n, d: e.d, t: r ? String(fmtTop(r.top) || '') : '', a: r ? String(fmtA(r.a) || '') : '', s: r ? String(fmtSsen(r.ssen) || '') : '' }; }); } catch (e) { hw = undefined; } /* hw: 수업일별 숙제 범위 (오답이음의 A/B 날짜 나눔용) */ return { name: c.name, ranges: { n: g('n'), t: g('t'), a: g('a'), s: g('s') }, nt, hw }; }) }); }); } catch (e) { console.warn('weeks', e); }
+  try { const d0 = clDate(); [-14, -7, 0, 7, 14, 21, 28].forEach(n => { const d = addDays(d0, n); weeks.push({ date: d, classes: bxClasses(d).map(c => { const g = f => { try { return String(autoCm(c, d, f) || ''); } catch (e) { return ''; } }; let nt; try { nt = ntSess(c, d).map(e => ({ c: String(e.c), n: +e.n, d: e.d })); } catch (e) { nt = undefined; } return { name: c.name, ranges: { n: g('n'), t: g('t'), a: g('a'), s: g('s') }, nt }; }) }); }); } catch (e) { console.warn('weeks', e); }
   return { source: '이든수학 업무관리', savedAt: new Date().toISOString(), classes, weeks, students: list, finRng: S.cfg.finRng || {} };
 }
 ACT['ros-export-wn'] = async () => {
@@ -4219,8 +4211,6 @@ ACT['cls-del'] = b => {
 CH['cls-name'] = el => { const c = clsById(el.dataset.id); if (c && el.value.trim()) { const o = c.name; c.name = el.value.trim(); commit('cfg', `반 이름 변경: ${o} → ${c.name}`); render(); } };
 CH['sp-fn'] = el => { const t = $('#sp-tot'); if (!t) return; if (el.value) { t.value = el.value; t.readOnly = true; } else { t.value = 4; t.readOnly = false; } };
 CH['cls-sp'] = el => { const c = clsById(el.dataset.id); if (c) { if (el.dataset.v === 'ind') { c.mt = 'ind'; autoCommit('cfg', `${c.name} 개별진도반 문자 양식으로`); render(); return; } delete c.mt; const on = el.dataset.v ? el.dataset.v === 'sp' : el.checked; c.sp = on; if (!c.sp) delete c.sp; autoCommit('cfg', `${c.name} ${on ? '특강반' : '정규반'} 문자 양식으로`); render(); } };
-CH['cls-clinic-inc'] = el => { const c = clsById(el.dataset.id); if (c) { c.clinicIncl = el.checked; commit('cfg', c.name + ' 클리닉 범위에 프린트하는 날 수업 ' + (el.checked ? '포함' : '제외')); render(); } };
-CH['cls-clinic'] = el => { const c = clsById(el.dataset.id); if (c) { c.clinicDow = +el.value; commit('cfg', c.name + ' 클리닉 프린트 요일 변경'); } };
 CH['stu-edit'] = el => {
   const s = S.roster.students.find(x => x.id === el.dataset.id); if (!s) return; const f = el.dataset.f; const v = el.value;
   if (f === 'name') { const nv = v.trim(); if (!nv) { el.value = s.name; return; } S.hw.items.forEach(i => { if (i.cls === s.cls && i.name === s.name) i.name = nv; }); commit('hw', '숙제 목록 이름 반영'); s.name = nv; }
@@ -4872,15 +4862,19 @@ function cmSet(date, cid, f, v) {
   if (v == null) delete e[f]; else e[f] = v;
   if (!Object.keys(e).length) delete M[date][cid]; if (!Object.keys(M[date]).length) delete M[date];
 }
-/* 오답 프린트하는 날의 수업은 프린트 뒤에 하니까 그 전날까지의 두 회차를 써요 (요일을 안 정한 반은 예전처럼 그날까지) */
 const clHol = d => !!((S.clinic && S.clinic.hol) || {})[d];
+/* 클리닉 범위 기준은 반 이름으로 정해요. 누테: 월금1 같은 주 월요일 · 월금2 금요일 · 화목1 화요일 · 화목2 목요일 · 수토 전 주 토요일 회차까지.
+   dow = 숙제 범위(최상위·에이급·쎈)를 끊는 요일, incl = 누테에 그 요일 수업까지 넣기. 그 밖의 반(개별진도·특강)은 클리닉 전까지 최근 두 회차 */
+function clRule(cls) { const m = String((cls && cls.name) || '').match(/^\s*(월금|화목|수토)\s*([12])/); if (!m) return null; if (m[1] === '수토') return { dow: 2 }; if (m[2] === '1') return { dow: 3 }; return { dow: m[1] === '월금' ? 5 : 4, incl: true }; }
 /* 이 클리닉에서 다루는 수업 회차: 직전 클리닉의 프린트 날부터 이번 프린트 날 전까지 (반 설정의 '프린트하는 날 수업도 포함'이면 직전 프린트 날 다음 ~ 이번 프린트 날까지).
    직전 클리닉이 휴강이면 그 전 클리닉부터 이어서 한 번에 다뤄요. 기준 요일에 수업이 없으면 그 회차는 빠져요 */
 function ntSess(cls, clinic, hw) {
   if (clHol(clinic)) return [];
-  if (cls.clinicDow == null || +cls.clinicDow < 0) return lastUpTo(cls, addDays(clinic, -1), 2);
+  const R = clRule(cls); if (!R) return lastUpTo(cls, addDays(clinic, -1), 2);
   let pv = addDays(clinic, -7); for (let k = 0; k < 8 && clHol(pv); k++) pv = addDays(pv, -7);
-  const a = printDateFor(cls, pv), b = printDateFor(cls, clinic), inc = !!cls.clinicIncl && !hw; /* 숙제 범위(최상위·A급)는 프린트하는 날 수업을 빼고, 직전 프린트 날 수업부터 가져와요 (월금2: 지난 금·이번 월) */
+  const a = printDateFor(cls, pv), b = printDateFor(cls, clinic), inc = !!R.incl && !hw; /* 숙제 범위(최상위·A급)는 프린트하는 날 수업을 빼고, 직전 프린트 날 수업부터 가져와요 (월금2: 지난 금·이번 월) */
+  /* 누테는 다음 수업에서 풀이한 뒤에 클리닉에서 다뤄요: 풀이 수업이 직전 클리닉 이후 ~ 이번 클리닉 전날까지인 회차만 (휴강으로 풀이가 밀리면 다음 클리닉으로). 월금2·화목2는 그 주 수업까지 */
+  if (!hw && !R.incl) { const all = tl(cls); return all.filter((e, i) => { const nx = all.find(x => x.d > e.d); const rv = nx ? nx.d : addDays((all[i - 1] || e).d, 7); /* 시간표 마지막 수업은 평소 간격으로 다음 수업 날을 짐작해요 */ return rv >= pv && rv < clinic; }); }
   return tl(cls).filter(e => inc ? (e.d > a && e.d <= b) : (e.d >= a && e.d < b));
 }
 function lastLabel(cls, clinic) {
@@ -4888,10 +4882,9 @@ function lastLabel(cls, clinic) {
   const a = last[0], b = last[last.length - 1];
   const sep = last.length > 2 ? '~' : '·'; return last.length === 1 ? `${b.n}회` : (a.c === b.c ? `${a.n}${sep}${b.n}회` : `${cn(a.c)} ${a.n}회${sep}${cn(b.c)} ${b.n}회`);
 }
-/* 오답 프린트를 하는 요일(반 설정) 기준으로 그 클리닉에서 풀 누적테스트 회차를 계산 */
 function printDateFor(cls, clinic) {
-  if (cls.clinicDow == null || +cls.clinicDow < 0) return addDays(clinic, -1);
-  return addDays(clinic, -((dowOf(clinic) - (+cls.clinicDow) + 7) % 7));
+  const R = clRule(cls); if (!R) return addDays(clinic, -1);
+  return addDays(clinic, -((dowOf(clinic) - R.dow + 7) % 7));
 }
 const autoNt = (cls, date) => lastLabel(cls, date);
 /* 강의계획서에서 끌어온 공통 범위: 오답을 풀 두 회차의 최상위·A급 */
