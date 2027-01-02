@@ -3081,7 +3081,7 @@ function finAllCoursesHtml(cls, groups) {
   const cols = groups.flatMap(g => g.ex.map(x => ({ g, x })));
   if (!cols.length) return '<div class="card empty">등록된 총괄평가가 없어요.</div>';
   const head1 = groups.map(g => '<th colspan="' + g.ex.length + '" style="text-align:center;border-left:2px solid var(--line)">' + cn(g.c) + '</th>').join('');
-  const head2 = cols.map(({ g, x }, i) => '<th style="text-align:center;font-weight:600;' + (g.ex[0] === x ? 'border-left:2px solid var(--line)' : '') + '">' + (x.future || !x.rec ? finK(x) + '<br><span class="small muted">' + mdw(x.e.d) + '</span>' : '<button type="button" class="btn sm' + (S.ui.finPanel === x.key ? ' pri' : '') + '" style="flex-direction:column;line-height:1.3;padding:4px 10px" data-act="fin-panel" data-fk="' + esc(x.key) + '" title="눌러서 아래에 피드백·메모·문자 작업 패널 열기">' + finK(x) + '<span class="small" style="opacity:.8">' + mdw(x.e.d) + '</span></button>') + '</th>').join('');
+  const head2 = cols.map(({ g, x }, i) => '<th' + (finDday(x.e.d) ? ' class="fin-soon"' : '') + ' style="text-align:center;font-weight:600;' + (g.ex[0] === x ? 'border-left:2px solid var(--line)' : '') + '">' + (finDday(x.e.d) ? '<div><span class="pill acc">' + finDday(x.e.d) + '</span></div>' : '') + (x.future || !x.rec ? finK(x) + '<br><span class="small muted">' + mdw(x.e.d) + '</span>' : '<button type="button" class="btn sm' + (S.ui.finPanel === x.key ? ' pri' : '') + '" style="flex-direction:column;line-height:1.3;padding:4px 10px" data-act="fin-panel" data-fk="' + esc(x.key) + '" title="눌러서 아래에 피드백·메모·문자 작업 패널 열기">' + finK(x) + '<span class="small" style="opacity:.8">' + mdw(x.e.d) + '</span></button>') + '</th>').join('');
   const body = list.map((s, ri) => '<tr><td style="white-space:nowrap"><b>' + nameLk(s) + '</b></td>' + cols.map(({ g, x }, ci) => {
     const bl = g.ex[0] === x ? 'border-left:2px solid var(--line);' : '';
     if (x.future || !x.rec) return '<td class="muted small" style="text-align:center;' + bl + '">예정</td>';
@@ -3165,6 +3165,16 @@ document.addEventListener('keydown', ev => {
 });
 const clsChips = cls => `<div class="seg tabx" role="group" aria-label="반 선택">${visCls().map(c => `<button type="button" data-act="pick-cls" data-id="${c.id}" aria-pressed="${c.id === cls.id}">${esc(c.name)}</button>`).join('')}</div>`;
 const sessHead = (cls, sub, title) => `<div class="sess-top"><div><h2>${title || '수업관리'}</h2></div><div class="sess-cls">${clsChips(cls)}</div>${sub || ''}</div>`;
+/* 총괄평가 반 탭: 2주 안에 평가가 있으면 남은 날짜, 결과 문자를 안 보냈으면 편지 표시 */
+const finLeft = d => Math.round((new Date(d + 'T00:00:00Z') - new Date(S.ui.date + 'T00:00:00Z')) / 864e5);
+const finDday = d => { const n = finLeft(d); return n < 0 || n > 14 ? '' : n === 0 ? 'D-day' : 'D-' + n; };
+function finClsChips(cls) {
+  const due = finEntries().filter(x => (x.rec.resultDate || addDays(x.e.d, 1)) <= S.ui.date);
+  return `<div class="seg tabx" role="group" aria-label="반 선택">${visCls().map(c => {
+    const soon = tl(c).filter(e => { const pr = planRow(e.c, e.n); return pr && pr.fin && finDday(e.d); }).sort((a, b) => a.d.localeCompare(b.d))[0];
+    const n = due.filter(x => x.cls.id === c.id).length;
+    return `<button type="button" data-act="pick-cls" data-id="${c.id}" aria-pressed="${c.id === cls.id}">${esc(c.name)}${soon ? ` <span class="pill acc mb" title="${mdw(soon.d)} 총괄평가">${mbSvg('pen')}${finDday(soon.d)}</span>` : ''}${n ? ` <span class="pill warn mb" title="총괄 문자 미발송 ${n}건">${mbSvg('mail')}${n}</span>` : ''}</button>`; }).join('')}</div>`;
+}
 const clsPills = cls => visCls().map(c => `<button data-act="pick-cls" data-id="${c.id}" aria-pressed="${c.id === cls.id}">${esc(c.name)}</button>`).join('');
 R.session = () => R.sessionDaily();
 R.fin = () => curVisCls(S.ui.cls) ? achShell() : '<div class="card empty">반이 없어요.</div>';
@@ -8683,7 +8693,7 @@ function achShell(orig) {
   const cls = clsById(cid);
   let body = '', courseBar = '';
   if (at === 'dash') body = achOverview(cid);
-  else if (at === 'fin') body = `<div class="sess-cls">${clsChips(curVisCls(S.ui.cls))}</div>` + finView();
+  else if (at === 'fin') body = `<div class="sess-cls">${finClsChips(curVisCls(S.ui.cls))}</div>` + finView();
   else if (at === 'stu') {
     const f = S.ui.stuCls || 'all';
     const al = S.roster.students.filter(s => isLive(s) && (f === 'all' || s.cls === f)).map(s => ({ s, c: stuCns(s) })).filter(x => x.c.lv).sort((a, b) => b.c.lv - a.c.lv || a.s.name.localeCompare(b.s.name, 'ko'));
@@ -9533,6 +9543,7 @@ const hmPart = html => { const t = document.createElement('template'); t.innerHT
 const hmUnsent = date => { const out = []; liveCls().filter(c => !isIndiv(c)).forEach(c => tl(c).forEach(e => { if (e.d < date && e.d >= addDays(date, -14) && !(planRow(e.c, e.n) || {}).fin) { const r = getRec(c, e); if (!(r && r.sent)) out.push({ c, e }); } })); return out.sort((a, b) => b.e.d.localeCompare(a.e.d)); };
 /* ===== 왼쪽 메뉴 알림: 완료되지 않은 일이 있으면 메뉴 이름 옆에 떠요 ===== */
 const MB_ICO = { mail: '<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 7l9 6 9-6"/>', calOk: '<rect x="4" y="5" width="16" height="16" rx="2"/><path d="M8 3v4M16 3v4M4 10h16M9 15.5l2 2 4-4"/>', calNo: '<path d="M9 5h9a2 2 0 0 1 2 2v9M19 20a2 2 0 0 1-1 .3H6a2 2 0 0 1-2-2V7a2 2 0 0 1 1.2-1.8M8 3v4M16 3v3M4 10h6M14 10h6M3 3l18 18"/>', pen: '<path d="M4 20h4L19 9a2.8 2.8 0 0 0-4-4L4 16v4M13.5 6.5l4 4"/>', userX: '<circle cx="9" cy="7" r="4"/><path d="M3 21v-2a4 4 0 0 1 4-4h4a4 4 0 0 1 3.5 2M17 9l4 4M21 9l-4 4"/>', check: '<path d="M4 7l2 2 3-3M4 17l2 2 3-3M13 8h7M13 17h7"/>' };
+const mbSvg = ico => `<svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${MB_ICO[ico]}</svg>`;
 const mbPill = (ico, n, cls, tip) => !n ? '' : `<span class="pill ${cls} mb" title="${tip} ${n}건">${ico ? `<svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${MB_ICO[ico]}</svg>` : ''}<span class="sr-mb">${tip} </span>${n}</span>`;
 /* 홈에서 직접 체크하는 업무 (문자·결석·보강·총괄 문자는 각 메뉴 알림이 맡아요) */
 const HOME_KINDS = new Set(['print', 'review', 'range', 'weekly', 'manual', 'fixed']);
@@ -9551,7 +9562,7 @@ function menuBadge(k) {
   else if (k === 'student') h = mbPill('', cnsAlertCount(), 'bad', '상담 알림');
   return h ? `<span class="mbs">${h}</span>` : '';
 }
-(() => { if (document.getElementById('mb-css')) return; const st = document.createElement('style'); st.id = 'mb-css'; st.textContent = '#tabs .mbs{display:inline-flex;gap:3px;margin-left:auto;padding-left:3px;flex:none}#tabs .pill.mb{display:inline-flex;align-items:center;gap:2px;padding:1px 6px;font-size:11.5px;white-space:nowrap}.sr-mb{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}.todo-row{display:flex;gap:8px;align-items:center;padding:6px 0;border-top:1px solid var(--line)}.todo-row:first-of-type{border-top:0}.todo-row.done>.grow{text-decoration:line-through;opacity:.6}'; document.head.appendChild(st); })();
+(() => { if (document.getElementById('mb-css')) return; const st = document.createElement('style'); st.id = 'mb-css'; st.textContent = '.seg.tabx .pill.mb{display:inline-flex;align-items:center;gap:2px;padding:1px 6px;font-size:11.5px;margin-left:3px;vertical-align:1px}th.fin-soon{background:var(--accent-soft)!important;box-shadow:inset 0 3px var(--accent)}#tabs .mbs{display:inline-flex;gap:3px;margin-left:auto;padding-left:3px;flex:none}#tabs .pill.mb{display:inline-flex;align-items:center;gap:2px;padding:1px 6px;font-size:11.5px;white-space:nowrap}.sr-mb{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}.todo-row{display:flex;gap:8px;align-items:center;padding:6px 0;border-top:1px solid var(--line)}.todo-row:first-of-type{border-top:0}.todo-row.done>.grow{text-decoration:line-through;opacity:.6}'; document.head.appendChild(st); })();
 /* 총괄평가 10회 전 수업: 문자를 보낼 때 총괄 안내를 넣으라고 알려줘요 */
 function finNoticeHtml(rec) {
   const cls = clsById(rec.cls); if (!cls || !fxOn('review') || !fxOnCls('review', cls.id)) return '';
