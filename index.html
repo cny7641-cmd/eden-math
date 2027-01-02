@@ -2479,7 +2479,7 @@ ACT['home-task'] = b => { const k = b.dataset.k || '', d = b.dataset.d || S.ui.d
   if (k === 'bg' || k === 'makeup') S.ui.tab = 'makeup'; else if (k === 'clinic') { S.ui.cdate = d; S.ui.tab = 'clinic'; }
   else if (k === 'finres') { S.ui.date = d; if (cls) S.ui.cls = cls; S.ui.tab = 'fin'; }
   else if (k === 'absent') { S.ui.date = d; if (cls) S.ui.cls = cls; S.ui.attAll = false; S.ui.tab = 'att'; }
-  else if (['hw', 'grade', 'msg', 'finres', 'print', 'review'].includes(k)) { if (k === 'hw') S.ui.sjTab = 'lesson'; S.ui.date = d; if (cls) S.ui.cls = cls; S.ui.tab = 'session'; } else { S.ui.date = d; S.ui.tab = 'report'; }
+  else if (['hw', 'grade', 'msg', 'finres', 'print', 'review'].includes(k)) { S.ui.date = d; S.ui.sk = null; if (cls) S.ui.cls = cls; goLesson(); } else { S.ui.date = d; S.ui.tab = 'report'; }
   S.ui.arm = null; render(); window.scrollTo(0, 0); };
 function calGo(el) {
   const c = el.closest('.wcal-d[data-d]'); const d = c ? c.dataset.d : S.ui.date; const k = el.dataset.k || ''; const cls = el.dataset.cls || '';
@@ -2488,7 +2488,7 @@ function calGo(el) {
  
   else if (k === 'finres') { S.ui.date = d; if (cls) S.ui.cls = cls; S.ui.tab = 'fin'; }
   else if (k === 'absent') { S.ui.date = d; if (cls) S.ui.cls = cls; S.ui.attAll = false; S.ui.tab = 'att'; }
-  else if (['hw', 'grade', 'msg', 'finres'].includes(k)) { if (k === 'hw') S.ui.sjTab = 'lesson'; S.ui.date = d; if (cls) S.ui.cls = cls; S.ui.tab = 'session'; }
+  else if (['hw', 'grade', 'msg', 'finres'].includes(k)) { S.ui.date = d; S.ui.sk = null; if (cls) S.ui.cls = cls; goLesson(); }
   else { S.ui.date = d; S.ui.tab = 'report'; }
   S.ui.arm = null; render(); window.scrollTo(0, 0);
 }
@@ -2604,7 +2604,13 @@ ACT['task-pass'] = b => { const key = b.dataset.key; const p = S.work.pass = S.w
   const y = window.scrollY; autoCommit('work', (was ? '패스 취소: ' : '패스: ') + (b.dataset.text || '')); render(); window.scrollTo(0, y); };
 ACT['hw-toggle'] = b => { const i = S.hw.items.find(x => x.id === b.dataset.id); if (!i) return; if (!i.done) { const ps = hwSplitParts(i.range).parts; const all = ps.length && ps.every(x => i.chk && i.chk[x]); hwMark(i, ps, !all); autoCommit('hw', (all ? '숙제 완료 취소: ' : '숙제 완료 표시: ') + i.name + ' ' + i.range.slice(0, 18)); render(); return; }
   i.done = false; delete i.doneOn; noAutoCommit('hw', '숙제 완료 취소: ' + i.name + ' ' + i.range.slice(0, 18)); render(); };
-ACT['open-sess'] = b => { S.ui.cls = b.dataset.cls; S.ui.sk = b.dataset.sk; S.ui.tab = 'session'; render(); window.scrollTo(0, 0); };
+/* 수업 화면 열기: 고른 회차가 날짜 줄에 보이게 맞춰요 */
+function goLesson() {
+  S.ui.tab = 'wrap'; const cls = curVisCls(S.ui.cls); if (!cls || isIndiv(cls)) return;
+  const e = pickEntry(cls); if (!e) return; const t = tl(cls), td = todayStr(); let mid = 0; t.forEach((x, i) => { if (x.d <= td) mid = i; });
+  (S.ui.wzOff = S.ui.wzOff || {})[cls.id] = t.findIndex(x => sessKey(cls, x) === sessKey(cls, e)) - mid;
+}
+ACT['open-sess'] = b => { S.ui.cls = b.dataset.cls; S.ui.sk = b.dataset.sk; goLesson(); render(); window.scrollTo(0, 0); };
 
 /* ===== 수업관리 ===== */
 function pickEntry(cls) {
@@ -3814,7 +3820,7 @@ function applyImg(res, auto) {
   res.applied = true; S.ui.imgResult = res; commitRec(rec); render(); if (!auto) toast(`${n}명의 점수를 아래 명단 성적에 넣었어요. 이 표에서 고치면 바로 반영돼요`);
 }
 document.addEventListener('paste', ev => {
-  if (S.ui.tab !== 'session' || !IMG_LIM) return; const fs = [...(ev.clipboardData && ev.clipboardData.files || [])]; if (!fs.length) return;
+  if (!['session', 'wrap'].includes(S.ui.tab) || !IMG_LIM) return; const fs = [...(ev.clipboardData && ev.clipboardData.files || [])]; if (!fs.length) return;
   ev.preventDefault(); addPending(fs);
 });
 document.addEventListener('dragover', ev => { const d = ev.target.closest && ev.target.closest('#drop'); if (d) { ev.preventDefault(); d.classList.add('over'); } });
@@ -3823,7 +3829,7 @@ document.addEventListener('drop', ev => { const d = ev.target.closest && ev.targ
 async function initSample() {
   try { if (window.claude && claude.use) SAMPLE = await claude.use('sample'); } catch (e) { SAMPLE = null; }
   if (SAMPLE) { try { const l = await SAMPLE.limits(); IMG_LIM = l && l.images ? l.images : null; } catch (e) { IMG_LIM = null; } }
-  if (S.loaded && (S.ui.tab === 'session' || S.ui.tab === 'fin')) render();
+  if (S.loaded && ['session', 'wrap', 'fin'].includes(S.ui.tab)) render();
 }
 
 /* ===== 공통숙제 ===== */
@@ -4461,8 +4467,8 @@ function fixedCard() {
       ${f.cat === 'custom' ? `<input type="text" style="width:90px" placeholder="항목 이름" aria-label="항목 이름" data-ch="fxc" data-id="${f.id}" data-f="catTxt" value="${esc(f.catTxt || '')}">` : ''}
       <input type="text" class="grow" style="min-width:200px" placeholder="업무 내용" aria-label="업무 내용" data-ch="fxc" data-id="${f.id}" data-f="text" value="${esc(f.text || '')}"></div></td><td class="c"><button class="btn sm danger" data-act="fxc-del" data-id="${f.id}">삭제</button></td></tr>`).join('') + ghostsOf('cfg', d => d.fixedCustom, S.cfg.fixedCustom).map(f => `<tr class="done-row"><td></td><td colspan="2">${esc(f.text || '')} <span class="pill bad" style="text-decoration:none">삭제 예정</span></td><td class="c" style="text-decoration:none">${ghUndoBtn('fxc', f.id)}</td></tr>`).join('');
   const ov = Object.entries(S.work.ov || {}).filter(([k, o]) => o && (o.hide || o.text)).sort((a, b) => a[0].localeCompare(b[0]));
-  return `<section class="card stack"><div class="card-h" style="margin:0"><h3>고정업무 관리</h3><span class="sub">홈 할 일·업무 달력·메뉴 알림에 쓰는 자동 업무 · 수정, 끄기, 새로 만들기</span></div>
-    <div class="small muted">반별 수업 일정에 맞춰 날마다 자동으로 생기는 업무예요. 정규반·특강반·개별진도반별로 켜고 끌 수 있고, 특강반·개별진도반은 문구를 따로 정할 수도 있어요. 이름·항목을 바꿀 수 있고, 왼쪽 ⠿를 끌어서 순서를 바꿀 수 있어요. 순서는 홈 할 일과 달력에서 같은 날 업무가 나열되는 순서예요. 문구를 고치면 앞으로 생기는 업무와 아직 남은 업무에 모두 바뀌고, 체크를 끄면 그 종류의 업무가 더 이상 생기지 않아요. 바꾼 뒤 [저장]을 눌러야 기록돼요.</div>
+  return `<section class="card stack"><div class="card-h" style="margin:0"><h3>고정업무 관리</h3><span class="sub">업무 달력·메뉴 알림에 쓰는 자동 업무 · 수정, 끄기, 새로 만들기</span></div>
+    <div class="small muted">반별 수업 일정에 맞춰 날마다 자동으로 생기는 업무예요. 정규반·특강반·개별진도반별로 켜고 끌 수 있고, 특강반·개별진도반은 문구를 따로 정할 수도 있어요. 이름·항목을 바꿀 수 있고, 왼쪽 ⠿를 끌어서 순서를 바꿀 수 있어요. 순서는 달력에서 같은 날 업무가 나열되는 순서예요. 문구를 고치면 앞으로 생기는 업무와 아직 남은 업무에 모두 바뀌고, 체크를 끄면 그 종류의 업무가 더 이상 생기지 않아요. 바꾼 뒤 [저장]을 눌러야 기록돼요.</div>
     <div class="tbl-wrap"><table><thead><tr><th></th><th class="c">정규반</th><th class="c">특강반</th><th class="c">개별진도반</th><th>업무 이름</th><th>항목</th><th>문구</th><th></th></tr></thead><tbody>${rows}</tbody></table></div>
     <div class="card-h" style="margin:8px 0 0"><h3 style="font-size:15px">내가 만든 고정업무</h3><span class="sub">정해진 요일마다 반복돼요 (만든 날부터)</span></div>
     ${cu ? `<div class="tbl-wrap"><table><thead><tr><th>사용</th><th colspan="2">요일 · 반 · 시간 · 구분 · 항목 · 내용</th><th></th></tr></thead><tbody>${cu}</tbody></table></div>` : '<div class="muted small">아직 없어요. 아래에서 추가해 보세요. 예: 매주 월요일 "주간 계획 확인"</div>'}
@@ -9047,7 +9053,7 @@ ACT['rpt-pub'] = b => { const s = S.roster.students.find(x => x.id === b.dataset
 ACT['rpt-pub-all'] = () => { if (confirm(`${rptStudents().length}명의 ${RPT.month} 리포트를 발행할까요?`)) rptPublish(rptStudents()); };
 
 /* ===== 수업 마무리(새) — 시안 v9 시험 적용. 기존 수업관리와 같은 기록(S.sess)을 함께 써요 ===== */
-TABS.splice(TABS.findIndex(t => t[0] === 'session') + 1, 0, ['wrap', '수업관리(새)']);
+TABS.splice(TABS.findIndex(t => t[0] === 'session') + 1, 0, ['wrap', '수업관리']);
 (() => {
   const st = document.createElement('style');
   st.textContent = `
@@ -9319,7 +9325,7 @@ R.wrap = () => {
     const prev = t[cen + k - 1]; const gap = prev && prev.d < td && x.d > td ? nowMark : '';
     return gap + `<button type="button" class="wz-day${x === e ? ' cur' : ''}${x.d === td ? ' today' : ''}${Math.abs(k) > 1 ? ' far' : ''}" data-act="wz-day" data-sk="${sessKey(cls, x)}" aria-pressed="${x === e}"><b>${x.d === td ? '오늘 ' : ''}${mdw(x.d)}</b><small>${cn(x.c)} ${x.n}회</small><i></i></button>`; }).join('');
   const strip = `<div class="wz-days"><button type="button" class="wz-b" data-act="wz-off" data-v="-1" aria-label="이전 회차">‹</button>${days}<button type="button" class="wz-b" data-act="wz-off" data-v="1" aria-label="다음 회차">›</button>${off ? '<button type="button" class="wz-b" data-act="wz-off" data-v="0">오늘로</button>' : ''}</div>`;
-  const head = `<div class="sess-top"><div><h2>수업관리(새)</h2></div><div class="sess-cls wz-bar">${clsChips(cls)}<span class="grow"></span><button type="button" class="btn" data-act="wz-grid-open" title="회차별 과제 완료 체크표">✅ 과제 체크표</button></div>${strip}</div>`;
+  const head = `<div class="sess-top"><div><h2>수업관리</h2></div><div class="sess-cls wz-bar">${clsChips(cls)}<span class="grow"></span><button type="button" class="btn" data-act="wz-grid-open" title="회차별 과제 완료 체크표">✅ 과제 체크표</button></div>${strip}</div>`;
   const pop = S.ui.wzGridOpen ? `<div class="fin-pop wz-pop"><div class="fin-pop-bg" data-act="wz-grid-close"></div><div class="fin-pop-box"><div class="row" style="margin-bottom:10px"><span class="grow"></span><button class="btn sm" type="button" data-act="wz-grid-close">닫기 ✕</button></div>${wzGrid(cls, e, rec)}</div></div>` : '';
   try { __hwSp = hwSplit(); } catch (err) { }
   const W = wzState(cls, rec); const s = Math.min(3, wzStep(rec));
@@ -9428,7 +9434,7 @@ const attName = (cid, sid) => (attStus(cid).find(x => x.id === sid) || {}).name 
 const attNoteUI = (id, memo, attrs) => S.ui.attNote === id
   ? `<input type="text" class="att-note" data-ch="att-note" ${attrs} value="${esc(memo || '')}" placeholder="메모 입력 후 Enter">`
   : `<button type="button" class="wz-b att-pen" data-act="att-note" data-id="${esc(id)}" title="${memo ? esc(memo) : '메모 추가'}">${memo ? '📝' : '✎'}</button>`;
-/* 보여줄 수업일: 수업관리(새)처럼 가운데 날짜 앞뒤 3회. ‹ › 로 넘기고 날짜를 누르면 가운데로 와요 */
+/* 보여줄 수업일: 수업관리처럼 가운데 날짜 앞뒤 3회. ‹ › 로 넘기고 날짜를 누르면 가운데로 와요 */
 const attWin = cls => { const t = isIndiv(cls) ? attIDays(cls).map(d => ({ d })) : tl(cls), td = todayStr(); let mid = 0; t.forEach((x, i) => { if (x.d <= td) mid = i; });
   const off = (S.ui.attOff = S.ui.attOff || {})[cls.id] || 0; const cen = Math.max(0, Math.min(t.length - 1, mid + off));
   return { t, mid, off, cen, days: t.slice(Math.max(0, cen - 3), cen + 4) }; };
@@ -9459,7 +9465,7 @@ R.att = () => {
   const shownP = L.filter(x => x.e.d <= td && (!attSent(x.cls, x.e, x.s, x.r) || sentOn(x) === td));
   const pend = shownP.filter(x => !attSent(x.cls, x.e, x.s, x.r)); const fut = L.filter(x => x.e.d > td);
   const lo = addDays(td, -7); const newP = shownP.filter(x => x.e.d >= lo), oldP = shownP.filter(x => x.e.d < lo);
-  /* 머리글은 수업관리(새)와 같은 반 탭 모양 */
+  /* 머리글은 수업관리와 같은 반 탭 모양 */
   const tab = (id, on, name, cc) => `<button type="button" data-act="att-cls" data-c="${id}"${cc == null ? '' : ` data-cc="${cc}"`} aria-pressed="${on}">${esc(name)}</button>`;
   const head = `<div class="sess-top"><div><h2>출결관리</h2></div><div class="sess-cls wz-bar"><div class="seg tabx" role="group" aria-label="반 선택">${list0.map(c => tab(c.id, !all && c.id === cls.id, c.name, clsCc(c.id))).join('')}${tab('all', all, '전체 반')}</div></div></div>`;
   const line = x => `<div class="att-row${x.e.d <= td && attSent(x.cls, x.e, x.s, x.r) ? ' sent' : ''}">${cchip(x.cls.id)}${nameLk(x.s)}<span>${mdw(x.e.d)}</span><span class="pill ${x.v === 'abs' ? 'bad' : 'warn'}">${x.v === 'abs' ? (x.e.d > td ? '결석 예정' : '결석') : '미응시'}</span>${x.r && x.r.memo ? `<span class="small muted">${esc(x.r.memo)}</span>` : ''}${x.e.d > td ? '' : attSendBtn(x.cls, x.e, x.s, x.r)}</div>`;
@@ -9533,10 +9539,13 @@ ACT['att-send'] = b => {
 const hmOrigHome = R.home, hmOrigReport = R.report;
 { const i = TABS.findIndex(t => t[0] === 'report'); if (i >= 0) TABS.splice(i, 1); delete TAB_GRP.home;
   const st = document.createElement('style');
-  st.textContent = '.hm{display:grid;grid-template-columns:minmax(270px,2fr) minmax(0,3fr);gap:14px;align-items:start}.hm>*{min-width:0}.hm-l,.hm-r{display:flex;flex-direction:column;gap:8px}@media(max-width:1000px){.hm{grid-template-columns:minmax(0,1fr)}}'
-    + '.hm-al{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;padding-bottom:12px;margin-bottom:4px;border-bottom:2px solid var(--line)}.hm-al button{border:0;border-radius:14px;padding:8px 2px;font:inherit;color:inherit;cursor:pointer;display:flex;flex-direction:column;align-items:center;line-height:1.3;background:var(--hb)}.hm-al button b{font-size:22px;color:var(--hi)}.hm-al button span{font-size:12px}.hm-al button[aria-pressed=true]{outline:2px solid var(--ink)}'
-    + '.hm-c{display:block;width:100%;text-align:left;border:1px solid var(--line);background:var(--surface);border-radius:12px;padding:10px 12px;font:inherit;color:inherit;cursor:pointer}.hm-c[aria-pressed=true]{border-color:var(--accent);box-shadow:inset 3px 0 var(--accent);background:var(--accent-soft)}.hm-c .t{display:flex;gap:8px;align-items:center}.hm-c .t b:last-child{margin-left:auto;font-size:17px}.hm-c .s{display:block;font-size:12.5px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}'
-    + '.hm-r .cal-two,.hm-r .rp-2col{grid-template-columns:minmax(0,1fr)}.hm-r .cal-r{position:static}.hm-r .pits{display:flex;flex-direction:column}';
+  st.textContent = '.hm-al{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-bottom:12px}.hm-al button{border:0;border-radius:14px;padding:8px;font:inherit;color:inherit;cursor:pointer;display:flex;justify-content:center;align-items:center;gap:10px;line-height:1.3;background:var(--hb)}.hm-al button b{font-size:22px;color:var(--hi)}.hm-al button span{font-size:14px}'
+    + '.hm3{display:grid;grid-template-columns:minmax(0,48fr) minmax(0,27fr) minmax(0,25fr);gap:12px;align-items:start}.hm3>div{display:flex;flex-direction:column;gap:12px;min-width:0}'
+    + '.hm3 .cal-sec .card-h .sub{display:none}.hm3 .cal-sec .cal-two{grid-template-columns:minmax(0,1fr)}.hm3 .cal-sec .wcal-d,.hm3 .cal-sec .wcal-d.mon{aspect-ratio:auto;height:98px;align-self:stretch}.hm3 .cal-r{position:static;scroll-margin:12px}'
+    + '.hm3 .hm-memo .pits{display:flex;flex-direction:column}.hm3 .hm-memo .card-h .sub{font-size:0}.hm3 .hm-memo .pit-legend{gap:4px}.hm3 .hm-memo .pit-legend input:placeholder-shown{width:0;min-width:0;padding:0;border:0}.hm3 .hm-memo .pit-lg:hover input:placeholder-shown,.hm3 .hm-memo .pit-legend input:focus{width:56px;padding:0 2px}'
+    + '.hm3 .cd-days{display:block;margin:0}.hm3 .cd-day{display:flex;flex-direction:row;gap:8px;align-items:flex-start;min-height:0;border:0;border-top:1px solid var(--line);border-radius:0;padding:5px 0;background:none}.hm3 .cd-day.today{background:var(--accent-soft);border-radius:8px;padding-left:6px}.hm3 .cd-dh{flex:0 0 80px;white-space:nowrap;border:0;padding:3px 0 0;margin:0;background:none}.hm3 .cd-evs{flex:1;min-width:0;display:flex;flex-direction:column;gap:3px}.hm3 .cd-ev{width:100%;margin:0}'
+    + '@media(max-width:1500px){.hm3{grid-template-columns:minmax(0,3fr) minmax(0,2fr)}.hm3>div:first-child{grid-row:span 2}.hm3>div:last-child{grid-column:2}}'
+    + '@media(max-width:1000px){.hm3{grid-template-columns:minmax(0,1fr)}.hm3>div:first-child{grid-row:auto}.hm3>div:last-child{grid-column:auto}.hm-al{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}}';
   document.head.appendChild(st);
 }
 const hmPart = html => { const t = document.createElement('template'); t.innerHTML = html; return t.content; };
@@ -9545,17 +9554,13 @@ const hmUnsent = date => { const out = []; liveCls().filter(c => !isIndiv(c)).fo
 const MB_ICO = { mail: '<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 7l9 6 9-6"/>', calOk: '<rect x="4" y="5" width="16" height="16" rx="2"/><path d="M8 3v4M16 3v4M4 10h16M9 15.5l2 2 4-4"/>', calNo: '<path d="M9 5h9a2 2 0 0 1 2 2v9M19 20a2 2 0 0 1-1 .3H6a2 2 0 0 1-2-2V7a2 2 0 0 1 1.2-1.8M8 3v4M16 3v3M4 10h6M14 10h6M3 3l18 18"/>', pen: '<path d="M4 20h4L19 9a2.8 2.8 0 0 0-4-4L4 16v4M13.5 6.5l4 4"/>', userX: '<circle cx="9" cy="7" r="4"/><path d="M3 21v-2a4 4 0 0 1 4-4h4a4 4 0 0 1 3.5 2M17 9l4 4M21 9l-4 4"/>', check: '<path d="M4 7l2 2 3-3M4 17l2 2 3-3M13 8h7M13 17h7"/>' };
 const mbSvg = ico => `<svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${MB_ICO[ico]}</svg>`;
 const mbPill = (ico, n, cls, tip) => !n ? '' : `<span class="pill ${cls} mb" title="${tip} ${n}건">${ico ? `<svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${MB_ICO[ico]}</svg>` : ''}<span class="sr-mb">${tip} </span>${n}</span>`;
-/* 홈에서 직접 체크하는 업무 (문자·결석·보강·총괄 문자는 각 메뉴 알림이 맡아요) */
-const HOME_KINDS = new Set(['print', 'review', 'range', 'weekly', 'manual', 'fixed']);
-const hmTodoList = date => openTasksUpTo(date).filter(t => HOME_KINDS.has(t.kind) && !t.ghost && (!taskDone(t) || keepToday(t)) && (!taskPassed(t) || (S.work.passOn || {})[t.key] === todayStr())).sort((a, b) => (a.date === date ? 0 : 1) - (b.date === date ? 0 : 1) || a.date.localeCompare(b.date));
 const mbAbs = date => attList().filter(x => x.v === 'abs' && x.e.d <= date && x.e.d >= addDays(date, -14) && !attSent(x.cls, x.e, x.s, x.r)).length;
 const mbUndated = () => BG().filter(x => !x.done && !x.d && S.roster.students.some(s => s.id === x.sid && isLive(s))).length;
 const mbExamSoon = date => liveCls().reduce((n, c) => n + tl(c).filter(e => { const pr = planRow(e.c, e.n); return pr && pr.fin && e.d >= date && e.d <= addDays(date, 14); }).length, 0);
 const mbFinDue = date => finEntries().filter(x => (x.rec.resultDate || addDays(x.e.d, 1)) <= date).length;
 function menuBadge(k) {
   const d = S.ui.date; let h = '';
-  if (k === 'home') h = mbPill('check', hmTodoList(d).filter(t => t.date < d && !taskDone(t)).length, 'warn', '밀린 업무');
-  else if (k === 'wrap') h = mbPill('mail', hmUnsent(d).length, 'warn', '수업 문자 미발송');
+  if (k === 'wrap') h = mbPill('mail', hmUnsent(d).length, 'warn', '수업 문자 미발송');
   else if (k === 'att') h = mbPill('userX', mbAbs(d), 'bad', '결석 안내 안 한 학생');
   else if (k === 'makeup') h = mbPill('calOk', bgAlertCount(), 'bad', '당일 보강') + mbPill('calNo', mbUndated(), 'warn', '보강 일정 미정');
   else if (k === 'fin') h = mbPill('pen', mbExamSoon(d), 'acc', '2주 내 총괄평가') + mbPill('mail', mbFinDue(d), 'warn', '총괄 문자 미발송');
@@ -9568,48 +9573,45 @@ function finNoticeHtml(rec) {
   const cls = clsById(rec.cls); if (!cls || !fxOn('review') || !fxOnCls('review', cls.id)) return '';
   return planRows(rec.c).filter(r => r.fin && r.n - 10 >= 1 && rec.n === r.n - 10).map(f => { const fe = tl(cls).find(x => x.c === rec.c && x.n === f.n); return `<div class="banner small" role="status"><b>이번 문자에 ${esc(f.blk || '기본')}총괄 안내를 넣어 주세요</b>${fe ? ` · 평가 ${mdw(fe.d)}` : ''}</div>`; }).join('');
 }
-const hmList = (title, rows) => `<section class="card"><h3>${title}</h3>${rows.join('') || '<div class="empty">없어요 🎉</div>'}</section>`;
 R.report = () => { S.ui.tab = 'home'; S.ui.hm = 'cal'; return R.home(); };
+/* 홈: 알림 4개 + 3열(업무 달력 | 메모 | 초등관 일정·오답이음). 날짜를 누르면 달력 아래에 그날 업무가 나와요 */
+const hmClsDate = date => { let cd = date; while (dowOf(cd) !== 6) cd = addDays(cd, -1); return cd; };
 R.home = () => {
-  const date = S.ui.date; const sec = S.ui.hm && S.ui.hm !== 'class' && S.ui.hm !== 'work' ? S.ui.hm : 'cal';
-  const todo = hmTodoList(date); const left0 = todo.filter(t => !taskDone(t)); const late = left0.filter(t => t.date < date).length;
-  const today = classToday(date); const unsent = hmUnsent(date);
-  let bgL = []; try { bgL = BG().filter(x => !x.done && x.d === bgRef() && S.roster.students.some(s => s.id === x.sid)); } catch (e) { }
-  let cd = date; while (dowOf(cd) !== 6) cd = addDays(cd, -1); let ab = []; try { ab = clAbsList(cd); } catch (e) { }
+  const date = S.ui.date; const unsent = hmUnsent(date);
+  let ab = []; try { ab = clAbsList(hmClsDate(date)); } catch (e) { }
   let cnsN = 0; try { cnsN = cnsAlertCount(); } catch (e) { }
   let bgN = 0; try { bgN = bgAlertCount(); } catch (e) { }
   let dcL = []; try { dcL = dcList(date); } catch (e) { console.error(e); }
-  const al = (k, ico, lab, n, p) => `<button type="button" data-act="hm" data-v="${k}" aria-pressed="${sec === k}" style="--hb:var(--p${p}b);--hi:var(--p${p}i)"><i aria-hidden="true" style="font-style:normal">${ico}</i><b>${n}</b><span>${lab}</span></button>`;
-  const card = (k, title, n, sub, extra) => `<button type="button" class="hm-c" data-act="hm" data-v="${k}" aria-pressed="${sec === k}"><span class="t"><b>${title}</b>${extra || ''}<b>${n}</b></span>${[].concat(sub).map(x => `<span class="s">${x}</span>`).join('')}</button>`;
-  let campN = 0, campSub = '등록된 반이 없어요';
-  if (S.campus && S.campus.classes.length) { const { from, to, lab } = cdSpan(date); const ev = []; S.campus.classes.forEach(k => tl(k).forEach(e => { if (e.d < from || e.d > to) return; const pr = planRow(e.c, e.n); if (e.n === 1) ev.push(e.d); if (pr && pr.fin) ev.push(e.d); })); campN = ev.length; ev.sort(); campSub = ev.length ? `${lab} · 다음 ${mdw(ev[0])}` : `${lab} · 개강·총괄 없음`; }
-  const notes = (S.work.notes || []).filter(n => !n.done);
-  const inbN = rptCfg().SUPABASE_URL ? inbNewCount() : 0;
-  const left = `<div class="hm-al">${al('unsent', '✉️', '문자 미발송', unsent.length, 4)}${al('bg', '🔁', '보강', bgN, 3)}${al('clabs', '🙋', '클리닉 결석', ab.length, 1)}${al('cns', '📈', '상담 알림', cnsN, 5)}</div>
-    ${card('cal', '업무 달력', left0.length ? '할 일 ' + left0.length : +date.slice(5, 7) + '월', left0.length ? left0.slice(0, 3).map(t => '· ' + esc(t.text)) : '날짜를 눌러 업무 보기·추가', (late ? `<span class="pill bad">지난 것 ${late}</span>` : '') + (dcL.length ? `<span class="pill warn">점검 ${dcL.length}</span>` : ''))}
-    ${card('camp', '초등관 개강·총괄', campN + '건', esc(campSub))}
-    ${card('memo', '메모', notes.length + '건', notes.length ? esc(String(notes[0].text).split('\n')[0]) : '새 메모 붙이기')}
-    ${card('oe', '오답이음 연결', inbN ? '대기 ' + inbN : '', WN.err ? '마지막 전송 실패' : '명단 받기 · 받은 분석 확인')}`;
-  let right = '';
-  if (sec === 'cal') {
-    const c = hmPart(hmOrigHome()).querySelector('.cal-sec');
-    const row = t => { const done = taskDone(t); return `<div class="todo-row${done ? ' done' : ''}"><input type="checkbox" aria-label="완료" data-ch="task" data-key="${esc(t.key)}" data-text="${esc(t.text)}"${done ? ' checked' : ''}>${t.cls ? cchip(t.cls) : ''}<span class="grow">${esc(t.text)}</span>${t.date < date ? `<span class="pill warn">${md(t.date)} 밀림</span>` : ''}<button class="btn sm" data-act="task-pass" data-key="${esc(t.key)}" data-text="${esc(t.text)}">${taskPassed(t) ? '패스 취소' : '패스'}</button></div>`; };
-    right = `<section class="card"><div class="card-h"><h3>할 일</h3><span class="sub">${left0.length}건</span><span class="grow"></span><button class="btn sm" data-act="copy-report">보고 내용 복사</button></div>${todo.map(row).join('') || '<div class="empty">남은 업무가 없어요 🎉</div>'}</section>` + (c ? c.outerHTML : '') + dcHtml(dcL);
-  }
-  else if (sec === 'camp') right = campDash(date) || '<section class="card empty">초등관에 등록된 반이 없어요.</section>';
-  else if (sec === 'memo') right = memoCard();
-  else if (sec === 'oe') right = oeCard();
-  else if (sec === 'unsent') right = hmList('문자 미발송 · 어제까지 최근 2주', unsent.map(x => `<div class="hrow">${cchip(x.c.id)}<b>${x.e.n}회</b><span class="grow small muted">${mdw(x.e.d)}</span><button class="btn sm" data-act="open-sess" data-cls="${x.c.id}" data-sk="${sessKey(x.c, x.e)}">문자 확인</button></div>`));
-  else if (sec === 'bg') right = hmList('오늘 처리할 보강', bgL.map(x => { const s = S.roster.students.find(y => y.id === x.sid); return `<div class="hrow">${cchip(s.cls)}${nameLk(s)}<span class="grow small muted">${esc(x.why || '')}</span><button class="btn sm" data-act="tab" data-k="makeup">보강 열기</button></div>`; }));
-  else if (sec === 'clabs') right = hmList(`클리닉 결석 · ${md(cd)}`, ab.map(x => `<div class="hrow">${cchip(x.s.cls)}${nameLk(x.s)}<span class="grow small muted">${x.st === 'need' || x.st === 'late' ? '보강 필요' : '보강 연결됨'}</span><button class="btn sm" data-act="home-cl" data-d="${cd}">클리닉 열기</button></div>`));
-  else if (sec === 'cns') { const L = S.roster.students.filter(isLive).map(s => ({ s, c: stuCns(s) })).filter(x => x.c.lv).sort((a, b) => b.c.lv - a.c.lv); right = hmList('상담 알림 · 지연·임박', L.map(x => `<div class="hrow">${cchip(x.s.cls)}${nameLk(x.s)}<span class="grow small muted">${esc(x.c.al.map(a => a.t).join(' / '))}</span><button class="btn sm" data-act="stu-open" data-id="${x.s.id}">상담 보기</button></div>`)); }
+  const al = (k, ico, lab, n, p) => `<button type="button" data-act="hm-go" data-v="${k}" title="${lab} 화면으로 이동" style="--hb:var(--p${p}b);--hi:var(--p${p}i)"><i aria-hidden="true" style="font-style:normal">${ico}</i><b>${n}</b><span>${lab}</span></button>`;
+  const cal = hmPart(hmOrigHome()).querySelector('.cal-sec');
+  if (cal && !S.ui.calSel) { const r = cal.querySelector('.cal-r'); if (r) r.remove(); }
+  const camp = hmPart(campDash(date) || '<section class="card empty">초등관에 등록된 반이 없어요.</section>').firstElementChild;
+  camp.querySelectorAll('.cd-day').forEach(d => { const w = document.createElement('div'); w.className = 'cd-evs'; d.querySelectorAll(':scope>.cd-ev').forEach(x => w.appendChild(x)); d.appendChild(w); });
+  let oe = ''; try { oe = oeCard(); } catch (e) { console.error(e); }
   return `<div class="row" style="gap:10px;align-items:baseline;margin-bottom:10px"><h2 style="margin:0">홈 · ${md(date)}(${DOW[dowOf(date)]})</h2><span class="small muted">${esc(helloLine())}</span></div>
-    <div class="hm"><div class="hm-l">${left}</div><div class="hm-r">${right}</div></div>`;
+    <div class="hm-al">${al('unsent', '✉️', '문자 미발송', unsent.length, 4)}${al('bg', '🔁', '보강', bgN, 3)}${al('clabs', '🙋', '클리닉 결석', ab.length, 1)}${al('cns', '📈', '상담 알림', cnsN, 5)}</div>
+    <div class="hm3"><div>${cal ? cal.outerHTML : ''}${dcHtml(dcL)}</div><div class="hm-memo">${memoCard()}</div><div>${camp.outerHTML}${oe}</div></div>`;
 };
-ACT['hm'] = b => { S.ui.hm = b.dataset.v; S.ui.hmMore = 0; render(); };
-ACT['hm-more'] = () => { S.ui.hmMore = (S.ui.hmMore || 30) + 50; const y = window.scrollY; render(); window.scrollTo(0, y); };
+/* 알림 숫자를 누르면 관련 화면으로 이동해요 */
+ACT['hm-go'] = b => {
+  const k = b.dataset.v;
+  if (k === 'unsent') {
+    const x = hmUnsent(S.ui.date)[0]; S.ui.tab = 'wrap';
+    if (x) { const t = tl(x.c), td = todayStr(); let mid = 0; t.forEach((y, i) => { if (y.d <= td) mid = i; }); S.ui.cls = x.c.id; S.ui.sk = sessKey(x.c, x.e); (S.ui.wzOff = S.ui.wzOff || {})[x.c.id] = t.findIndex(y => sessKey(x.c, y) === S.ui.sk) - mid; }
+  } else if (k === 'bg') S.ui.tab = 'makeup';
+  else if (k === 'clabs') { S.ui.cdate = hmClsDate(S.ui.date); S.ui.tab = 'clinic'; }
+  else { S.ui.tab = 'student'; S.ui.achTab = 'stu'; S.ui.stuView = 'list'; S.ui.stuCls = 'all'; S.ui.achCls = 'all'; }
+  S.ui.arm = null; render(); window.scrollTo(0, 0);
+};
+/* 달력 날짜: 누르면 아래에 그날 업무, 같은 날짜를 다시 누르면 닫혀요 */
+const hmPick = ACT['cal-pick'];
+ACT['cal-pick'] = b => {
+  const el = b.closest('[data-d]'); const d = b.dataset.d || (el && el.dataset.d);
+  if (S.ui.tab === 'home' && d && S.ui.calSel === d) { S.ui.calSel = null; render(); return; }
+  hmPick(b); const r = document.querySelector('.hm3 .cal-r'); if (r) r.scrollIntoView({ block: 'nearest' });
+};
 /* 왼쪽 메뉴에서 홈을 누르면 업무 달력부터 */
-document.addEventListener('click', e => { if (e.target.closest && e.target.closest('#tabs [data-k="home"]')) { S.ui.hm = 'cal'; S.ui.hmMore = 0; } }, true);
+document.addEventListener('click', e => { if (e.target.closest && e.target.closest('#tabs [data-k="home"]')) { S.ui.hm = 'cal'; S.ui.calSel = null; } }, true);
 
 /* ===== Ctrl+F: 학생·반·화면 바로 찾기 (창이 열린 채 한 번 더 누르면 브라우저 찾기) ===== */
 (() => {
@@ -9639,10 +9641,10 @@ document.addEventListener('click', e => { if (e.target.closest && e.target.close
 
 /* ===== 메뉴 통합: 학생관리(반관리·성적) · 초등관운영(강의계획서) · 총괄평가 분리 ===== */
 {
-  const lab = { student: '학생관리', campus: '초등관운영' };
-  const order = ['home', 'session', 'wrap', 'att', 'clinic', 'makeup', 'fin', 'student', 'campus', 'pay', 'set'];
+  const lab = { student: '학생관리', campus: '초등관운영', session: '수업관리(이전)' };
+  const order = ['home', 'wrap', 'att', 'clinic', 'makeup', 'fin', 'student', 'campus', 'pay', 'set', 'session'];
   const keep = order.map(k => TABS.find(t => t[0] === k)).filter(Boolean).map(t => [t[0], lab[t[0]] || t[1]]);
-  TABS.splice(0, TABS.length, ...keep); delete TAB_GRP.sched; TAB_GRP.student = '관리';
+  TABS.splice(0, TABS.length, ...keep); delete TAB_GRP.sched; TAB_GRP.student = '관리'; TAB_GRP.wrap = '수업'; TAB_GRP.session = '보관';
   const st = document.createElement('style');
   st.textContent = '.sm-tabs{align-items:flex-start}.cl-sticky .sm-tabs{flex-basis:100%;position:static;padding-top:0}.camp-sticky .sj-nav{position:static}.camp-sticky>.row{align-items:flex-start}'
     + '.cp-top .cd-days{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));align-items:start}.cp-top{margin-bottom:12px}.kc-ev{display:inline-block;border-radius:99px;padding:0 7px;font-size:11.5px;font-weight:700;margin:1px 2px 0 0}.kc-ev.fin{background:#fbebd0;color:#8a5300}.kc-ev.open{background:#dfe7f2;color:#2f4a7a}';
@@ -9682,7 +9684,7 @@ ACT['cp-view'] = b => { const v = b.dataset.v; S.ui.campCls = null; S.ui.campArm
 /* 왼쪽 메뉴에서 학생관리를 누르면 반관리부터 */
 document.addEventListener('click', e => { if (e.target.closest && e.target.closest('#tabs [data-k="student"]')) S.ui.smMenu = true; }, true);
 
-/* ===== 수업관리(새): 개별진도반 (날짜별 해야 할 일 + 학생별 기록) ===== */
+/* ===== 수업관리: 개별진도반 (날짜별 해야 할 일 + 학생별 기록) ===== */
 (() => { const st = document.createElement('style');
   st.textContent = '.wi-todo{display:flex;flex-wrap:wrap;gap:8px;align-items:center}.wi-chip{border:1px solid var(--line);border-radius:99px;padding:5px 12px;font:inherit;font-size:13px;font-weight:700;background:var(--surface);color:var(--ink)}.wi-chip.need{background:#fbebd0;border-color:#e8c98a;color:#8a5300}.wi-chip.ok{color:var(--muted);font-weight:600}button.wi-chip{cursor:pointer}'
     + '.wz-att thead th{text-align:center!important;vertical-align:middle!important}.wz-att tbody td:nth-child(n+4){text-align:center}.wz-att .wz-ck{justify-content:center}.wz-att .wz-und{align-items:center!important}.wz-att .wz-und .wz-grp{text-align:center}.wz-att .wz-und .wz-grp>div{display:flex;flex-direction:column;align-items:center}.wz-att td .wz-chip{text-align:center!important}.wz-att .wz-sep{align-self:stretch;text-align:center}.wz-att th+th,.wz-att td+td{border-left:1px solid color-mix(in srgb,var(--ink) 14%,transparent)}.wz-att tbody td:nth-child(2),.wz-att tbody td:nth-child(3){background:color-mix(in srgb,var(--accent) 6%,transparent)}.wz-att .wz-stg .wz-send{border:0!important;background:none!important;box-shadow:none;border-radius:0;min-width:0;padding:2px 3px;font-weight:400;font-size:12.5px;color:var(--muted)}.wz-att .wz-stg .wz-send::before{content:"☐";font-size:16px;margin-right:3px;vertical-align:-1px}.wz-att .wz-stg .wz-send.on{color:var(--good,#1b7a4b)!important;font-weight:700}.wz-att .wz-stg .wz-send.on::before{content:"☑"}.wz-att .wz-b[data-act=wz-memo]{border:0;background:none;box-shadow:none;min-width:0;padding:2px 3px;font-size:14px;color:var(--muted)}.wz-att .wz-gw{display:inline-flex;width:124px;box-sizing:border-box;justify-content:center}.wz-att .wz-seg.wz-gw .wz-b{flex:1;padding-inline:0}.wz-att .wz-stg .wz-mm{grid-column:2/4;grid-row:2;display:flex;align-items:center;min-width:0}.wz-att .wz-stg .wz-mm .wz-memo[type=text]{width:100%;margin:0;box-sizing:border-box}.wz-att .wz-und .wz-grp{flex-direction:column;align-items:center;gap:4px;align-self:stretch}.wz-att .wz-und .wz-grp>small{order:-1;align-self:stretch;justify-content:center;border-left:0;border-top:1px dashed var(--line);padding:3px 0 0;margin-top:4px}.tbl-wrap.yh-all{max-height:none!important;overflow-y:visible!important}#cld-detail.cl-drawer{position:static;max-height:none;overflow:visible}.wz-att td.wz-note .wz-memo[type=text]{width:100%;margin:0;box-sizing:border-box;font-size:13px;padding:6px 8px}.wz-wide-ok .wz-att thead th{top:calc((var(--topH,0px) + var(--wzTopH,0px)) / var(--wzz,1))!important}.wz-send2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:14px;align-items:start}.wz-left{min-width:0;display:flex;flex-direction:column;gap:12px}.wz-side{display:flex;flex-direction:column;gap:12px;min-width:0;position:sticky;top:calc(var(--topH,0px) + var(--wzTopH,0px) + 8px)}@media (max-width:1000px){.wz-send2{grid-template-columns:minmax(0,1fr)}.wz-side{position:static}}.ttc-wrap{padding:0;overflow-x:auto}.ttc{width:100%;min-width:760px;table-layout:fixed;border-collapse:collapse}.ttc th,.ttc td{border:1px solid var(--line);vertical-align:top}.ttc th{background:var(--surface2);padding:6px;text-align:center}.ttc td{padding:6px 7px;height:80px;font-size:13px}.ttc td.out{background:var(--surface2)}.ttc td.out .ttc-d>span{color:var(--muted)}.ttc td.today{box-shadow:inset 0 0 0 2px var(--accent)}.ttc-d{display:flex;justify-content:space-between;gap:4px;font-weight:700;margin-bottom:4px}.ttc-d small{font-weight:400;color:var(--bad,#b3261e)}.ttc-e{display:flex;align-items:center;gap:5px;padding:2px 0;white-space:nowrap;overflow:hidden}.ttc-e.gap{border-top:1px dashed var(--line);margin-top:3px;padding-top:4px}.ttc-c{min-width:30px;text-align:center}.ttc-e small{color:var(--muted);overflow:hidden;text-overflow:ellipsis}.ttc-open,.ttc-end{font-size:10px;border-radius:4px;padding:0 4px;background:rgba(60,150,70,.15);color:#2f7d38}.ttc-end{background:rgba(190,50,40,.13);color:#b3261e}.ttc-n{margin-left:auto;font-variant-numeric:tabular-nums}section.card.ops-one{padding:0!important;overflow:hidden;gap:0}.ops-top,.ops-fil{display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:16px 20px 12px}.ops-fil{padding-top:0}.ops-mon{display:inline-flex;align-items:center;gap:4px;margin-left:8px}.ops-mon input{width:150px}.ops-empty{padding:24px;text-align:center}.ops-chip{gap:4px;padding:4px 10px;border:1px solid var(--line);border-radius:999px;cursor:pointer}.ops-chip.on{background:var(--accent-soft)}.ops-one .ttc-wrap,.ops-one .ops-scroll{margin:0 20px 20px;border:1px solid var(--line);border-radius:10px}.ops-one .ttc{border-style:hidden}.ops-one .ops-empty{margin-bottom:8px}.ops-scroll{overflow-x:auto}.ops-tb{width:100%;border-collapse:collapse}.ops-tb thead th{background:var(--surface2);padding:8px 12px;text-align:left;white-space:nowrap}.ops-tb tbody td{padding:8px 12px;border-bottom:1px solid var(--line)}.ops-tb tbody:last-child tr:last-child td{border-bottom:0}.ops-tb tr.ops-c th{background:var(--cb);color:var(--ci);text-align:left;font-size:15px;padding:10px 14px;border-top:12px solid var(--surface)}.ops-tb tr.ops-c small{margin-left:10px;font-weight:500;font-size:12px}.ops-cn{font-weight:800}.ops-tb tr.ops-g td{padding:12px 12px 6px;border-bottom:1px solid var(--line)}.ops-tb tbody.up-flash td{background:var(--accent-soft)}.cd .cd-days{gap:14px 0}.cd .cd-days+.cd-days{margin-top:8px}.cd .cd-day{border:0;border-top:2px solid var(--line);border-radius:0;background:none;padding:6px 10px;gap:2px}.cd .cd-day.today{border-top-color:var(--accent);background:var(--accent-soft)}.cd .cd-day .cd-ev{border:0;background:none;padding:3px 2px}.cd .cd-day .cd-ev:hover{background:var(--accent-soft)}.board .bcol{display:grid;grid-template-rows:subgrid;grid-row:span 3;align-content:start;row-gap:8px}.board .brun,.board .bup{display:flex;flex-direction:column;gap:8px;min-width:0;align-self:start}.board .bup{margin-top:16px}.wz-att tbody td{vertical-align:top!important}.wz-att .wz-ck{min-height:30px}.wz-att .wz-ck{flex:none}.wz-att tbody td:first-child{line-height:30px}.wz-att tbody td:first-child .small{line-height:1.3}.wz-att tbody td:first-child button,.wz-att tbody td:first-child a{vertical-align:middle}.wz-att .wz-seg.wz-stg .wz-b:not(.wz-send),.wz-att .wz-seg.wz-gw .wz-b,.wz-att .pill.wz-gw{height:30px;box-sizing:border-box}.wz-att .pill.wz-gw{align-items:center}.wz-att td.wz-note .wz-memo[type=text]{height:30px;min-height:0;padding-block:0}.wz-att .wz-und .wz-sep+.wz-grp>small{border-top:0;margin-top:0;padding-top:0}.wi-list{display:flex;flex-direction:column}.wi-row{display:grid;grid-template-columns:150px 96px repeat(3,minmax(0,1fr));gap:10px;padding:10px 0;border-top:1px solid var(--line);align-items:start}.wi-row>.wi-ac{align-self:stretch;display:flex;justify-content:center;align-items:flex-start;border-left:1px solid var(--line);border-right:1px solid var(--line)}.wi-row.hd>span:nth-child(2){text-align:center}.wi-row.hd{border-top:0;padding:0 0 6px;font-size:12px;font-weight:700;color:var(--muted)}.wi-row textarea{width:100%;box-sizing:border-box}.wi-who{display:flex;flex-direction:column;gap:6px;align-items:flex-start}.wi-att{min-width:64px;border:1px solid var(--line);border-radius:8px;padding:5px 10px;font:inherit;font-size:13px;font-weight:700;background:var(--surface);color:var(--muted);cursor:pointer}.wi-att.in{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}.wi-att.abs{background:#b0302a;border-color:#b0302a;color:#fff}.wi-prev{font-size:12px;color:var(--muted);white-space:pre-line}'
@@ -9705,7 +9707,7 @@ function wzInd(cls) {
     const prev = all[cen + k - 1]; const gap = prev && prev < today && x > today ? nowMark : '';
     return gap + `<button type="button" class="wz-day${x === d ? ' cur' : ''}${x === today ? ' today' : ''}${Math.abs(k) > 1 ? ' far' : ''}" data-act="wi-day" data-d="${x}" aria-pressed="${x === d}"><b>${x === today ? '오늘 ' : ''}${mdw(x)}</b><small>${sub(x)}</small><i></i></button>`; }).join('');
   const strip = `<div class="wz-days"><button type="button" class="wz-b" data-act="wz-off" data-v="-1" aria-label="이전 날짜">‹</button>${days}<button type="button" class="wz-b" data-act="wz-off" data-v="1" aria-label="다음 날짜">›</button>${off || picked ? '<button type="button" class="wz-b" data-act="wi-day" data-d="">오늘로</button>' : ''}</div>`;
-  const head = `<div class="sess-top"><div><h2>수업관리(새)</h2></div><div class="sess-cls wz-bar">${clsChips(cls)}<span class="grow"></span><button type="button" class="btn" data-act="ind-roster" data-id="${cls.id}" title="회차별 명단(출석 체크표)">✅ 회차별 명단</button></div>${strip}</div>`;
+  const head = `<div class="sess-top"><div><h2>수업관리</h2></div><div class="sess-cls wz-bar">${clsChips(cls)}<span class="grow"></span><button type="button" class="btn" data-act="ind-roster" data-id="${cls.id}" title="회차별 명단(출석 체크표)">✅ 회차별 명단</button></div>${strip}</div>`;
   if (!d || !stus.length) return head + '<div class="card empty">학생이나 수업 날짜가 없어요. 학생관리 > 반관리에서 확인해 주세요.</div>';
   const past = d <= today; const inr = came(d); const absent = stus.filter(s => abs[attIKey(s.id, d)]); const listed = stus.filter(s => a.m[attIKey(s.id, d)] || abs[attIKey(s.id, d)]);
   const who = inr;
