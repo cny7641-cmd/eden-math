@@ -1336,7 +1336,7 @@ function autoTasksRaw(date) {
   liveCls().forEach(cls => {
     curFxCls = cls; const e = entryOn(cls, date);
     if (e) {
-      push('print', `${date}|print|${cls.id}`, fxT('print', { 반: cls.name, 회: e.n }), { cls: cls.id });
+      if (!(planRow(e.c, e.n) || {}).fin) push('print', `${date}|print|${cls.id}`, fxT('print', { 반: cls.name, 회: e.n }), { cls: cls.id });
       push('grade', `${date}|grade|${cls.id}`, fxT('grade', { 반: cls.name, 회: e.n }), { cls: cls.id, rec: sessKey(cls, e) });
       const rec = getRec(cls, e);
       if (rec) Object.values(rec.r || {}).forEach(x => { if (stOf(x) === 'abs' && x.name) push('absent', `${date}|abs|${cls.id}|${x.name}`, fxT('absent', { 이름: x.name, 회: e.n }), { cls: cls.id }); });
@@ -1359,7 +1359,7 @@ function autoTasksRaw(date) {
   if (dowOf(date) === 6) push('weekly', `${date}|weekly`, fxT('weekly', {}));
   /* 보강 관리의 항목 → 주간업무 (클리닉 결석=클리닉보강, 선생님 지정=추가보강). 날짜가 없으면 결석한 날에 남아 있어요 */
   BG().forEach(x => { if ((x.d || x.from) !== date) return; const st = S.roster.students.find(y => y.id === x.sid); if (!st) return;
-    out.push({ kind: 'bg', key: 'bg|' + x.id, date, text: `${st.name} 보강${x.d ? (bgTime(x) ? ' ' + bgTime(x) : '') : ' (날짜 미정)'}${x.memo ? ' · ' + x.memo : ''}`, cls: st.cls, auto: true, bid: x.id, why: x.why }); });
+    out.push({ kind: 'bg', key: 'bg|' + x.id, date, text: `${st.name} 보강${x.d ? (bgTime(x) ? ' ' + bgTime(x) : '') : ' (날짜 미정)'}${x.memo ? ' · ' + x.memo : ''}`, cls: st.cls, auto: true, bid: x.id, why: x.why, nodate: !x.d }); });
   (S.work.manual || []).filter(m => m.date === date).forEach(m => out.push({ kind: 'manual', key: 'm|' + m.id, date, text: manualText(m), cls: m.cls, auto: false, mid: m.id, grp: m.grp || 'day', cat: m.cat, catTxt: m.catTxt, color: m.color }));
   /* 내가 만든 고정업무 (요일마다 반복) */
   (S.cfg.fixedCustom || []).forEach(f => { if (f.off || !(f.dows || []).includes(dowOf(date)) || (f.from && date < f.from)) return;
@@ -1682,9 +1682,9 @@ function render() {
   const root = $('#app');
   if (S.locked) { $('#view').innerHTML = `<div class="card empty"><h2>이 페이지는 편집 권한이 있는 계정으로 열어야 해요</h2><p>학생 정보가 들어 있어서 소유자만 볼 수 있어요.</p></div>`; return; }
   const bt = $('.brand b'), bs = $('.brand span'); if (bt) bt.textContent = S.cfg.brand.title; if (bs) bs.textContent = S.cfg.brand.sub;
-  if (S.ui.tab === 'report') { S.ui.tab = 'home'; S.ui.hm = 'work'; }
+  if (S.ui.tab === 'report') { S.ui.tab = 'home'; S.ui.hm = 'cal'; }
   if (S.ui.smMenu) { S.ui.smMenu = false; if (S.ui.tab === 'student') S.ui.tab = 'roster'; }
-  $('#tabs').innerHTML = TABS.map(([k, l], i) => { let bd = ''; if (k === 'student') { try { const n = cnsAlertCount(); if (n) bd = ` <span class="pill bad" style="margin-left:2px">${n}</span>`; } catch (e) { } } if (k === 'fin') { try { const n = finPending(); if (n) bd += ` <span class="pill warn" style="margin-left:2px">${n}</span>`; } catch (e) { } } if (k === 'makeup') { try { const n = bgAlertCount(); if (n) bd = ` <span class="pill bad" style="margin-left:2px">${n}</span>`; } catch (e) { } } return `${TAB_GRP[k] ? `<div class="tg" aria-hidden="true">${TAB_GRP[k]}</div>` : ''}<button class="tab" role="tab" data-tc="${i % 6}" aria-selected="${S.ui.tab === k || (k === 'student' && S.ui.tab === 'roster') || (k === 'campus' && S.ui.tab === 'sched')}" data-act="tab" data-k="${k}"><span class="ti" aria-hidden="true">${TAB_ICON[k] || '•'}</span><span class="tl">${l}</span>${bd}</button>`; }).join('');
+  $('#tabs').innerHTML = TABS.map(([k, l], i) => { let bd = ''; try { bd = menuBadge(k); } catch (e) { } return `${TAB_GRP[k] ? `<div class="tg" aria-hidden="true">${TAB_GRP[k]}</div>` : ''}<button class="tab" role="tab" data-tc="${i % 6}" aria-selected="${S.ui.tab === k || (k === 'student' && S.ui.tab === 'roster') || (k === 'campus' && S.ui.tab === 'sched')}" data-act="tab" data-k="${k}"><span class="ti" aria-hidden="true">${TAB_ICON[k] || '•'}</span><span class="tl">${l}</span>${bd}</button>`; }).join('');
   const di = $('#date'); if (di && di.value !== S.ui.date) di.value = S.ui.date;
   const keepY = window.scrollY, keepH = $('#view').offsetHeight; $('#view').style.minHeight = keepH + 'px';
   if (S.ui.tab !== 'pay') { S.ui.payOk = false; S.ui.payPwChg = false; S.ui.payPwErr = ''; }
@@ -2302,7 +2302,7 @@ R.home = () => {
     ${top.length ? top.map(homeTodoRow).join('') : '<div class="empty">처리할 업무가 없어요 🎉</div>'}
     ${open.length > top.length ? `<div class="small muted">그 밖에 ${open.length - top.length}건 · <a href="#" data-act="tab" data-k="report">업무보고에서 전체 보기</a></div>` : ''}</section>${campDash(date) || '<div></div>'}${memoCard()}</div>
   ${(() => { try { return oeCard(); } catch (e) { return ''; } })()}
-  <section class="card cal-sec"><div class="card-h"><h3>업무 달력</h3>${(() => { const ym = calYmOf(date); return `<button class="btn sm" data-act="cal-mon" data-n="-1" aria-label="이전 달">‹</button><b>${ym.slice(0, 4)}년 ${+ym.slice(5, 7)}월</b><button class="btn sm" data-act="cal-mon" data-n="1" aria-label="다음 달">›</button><button class="btn sm" data-act="cal-mon" data-n="0">이번 달</button>`; })()}<span class="sub">업무를 누르면 관련 화면으로 이동해요 (보강→보강, 클리닉→클리닉, 그 외→업무보고)</span><span class="grow"></span></div>
+  <section class="card cal-sec"><div class="card-h"><h3>업무 달력</h3>${(() => { const ym = calYmOf(date); return `<button class="btn sm" data-act="cal-mon" data-n="-1" aria-label="이전 달">‹</button><b>${ym.slice(0, 4)}년 ${+ym.slice(5, 7)}월</b><button class="btn sm" data-act="cal-mon" data-n="1" aria-label="다음 달">›</button><button class="btn sm" data-act="cal-mon" data-n="0">이번 달</button>`; })()}<span class="sub">업무를 누르면 관련 화면으로 이동해요 (보강→보강, 총괄→총괄평가, 결석→출결관리)</span><span class="grow"></span></div>
     ${(() => { const sel = S.ui.calSel || date; return `<div class="cal-two"><div class="cal-l">${weekCalHtml(date, sel)}</div><div class="cal-r">${calDayList(sel)}</div></div>`; })()}</section></div>`;
 };
 
@@ -2456,7 +2456,7 @@ ACT['rp-edit'] = b => { const k = b.dataset.k; if (S.ui.rpEdit === 'up' && S.wor
 const CAL_HIDE = new Set(['msg', 'clinic', 'range', 'weekly']);  /* 매주 반복되는 정례 업무는 달력에서 뺌 */
 function calItems(d) {
   const ghosts = ghostManual(d, d);
-  return autoTasks(d).filter(t => !ROUTINE.has(t.kind) && !CAL_HIDE.has(t.kind)).concat(ghosts);
+  return autoTasks(d).filter(t => !ROUTINE.has(t.kind) && !CAL_HIDE.has(t.kind) && !t.nodate).concat(ghosts); /* 날짜를 안 정한 보강은 달력에 안 띄워요 */
 }
 const mvBtn = (kind, id, key, d) => `<button class="wcal-x" data-act="cal-mv" data-kind="${kind}" data-id="${esc(id)}" data-key="${esc(key)}" data-d="${d}" aria-label="날짜 변경" title="날짜 변경">📅</button>`;
 function moveTask(kind, id, key, from, nd) {
@@ -2478,7 +2478,8 @@ const calYmOf = date => (S.ui.calYm && S.ui.calFor === date) ? S.ui.calYm : date
 ACT['home-task'] = b => { const k = b.dataset.k || '', d = b.dataset.d || S.ui.date, cls = b.dataset.cls || '';
   if (k === 'bg' || k === 'makeup') S.ui.tab = 'makeup'; else if (k === 'clinic') { S.ui.cdate = d; S.ui.tab = 'clinic'; }
   else if (k === 'finres') { S.ui.date = d; if (cls) S.ui.cls = cls; S.ui.tab = 'fin'; }
-  else if (['hw', 'grade', 'msg', 'absent', 'finres', 'print', 'review'].includes(k)) { if (k === 'hw') S.ui.sjTab = 'lesson'; S.ui.date = d; if (cls) S.ui.cls = cls; S.ui.tab = 'session'; } else { S.ui.date = d; S.ui.tab = 'report'; }
+  else if (k === 'absent') { S.ui.date = d; if (cls) S.ui.cls = cls; S.ui.attAll = false; S.ui.tab = 'att'; }
+  else if (['hw', 'grade', 'msg', 'finres', 'print', 'review'].includes(k)) { if (k === 'hw') S.ui.sjTab = 'lesson'; S.ui.date = d; if (cls) S.ui.cls = cls; S.ui.tab = 'session'; } else { S.ui.date = d; S.ui.tab = 'report'; }
   S.ui.arm = null; render(); window.scrollTo(0, 0); };
 function calGo(el) {
   const c = el.closest('.wcal-d[data-d]'); const d = c ? c.dataset.d : S.ui.date; const k = el.dataset.k || ''; const cls = el.dataset.cls || '';
@@ -2486,7 +2487,8 @@ function calGo(el) {
   else if (k === 'clinic') { S.ui.cdate = d; S.ui.tab = 'clinic'; }
  
   else if (k === 'finres') { S.ui.date = d; if (cls) S.ui.cls = cls; S.ui.tab = 'fin'; }
-  else if (['hw', 'grade', 'msg', 'absent', 'finres'].includes(k)) { if (k === 'hw') S.ui.sjTab = 'lesson'; S.ui.date = d; if (cls) S.ui.cls = cls; S.ui.tab = 'session'; }
+  else if (k === 'absent') { S.ui.date = d; if (cls) S.ui.cls = cls; S.ui.attAll = false; S.ui.tab = 'att'; }
+  else if (['hw', 'grade', 'msg', 'finres'].includes(k)) { if (k === 'hw') S.ui.sjTab = 'lesson'; S.ui.date = d; if (cls) S.ui.cls = cls; S.ui.tab = 'session'; }
   else { S.ui.date = d; S.ui.tab = 'report'; }
   S.ui.arm = null; render(); window.scrollTo(0, 0);
 }
@@ -2496,13 +2498,13 @@ document.addEventListener('click', e => { const t = e.target; if (!t.closest || 
 /* 달력 아래: 선택한 날짜의 업무 목록 — 업무 추가 · 수정(내용·날짜·반) · 삭제(되돌리기) · 완료 체크 */
 function calDayList(date) {
   const its = calItems(date).filter(t => !t.ghost);
-  const lab = t => ({ bg: '보강 열기', makeup: '보강 열기', clinic: '클리닉 열기', hw: '수업관리 열기', msg: '문자 확인', absent: '수업 기록', grade: '수업 기록', finres: '총괄 문자' })[t.kind] || '업무보고';
+  const lab = t => ({ bg: '보강 열기', makeup: '보강 열기', clinic: '클리닉 열기', hw: '수업관리 열기', msg: '문자 확인', absent: '출결 열기', grade: '수업 기록', finres: '총괄 문자' })[t.kind] || '';
   const clsOpts = sel => `<option value="">반 없음</option>` + liveCls().map(c => `<option value="${c.id}"${c.id === sel ? ' selected' : ''}>${esc(c.name)}</option>`).join('');
   const passB = t => { const ps = taskPassed(t); return (ps ? '<span class="pill">패스</span> ' : '') + `<button class="btn sm" data-act="task-pass" data-key="${esc(t.key)}" data-text="${esc(t.text)}" title="이 업무를 하지 않고 넘겨요">${ps ? '패스 취소' : '패스'}</button>`; };
   const row = t => { const done = taskDone(t); const chk = `<input type="checkbox" data-ch="task" data-key="${esc(t.key)}" data-text="${esc(t.text)}" aria-label="완료"${done ? ' checked' : ''}>`;
     if (t.kind === 'manual') { const m = (S.work.manual || []).find(x => x.id === t.mid); if (!m) return '';
       return `<div class="hrow" style="flex-wrap:wrap;gap:6px">${chk}${catChip(t)}<input type="text" class="grow" style="min-width:200px${done ? ';text-decoration:line-through;opacity:.6' : ''}" aria-label="업무 내용" data-ch="cal-mt" data-id="${esc(m.id)}" value="${esc(m.text || '')}" placeholder="업무 내용"><input type="date" style="width:150px" aria-label="날짜" data-ch="cal-md" data-id="${esc(m.id)}" value="${esc(m.date || date)}"><select style="width:auto" aria-label="반" data-ch="cal-mc" data-id="${esc(m.id)}">${clsOpts(m.cls)}</select>${passB(t)}<button class="btn sm danger" data-act="cal-del" data-id="${esc(m.id)}" aria-label="업무 삭제">삭제</button></div>`; }
-    return `<div class="hrow" style="flex-wrap:wrap;gap:6px">${chk}${catChip(t)}${t.cls ? cchip(t.cls) : ''}<span class="grow"${done ? ' style="text-decoration:line-through;opacity:.6"' : ''}>${esc(t.text)}</span><button class="btn sm" data-act="home-task" data-k="${esc(t.kind || '')}" data-cls="${esc(t.cls || '')}" data-d="${date}">${lab(t)}</button>${passB(t)}${t.kind === 'bg' ? '' : `<button class="btn sm" data-act="cal-hide" data-key="${esc(t.key)}" title="이 날 이 자동 업무를 숨겨요">숨기기</button>`}</div>`; };
+    return `<div class="hrow" style="flex-wrap:wrap;gap:6px">${chk}${catChip(t)}${t.cls ? cchip(t.cls) : ''}<span class="grow"${done ? ' style="text-decoration:line-through;opacity:.6"' : ''}>${esc(t.text)}</span>${lab(t) ? `<button class="btn sm" data-act="home-task" data-k="${esc(t.kind || '')}" data-cls="${esc(t.cls || '')}" data-d="${date}">${lab(t)}</button>` : ''}${passB(t)}${t.kind === 'bg' ? '' : `<button class="btn sm" data-act="cal-hide" data-key="${esc(t.key)}" title="이 날 이 자동 업무를 숨겨요">숨기기</button>`}</div>`; };
   return `<div class="stack" style="margin-top:12px;gap:8px"><div class="row"><b>${mdw(date)} 업무 ${its.length}건</b></div>
     <form class="row" data-form="cal-new" autocomplete="off" style="gap:8px;align-items:flex-end;flex-wrap:wrap"><div class="field grow" style="min-width:220px"><label for="cn-t">업무 추가</label><input id="cn-t" type="text" placeholder="업무 내용 (예: 학부모 안내 문자 발송)"></div><div class="field" style="width:160px"><label for="cn-d">날짜</label><input id="cn-d" type="date" value="${date}"></div><div class="field" style="width:130px"><label for="cn-c">반 (선택)</label><select id="cn-c">${clsOpts('')}</select></div><button class="btn pri" type="submit">추가</button></form>
     ${its.length ? its.map(row).join('') : '<div class="muted small">이 날 업무가 없어요.</div>'}</div>`;
@@ -2697,7 +2699,7 @@ function msgsHtml(rec) {
   return list.map(s => {
     const m = buildMsg(rec, s.id); const open = S.ui.openMsgs[s.id] === true; const cp = !!(S.ui.msgCopied || {})[rec.id + '|' + s.id];
     return `<details data-msg="${s.id}" class="${cp ? 'copied' : ''}" ${open ? 'open' : ''} style="border:1px solid var(--line);border-radius:8px;padding:8px 12px;margin-bottom:8px">
-      <summary><span style="display:inline-flex;gap:10px;align-items:center;flex-wrap:wrap">${S.ui.acaOpen ? `<input type="checkbox" class="aca-sel" data-ch="aca-sel" data-sid="${s.id}" ${((S.ui.acaSel || {})[rec.id] || {})[s.id] !== false ? 'checked' : ''} aria-label="${esc(s.name)} ACA 예약 대상" title="ACA로 보낼 학생" style="width:auto;height:auto">` : ''}<b style="min-width:3.2em">${esc(s.name)}</b><button class="btn sm ${cp ? 'done' : 'pri'}" data-act="copy-msg" data-sid="${s.id}" aria-label="${esc(s.name)} 문자 복사">${cp ? '복사됨 ✓' : '문자 복사'}</button>${m.absent ? '<span class="pill">결석·미응시 양식</span>' : ''} ${m.missing.map(x => `<span class="pill warn">${x} 확인</span>`).join(' ')}</span></summary>
+      <summary><span style="display:inline-flex;gap:10px;align-items:center;flex-wrap:wrap">${S.ui.acaOpen === 'L' ? `<input type="checkbox" class="aca-sel" data-ch="aca-sel" data-sid="${s.id}" ${((S.ui.acaSel || {})[rec.id] || {})[s.id] !== false ? 'checked' : ''} aria-label="${esc(s.name)} ACA 예약 대상" title="ACA로 보낼 학생" style="width:auto;height:auto">` : ''}<b style="min-width:3.2em">${esc(s.name)}</b><button class="btn sm ${cp ? 'done' : 'pri'}" data-act="copy-msg" data-sid="${s.id}" aria-label="${esc(s.name)} 문자 복사">${cp ? '복사됨 ✓' : '문자 복사'}</button>${m.absent ? '<span class="pill">결석·미응시 양식</span>' : ''} ${m.missing.map(x => `<span class="pill warn">${x} 확인</span>`).join(' ')}</span></summary>
       <textarea class="msg" rows="${Math.min(30, Math.max(8, m.text.split('\n').length + 1))}" data-ch="msg-edit" data-sid="${s.id}" aria-label="${esc(s.name)} 문자 내용 (직접 수정 가능)" style="margin-top:8px;width:100%;font:inherit;line-height:1.55">${esc(m.text)}</textarea>
       <div class="row small muted" style="margin-top:4px">${m.edited ? '<span class="pill warn">직접 수정함</span> 점수·진도를 바꿔도 이 문자는 자동으로 안 바뀌어요. <button class="btn sm" data-act="msg-reset" data-sid="' + s.id + '">자동 문구로 되돌리기</button>' : '내용을 직접 고칠 수 있어요. 고친 내용이 복사돼요.'}</div></details>`;
   }).join('');
@@ -2830,9 +2832,10 @@ function finFootHtml(rec, sid) {
   const r = rec.r[sid] || {}; const m = buildFinMsg(rec, sid);
   return m.edited ? '<span class="pill warn">직접 수정함</span> 점수·피드백을 바꿔도 이 문자는 자동으로 안 바뀌어요. <button class="btn sm" data-act="fin-msg-reset" data-sid="' + sid + '">자동 문구로 되돌리기</button>' : '내용을 직접 고칠 수 있어요. 고친 내용이 복사돼요.';
 }
+const acaFinBtn = key => `<button type="button" class="btn sm pri" data-act="aca-open" data-ak="${esc(key)}" aria-expanded="${S.ui.acaOpen === key}" title="ACA [SMS발송]에 학부모 문자를 예약으로 넣어요">ACA 예약 보내기</button>`;
 function finMsgsHtml(key, rec) {
   return recStudents(rec).map(s => { const m = buildFinMsg(rec, s.id); const dk = key + '|' + s.id; const cp = !!(S.ui.fmsgCopied || {})[dk];
-    return `<details data-fmsg="${esc(dk)}" class="${cp ? 'copied' : ''}" ${S.ui.openFin && S.ui.openFin[dk] === true ? 'open' : ''} style="border:1px solid var(--line);border-radius:8px;padding:8px 12px"><summary><span style="display:inline-flex;gap:10px;align-items:center;flex-wrap:wrap"><b style="min-width:3.2em">${nameLk(s)}</b><button class="btn sm ${cp ? 'done' : 'pri'}" data-act="fin-copy" data-sid="${s.id}" data-fk="${esc(key)}" aria-label="${esc(s.name)} 문자 복사">${cp ? '복사됨 ✓' : '문자 복사'}</button>${m.absent ? '<span class="pill">결석·미응시 양식</span>' : ''} ${m.missing.map(x => `<span class="pill warn">${x} 확인</span>`).join(' ')}</span></summary>
+    return `<details data-fmsg="${esc(dk)}" class="${cp ? 'copied' : ''}" ${S.ui.openFin && S.ui.openFin[dk] === true ? 'open' : ''} style="border:1px solid var(--line);border-radius:8px;padding:8px 12px"><summary><span style="display:inline-flex;gap:10px;align-items:center;flex-wrap:wrap">${S.ui.acaOpen === key ? `<input type="checkbox" class="aca-sel" data-ch="aca-sel" data-sid="${s.id}" ${((S.ui.acaSel || {})[rec.id + '|fin'] || {})[s.id] !== false ? 'checked' : ''} aria-label="${esc(s.name)} ACA 예약 대상" title="ACA로 보낼 학생" style="width:auto;height:auto">` : ''}<b style="min-width:3.2em">${nameLk(s)}</b><button class="btn sm ${cp ? 'done' : 'pri'}" data-act="fin-copy" data-sid="${s.id}" data-fk="${esc(key)}" aria-label="${esc(s.name)} 문자 복사">${cp ? '복사됨 ✓' : '문자 복사'}</button>${m.absent ? '<span class="pill">결석·미응시 양식</span>' : ''} ${m.missing.map(x => `<span class="pill warn">${x} 확인</span>`).join(' ')}</span></summary>
       <textarea class="msg" rows="${Math.min(24, Math.max(8, m.text.split('\n').length + 1))}" data-ch="fin-msg" data-fk="${esc(key)}" data-sid="${s.id}" aria-label="${esc(s.name)} 결과 문자 (직접 수정 가능)" style="margin-top:8px;width:100%;font:inherit;line-height:1.55">${esc(m.text)}</textarea>
       <div class="row small muted" style="margin-top:4px" data-ffoot="${esc(dk)}">${finFootHtml(rec, s.id)}</div></details>`; }).join('');
 }
@@ -2882,7 +2885,7 @@ function finGroupHtml(cls, g, gi, rt) {
   const sends = g.ex.filter(x => !x.future && (S.ui.finSend || {})[x.key]).map(x => `<div class="fin-x stack" data-fk="${esc(x.key)}"><div class="row"><b>${x.name} 결과 문자</b><span class="small muted">(${list.length}명)</span><span class="grow"></span>
       <label class="small row" style="gap:6px">발송일 <select data-ch="fin-rday" data-fk="${esc(x.key)}" style="width:auto"><option value="">선택</option>${days(x)}</select></label>
       <label class="row small" style="gap:6px"><input type="checkbox" data-ch="fin-sent" data-fk="${esc(x.key)}" ${x.rec.fsent ? 'checked' : ''}> 발송 완료${x.rec.fsent && x.rec.fsentOn ? ` (${md(x.rec.fsentOn)})` : ''}</label><button class="btn sm" type="button" data-act="fin-send" data-fk="${esc(x.key)}">접기 ▲</button></div>
-    <div class="row" style="gap:6px"><button class="btn sm" type="button" data-act="msg-all" data-v="1">모두 펼치기</button><button class="btn sm" type="button" data-act="msg-all" data-v="0">모두 접기</button><span class="small muted">학생별 문자는 접힌 채 시작해요</span></div><div class="stack" id="fm-${esc(x.key)}">${finMsgsHtml(x.key, x.rec)}</div></div>`).join('');
+    <div class="row" style="gap:6px"><button class="btn sm" type="button" data-act="msg-all" data-v="1">모두 펼치기</button><button class="btn sm" type="button" data-act="msg-all" data-v="0">모두 접기</button><span class="small muted">학생별 문자는 접힌 채 시작해요</span><span class="grow"></span>${acaFinBtn(x.key)}</div>${acaPanel(acaFinX(x.key, x.rec))}<div class="stack" id="fm-${esc(x.key)}">${finMsgsHtml(x.key, x.rec)}</div></div>`).join('');
   return `<section class="card stack fin-g" id="fg-${esc(cls.id)}-${esc(g.c)}"><div class="card-h" style="margin:0"><h3>${cchip(cls.id)} ${cn(g.c)}과정 총괄</h3><span class="sub">${cn(g.c)}과정만 ${FIN_Q}문항 · 문항당 1점 · ${FIN_Q}점 만점</span></div>
     <div class="fin-scroll"><div class="fin-grid" style="--nx:${nx}"><div class="fr fh"><div class="fn">학생</div>${head}</div><div class="fr fsub"><div class="fn"></div>${g.ex.map((x, j) => `<div class="fxs" data-j="${j}" data-k="${finK(x)}"><span>점수</span><span>피드백</span><span>메모</span></div>`).join('')}<div class="fxs"></div></div>${rows}<div class="fr ft"><div class="fn small muted">반 · 전체<br>평균·최고</div>${foot}</div></div></div>
     <div class="row" style="gap:8px;flex-wrap:wrap;align-items:flex-start">${g.ex.filter(x => !x.future).map(x => `<button class="btn${(S.ui.finSend || {})[x.key] ? ' pri' : ''}" type="button" data-act="fin-send" data-fk="${esc(x.key)}" aria-expanded="${!!(S.ui.finSend || {})[x.key]}">${(S.ui.finSend || {})[x.key] ? '▲' : '▼'} ${finK(x)}총괄 문자${x.rec.fsent ? ' ✓' : ''}</button>`).join('')}<span class="grow"></span>${rt || ''}</div>
@@ -3043,7 +3046,7 @@ function finPanelHtml(cls, g, x) {
     <div class="fin-x stack" data-fk="${k}"><div class="row"><b>${x.name} 결과 문자</b><span class="small muted">(${list.length}명)</span><span class="grow"></span>
       <label class="small row" style="gap:6px">발송일 <select data-ch="fin-rday" data-fk="${k}" style="width:auto"><option value="">선택</option>${days}</select></label>
       <label class="row small" style="gap:6px"><input type="checkbox" data-ch="fin-sent" data-fk="${k}" ${rec.fsent ? 'checked' : ''}> 발송 완료${rec.fsent && rec.fsentOn ? ` (${md(rec.fsentOn)})` : ''}</label></div>
-      <div class="row" style="gap:6px"><button class="btn sm" type="button" data-act="msg-all" data-v="1">모두 펼치기</button><button class="btn sm" type="button" data-act="msg-all" data-v="0">모두 접기</button></div><div class="stack" id="fm-${k}">${finMsgsHtml(x.key, rec)}</div></div></div></section>`;
+      <div class="row" style="gap:6px"><button class="btn sm" type="button" data-act="msg-all" data-v="1">모두 펼치기</button><button class="btn sm" type="button" data-act="msg-all" data-v="0">모두 접기</button><span class="grow"></span>${acaFinBtn(x.key)}</div>${acaPanel(acaFinX(x.key, rec))}<div class="stack" id="fm-${k}">${finMsgsHtml(x.key, rec)}</div></div></div></section>`;
 }
 (() => { if (document.getElementById('fin-panel-css')) return; const st = document.createElement('style'); st.id = 'fin-panel-css'; st.textContent = '.fp-card{border-top:4px solid var(--accent)}.fp-card[data-k="기본"]{border-top-color:var(--k0i)}.fp-card[data-k="심화"]{border-top-color:var(--k1i)}.fp-h{display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center;justify-content:space-between}.fp-tbl{table-layout:fixed;width:100%}.fp-tbl th{text-align:left;font-size:12px;color:var(--muted);font-weight:600}.fp-tbl td{vertical-align:top;padding:8px 8px;border-top:1px solid var(--line)}.fp-n{white-space:nowrap;font-weight:700;padding-top:14px!important}.fp-s{padding-top:12px!important;font-size:17px}.fp-t{width:100%;box-sizing:border-box;font:inherit;line-height:1.5;min-height:3.4em;field-sizing:content;max-height:12em;resize:vertical}'; document.head.appendChild(st); })();
 function finOpenAllMsgs(key) { const c = finCtxKey(key); if (!c) return; S.ui.openFin = S.ui.openFin || {}; recStudents(c.rec).forEach(s => { delete S.ui.openFin[key + '|' + s.id]; }); } /* 패널을 열 때 학생별 문자는 접힌 채 시작 */
@@ -3135,7 +3138,7 @@ CH['fin-tot'] = el => {
 CH['fin-memo'] = el => { const { rec } = finCtx(el); const r = resOf(rec, el.dataset.sid, stuName(el.dataset.sid)); r.fmemo = el.value; commitRec(rec, finDesc(rec, '메모 입력')); finUpdate(el.dataset.fk, true); };
 CH['fin-fb'] = el => { const { rec } = finCtx(el); const r = resOf(rec, el.dataset.sid, stuName(el.dataset.sid)); r.ffb = el.value; commitRec(rec, finDesc(rec, '피드백 입력')); finUpdate(el.dataset.fk); };
 CH['fin-sent'] = el => { const { rec } = finCtx(el); rec.fsent = el.checked; if (el.checked) rec.fsentOn = todayStr(); else delete rec.fsentOn; commitRec(rec, finDesc(rec, el.checked ? '결과 문자 발송 완료' : '발송 완료 해제')); render(); };
-CH['fin-rday'] = el => { const { rec } = finCtx(el); rec.resultDate = el.value; commitRec(rec, finDesc(rec, '결과 발송일')); };
+CH['fin-rday'] = el => { const { rec } = finCtx(el); rec.resultDate = el.value; if (S.ui.acaW) delete S.ui.acaW[rec.id + '|fin']; S.ui.acaOk = false; setTimeout(() => acaRefresh(el.closest('[data-fk]') ? el.closest('[data-fk]').dataset.fk : ''), 0); commitRec(rec, finDesc(rec, '결과 발송일')); };
 CH['fin-all'] = el => { S.ui.finAll = el.checked; render(); };
 CH['fin-msg'] = el => {
   const { rec, key } = finCtx(el); const sid = el.dataset.sid; const r = resOf(rec, sid, stuName(sid)); delete r.fmsg; const auto = buildFinMsg(rec, sid).auto; const v = el.value.replace(/\s+$/g, '');
@@ -3247,8 +3250,8 @@ R.sessionDaily = () => {
 
   <section id="sj-msg" class="card stack sj-sec"${sjT !== 'test' ? ' style="display:none"' : ''}><div class="card-h" style="margin:0"><h3>학부모 문자</h3>
       <div class="row"><button class="btn sm" type="button" data-act="msg-all" data-v="1">모두 펼치기</button><button class="btn sm" type="button" data-act="msg-all" data-v="0">모두 접기</button><label class="row" style="gap:6px"><input type="checkbox" data-ch="flag" data-f="written" ${rec.written ? 'checked' : ''}> 작성 완료</label>
-      <button class="btn sm pri" type="button" data-act="aca-open" aria-expanded="${!!S.ui.acaOpen}" title="ACA [SMS발송]에 학부모 문자를 예약으로 넣어요">ACA 예약</button>${rec.sent ? `<span class="pill good">발송 완료${rec.sentOn ? ' ' + md(rec.sentOn) : ''}</span> <button class="btn sm" type="button" data-act="aca-mark" data-v="0">완료 해제</button>` : '<button class="btn sm" type="button" data-act="aca-mark" data-v="1" title="ACA를 쓰지 않고 직접 보낸 경우">직접 발송함 표시</button>'}</div></div>
-    ${acaPanel(rec)}<div id="msgs">${msgsHtml(rec)}</div></section></div>`;
+      <button class="btn sm pri" type="button" data-act="aca-open" aria-expanded="${S.ui.acaOpen === 'L'}" title="ACA [SMS발송]에 학부모 문자를 예약으로 넣어요">ACA 예약</button>${rec.sent ? `<span class="pill good">발송 완료${rec.sentOn ? ' ' + md(rec.sentOn) : ''}</span> <button class="btn sm" type="button" data-act="aca-mark" data-v="0">완료 해제</button>` : '<button class="btn sm" type="button" data-act="aca-mark" data-v="1" title="ACA를 쓰지 않고 직접 보낸 경우">직접 발송함 표시</button>'}</div></div>
+    ${finNoticeHtml(rec)}${acaPanel(acaX(''))}<div id="msgs">${msgsHtml(rec)}</div></section></div>`;
 };
 ACT['pick-cls'] = b => { S.ui.cls = b.dataset.id; S.ui.indI = null; S.ui.sk = null; S.ui.imgResult = null; PENDING.length = 0; render(); };
 CH['pick-sess'] = el => { S.ui.sk = el.value; S.ui.imgResult = null; PENDING.length = 0; render(); };
@@ -3285,7 +3288,7 @@ async function acaGetDir(ask) {
   } catch (e) { ACAH.ok = false; return null; }
 }
 const acaBytes = t => { let n = 0; for (const ch of String(t || '').replace(/\n/g, '\r\n')) n += ch.charCodeAt(0) > 127 ? 2 : 1; return n; };
-function acaWhen(rec) { const w = (S.ui.acaW = S.ui.acaW || {}); if (!w[rec.id]) { let d = addDays(rec.d || todayStr(), 1); if (new Date(d + 'T15:00:00') <= new Date()) d = addDays(todayStr(), 1); w[rec.id] = { d, t: '15:00' }; } return w[rec.id]; }
+function acaWhen(x) { const w = (S.ui.acaW = S.ui.acaW || {}); if (!w[x.id]) { let d = x.defDate; if (new Date(d + 'T15:00:00') <= new Date()) d = addDays(todayStr(), 1); w[x.id] = { d, t: '15:00' }; } return w[x.id]; }
 /* 도우미 상태: 도우미가 3초마다 남기는 helper_status.json을 읽어 켜져 있는지, 어디까지 했는지 알아요 */
 const ACAS = { st: null, read: false };
 async function acaStatus() {
@@ -3293,7 +3296,22 @@ async function acaStatus() {
   try { ACAS.st = JSON.parse(await (await (await dir.getFileHandle('helper_status.json')).getFile()).text()); } catch (e) { ACAS.st = null; }
   ACAS.read = true;
 }
-const acaResBox = h => h ? '<div id="aca-res">' + h + '</div>' : '';
+const acaResBox = h => h ? '<div class="aca-res">' + h + '</div>' : '';
+/* ACA로 보내는 문자 한 묶음: 수업 문자(key '') 또는 총괄 결과 문자(key = 총괄 회차). 기록 칸을 따로 둬서 서로 섞이지 않아요 */
+function acaX(key) {
+  if (!key) {
+    const { rec } = curCtx();
+    return { key: '', ui: 'L', id: rec.id, rec, slot: 'aca', list: recStudents(rec), msg: sid => buildMsg(rec, sid), label: `${cn(rec.c)} ${rec.n}회 ${rec.d || ''}`.trim(), title: `${clsName(rec.cls)} ${rec.n}회`, defDate: addDays(rec.d || todayStr(), 1), defNote: '기본은 수업 다음 날 오후 3시예요.', done: () => { rec.sent = true; rec.written = true; rec.sentOn = todayStr(); } };
+  }
+  const c = finCtxKey(key); if (!c) return null;
+  return acaFinX(key, c.rec);
+}
+function acaFinX(key, rec) {
+  const name = (finOf(rec) || {}).name || '총괄';
+  /* 결석으로 표시한 학생은 점수가 없어도 결석·미응시 양식으로 보내요 */
+  const msg = sid => { const m = buildFinMsg(rec, sid); return m.absent && stOf((rec.r || {})[sid]) !== 'ok' ? { ...m, missing: [] } : m; };
+  return { key, ui: key, id: rec.id + '|fin', rec, slot: 'faca', list: recStudents(rec), msg, label: `${cn(rec.c)} ${rec.n}회 ${name} 결과 ${rec.d || ''}`.trim(), title: `${clsName(rec.cls)} ${name} 결과`, defDate: rec.resultDate || addDays(todayStr(), 1), defNote: '기본은 위에서 고른 발송일 오후 3시예요.', done: () => { rec.fsent = true; rec.fsentOn = todayStr(); } };
+}
 const acaBtn = (act, label, pri) => ` <button type="button" class="btn sm${pri ? ' pri' : ''}" data-act="${act}">${label}</button>`;
 function acaWaitHtml(a, when) {
   const head = `ACA 예약 ${a.n}명 · ${esc(when)} — `;
@@ -3309,53 +3327,57 @@ function acaWaitHtml(a, when) {
   }
   return box('도우미가 가져가길 기다리는 중이에요.', acaBtn('aca-stop', '중지'));
 }
-function acaResHtml(rec) {
-  const a = rec.aca; if (!a) return '';
+function acaResHtml(x) {
+  const a = x.rec[x.slot]; if (!a) return '';
   const r = a.res, when = String(a.when || '').replace('T', ' ').slice(5, 16);
   if (!r) return acaResBox(acaWaitHtml(a, when));
   const bad = r.fail || (r.skip || []).length;
   return `<div class="banner small${bad ? ' bad' : ''}" role="status"><b>ACA 예약 결과 · ${esc(when)}</b><br>예약 완료 ${r.ok.length}명${r.ok.length ? ': ' + esc(r.ok.join(', ')) : ''}${(r.already || []).length ? `<br>이미 보낸 학생이라 건너뜀: ${esc(r.already.join(', '))}` : ''}${(r.skip || []).length ? `<br>ACA에서 못 찾아 직접 보내야 함: ${esc(r.skip.join(', '))}` : ''}${r.fail ? `<br>멈춤${r.fail.name ? ' (' + esc(r.fail.name) + ')' : ''}: ${esc(r.fail.reason)}` : ''}${(r.left || []).length ? `<br>아직 안 보낸 학생: ${esc(r.left.join(', '))}<br>${acaBtn('aca-resend', '안 보낸 ' + r.left.length + '명 다시 보내기', true)}` : ''}${r.fail && r.fail.name ? `<br>${esc(r.fail.name)} 학생은 ACA 예약 목록을 확인한 뒤 필요하면 직접 골라 주세요.` : ''}</div>`;
 }
-function acaPanelIn(rec) {
-  if (!S.ui.acaOpen) return acaResHtml(rec);
-  const W = acaWhen(rec), list = recStudents(rec), sel = (S.ui.acaSel = S.ui.acaSel || {})[rec.id] || {};
-  const info = list.map(s => { const m = buildMsg(rec, s.id); return { s, m, b: acaBytes(m.text), on: sel[s.id] !== false }; });
+function acaPanelIn(x) {
+  const rec = x.rec;
+  if (S.ui.acaOpen !== x.ui) return acaResHtml(x);
+  const W = acaWhen(x), list = x.list, sel = (S.ui.acaSel = S.ui.acaSel || {})[x.id] || {};
+  const info = list.map(s => { const m = x.msg(s.id); return { s, m, b: acaBytes(m.text), on: sel[s.id] !== false }; });
   const n = info.filter(x => x.on).length, over = info.filter(x => x.on && x.b > 2000).length, miss = info.filter(x => x.on && x.m.missing.length).length;
   const now = new Date(), when = new Date(W.d + 'T' + (W.t || '00:00') + ':00'), valid = !isNaN(when) && when > now && when < new Date(now.getTime() + 14 * 864e5);
   const folder = acaCan()
     ? `<div class="row small" style="gap:8px;flex-wrap:wrap;align-items:center">${ACAH.ok ? `<span class="pill good">도우미 폴더 연결됨 · ${esc(ACAH.name)}</span>` : '<span class="pill warn">도우미 폴더를 아직 안 골랐어요</span>'}<button type="button" class="btn sm" data-act="aca-pick">폴더 ${ACAH.ok ? '바꾸기' : '고르기'}</button><span class="muted">ACA_도우미 › 보낼문자 폴더를 골라 주세요 (처음 한 번만)</span></div>`
     : '<div class="small muted">이 화면에서는 폴더를 고를 수 없어서 파일(aca_….json)로 받아요. 도우미가 다운로드 폴더에서 가져가요.</div>';
-  const again = S.ui.acaResend === rec.id ? `<div class="small"><b>다시 보낼 학생 ${n}명</b>: ${esc(info.filter(x => x.on).map(x => x.s.name).join(', '))} <span class="muted">(이 회차에서 이미 보낸 학생은 도우미가 건너뛰어요)</span></div>` : '';
+  const again = S.ui.acaResend === x.id ? `<div class="small"><b>다시 보낼 학생 ${n}명</b>: ${esc(info.filter(y => y.on).map(y => y.s.name).join(', '))} <span class="muted">(이 회차에서 이미 보낸 학생은 도우미가 건너뛰어요)</span></div>` : '';
   return `<div class="stack" style="border:1px solid var(--line);border-radius:10px;padding:12px;background:var(--surface);gap:10px"><div class="row" style="gap:8px;flex-wrap:wrap;align-items:center"><b>ACA 예약 보내기</b><span class="small muted">ACA [SMS발송]에 학부모 문자를 <b>예약</b>으로 넣어요. 바로 발송은 하지 않아요. 잘못 넣어도 ACA SMS분석 › 일반문자 취소처리로 취소돼요.</span><span class="grow"></span><button type="button" class="btn sm" data-act="aca-open">닫기</button></div>
     ${folder}
     ${again}
     <div class="row small" style="gap:10px;flex-wrap:wrap;align-items:center"><label class="row" style="gap:6px"><input type="checkbox" data-ch="aca-all" ${n === list.length ? 'checked' : ''}> <b>전체 선택</b></label><span><b>보낼 학생 ${n}/${list.length}명</b> <span class="muted">· 문자 목록에서 학생 이름 왼쪽 체크박스로 고르세요 (같은 회차에서 이미 보낸 학생은 도우미가 건너뛰어요)</span></span></div>
-    <div class="row" style="gap:10px;flex-wrap:wrap;align-items:flex-end"><div class="field" style="width:170px"><label>예약 날짜</label><input type="date" data-ch="aca-d" value="${esc(W.d)}"></div><div class="field" style="width:120px"><label>예약 시간</label><input type="time" data-ch="aca-t" value="${esc(W.t)}"></div><span class="small muted">기본은 수업 다음 날 오후 3시예요. 지난 시간이나 2주 넘게 뒤로는 예약할 수 없어요.</span></div>
-    ${!valid ? '<div class="small" style="color:var(--bad,#b3261e)">예약 시간이 지났거나 너무 멀어요. 날짜·시간을 다시 골라 주세요.</div>' : ''}${over ? `<div class="small" style="color:var(--bad,#b3261e)">2000 byte가 넘는 문자 ${over}명은 ACA에서 잘려서 보낼 수 없어요. 문자를 줄여 주세요.</div>` : ''}${miss ? `<div class="small" style="color:var(--bad,#b3261e)">진도·점수 등 확인이 필요한 항목이 남은 문자 ${miss}명은 그대로 나가요. 채우거나, 보낼 학생에서 빼 주세요.</div>` : ''}
+    <div class="row" style="gap:10px;flex-wrap:wrap;align-items:flex-end"><div class="field" style="width:170px"><label>예약 날짜</label><input type="date" data-ch="aca-d" value="${esc(W.d)}"></div><div class="field" style="width:120px"><label>예약 시간</label><input type="time" data-ch="aca-t" value="${esc(W.t)}"></div><span class="small muted">${x.defNote} 지난 시간이나 2주 넘게 뒤로는 예약할 수 없어요.</span></div>
+    ${!valid ? '<div class="small" style="color:var(--bad,#b3261e)">예약 시간이 지났거나 너무 멀어요. 날짜·시간을 다시 골라 주세요.</div>' : ''}${over ? `<div class="small" style="color:var(--bad,#b3261e)">2000 byte가 넘는 문자 ${over}명은 ACA에서 잘려서 보낼 수 없어요. 문자를 줄여 주세요.</div>` : ''}${miss ? `<div class="small" style="color:var(--bad,#b3261e)">${x.key ? '점수·피드백' : '진도·점수'} 등 확인이 필요한 항목이 남은 문자 ${miss}명은 그대로 나가요. 채우거나, 보낼 학생에서 빼 주세요.</div>` : ''}
     <div class="row" style="gap:10px;flex-wrap:wrap;align-items:center"><label class="row small" style="gap:6px"><input type="checkbox" data-ch="aca-ok" ${S.ui.acaOk ? 'checked' : ''}> <b>${esc(mdw(W.d))} ${esc(W.t)}</b>에 예약하는 게 맞아요</label><button type="button" class="btn pri" data-act="aca-send" ${(S.ui.acaOk && valid && n && !over && !miss) ? '' : 'disabled'}>이 시간으로 보내기 (${n}명)</button></div>
-    <div class="small muted">보내는 동안 도우미가 마우스를 직접 움직여요. 1분쯤 뒤 시작하니 그동안 PC를 쓰지 말아 주세요. ACA에 로그인만 해 두면 [SMS발송] 화면은 도우미가 열어요.</div></div>${acaResHtml(rec)}`;
+    <div class="small muted">보내는 동안 도우미가 마우스를 직접 움직여요. 1분쯤 뒤 시작하니 그동안 PC를 쓰지 말아 주세요. ACA에 로그인만 해 두면 [SMS발송] 화면은 도우미가 열어요.</div></div>${acaResHtml(x)}`;
 }
-const acaPanel = rec => '<div id="aca-panel">' + acaPanelIn(rec) + '</div>';
+const acaPanel = (x) => '<div class="aca-panel" data-ak="' + esc(x.key) + '">' + acaPanelIn(x) + '</div>';
+const acaKey = el => { const p = el && el.closest ? el.closest('.aca-panel') : null; return p ? p.dataset.ak : (el && el.dataset && el.dataset.ak) || ''; };
 /* 체크할 때 화면 전체를 다시 그리지 않고 이 칸만 바꿔요 (문자 목록이 접히지 않아요) */
-function acaRefresh() { const p = document.getElementById('aca-panel'); if (!p) return; const { rec } = curCtx(); p.outerHTML = acaPanel(rec); }
-ACT['aca-open'] = async () => { delete S.ui.acaResend; S.ui.acaOpen = !S.ui.acaOpen; S.ui.acaOk = false; if (S.ui.acaOpen) await acaGetDir(false); render(); };
+function acaRefresh(key) { document.querySelectorAll('.aca-panel').forEach(p => { if (p.dataset.ak !== key) return; const x = acaX(key); if (x) p.outerHTML = acaPanel(x); }); }
+ACT['aca-open'] = async b => { const x = acaX(acaKey(b)); if (!x) return; delete S.ui.acaResend; S.ui.acaOpen = S.ui.acaOpen === x.ui ? false : x.ui; S.ui.acaOk = false; if (S.ui.acaOpen) await acaGetDir(false); const y = window.scrollY; render(); window.scrollTo(0, y); };
 ACT['aca-pick'] = async () => {
   try { const h = await window.showDirectoryPicker({ id: 'eden-aca', mode: 'readwrite' }); ACAH.dir = h; ACAH.name = h.name; ACAH.ok = true; try { await acaKv('put', 'dir', h); } catch (e) { } toast('도우미 폴더를 연결했어요'); }
   catch (e) { if (e && e.name !== 'AbortError') toast('폴더를 고르지 못했어요: ' + (e.message || e)); }
   render();
 };
-CH['aca-d'] = el => { const { rec } = curCtx(); acaWhen(rec).d = el.value; S.ui.acaOk = false; acaRefresh(); };
-CH['aca-t'] = el => { const { rec } = curCtx(); acaWhen(rec).t = el.value; S.ui.acaOk = false; acaRefresh(); };
-CH['aca-ok'] = el => { S.ui.acaOk = el.checked; acaRefresh(); };
-CH['aca-sel'] = el => { const { rec } = curCtx(); ((S.ui.acaSel = S.ui.acaSel || {})[rec.id] = S.ui.acaSel[rec.id] || {})[el.dataset.sid] = el.checked; acaRefresh(); };
-CH['aca-all'] = el => { const { rec } = curCtx(); const m = (S.ui.acaSel = S.ui.acaSel || {})[rec.id] = {}; recStudents(rec).forEach(x => { m[x.id] = el.checked; }); document.querySelectorAll('#msgs .aca-sel').forEach(c => { c.checked = el.checked; }); acaRefresh(); };
+CH['aca-d'] = el => { const k = acaKey(el); acaWhen(acaX(k)).d = el.value; S.ui.acaOk = false; acaRefresh(k); };
+CH['aca-t'] = el => { const k = acaKey(el); acaWhen(acaX(k)).t = el.value; S.ui.acaOk = false; acaRefresh(k); };
+CH['aca-ok'] = el => { S.ui.acaOk = el.checked; acaRefresh(acaKey(el)); };
+/* 학생 체크박스는 문자 목록 안에 있어서, 지금 열린 묶음(S.ui.acaOpen)을 기준으로 해요 */
+const acaOpenKey = () => (S.ui.acaOpen === 'L' || !S.ui.acaOpen ? '' : S.ui.acaOpen);
+CH['aca-sel'] = el => { const k = acaOpenKey(), x = acaX(k); ((S.ui.acaSel = S.ui.acaSel || {})[x.id] = S.ui.acaSel[x.id] || {})[el.dataset.sid] = el.checked; acaRefresh(k); };
+CH['aca-all'] = el => { const k = acaKey(el), x = acaX(k); const m = (S.ui.acaSel = S.ui.acaSel || {})[x.id] = {}; x.list.forEach(s => { m[s.id] = el.checked; }); document.querySelectorAll('.aca-sel').forEach(c => { c.checked = el.checked; }); acaRefresh(k); };
 ACT['aca-mark'] = b => { const { rec } = curCtx(); const on = b.dataset.v === '1'; rec.sent = on; if (on) { rec.written = true; rec.sentOn = todayStr(); } else delete rec.sentOn; commitRec(rec, `${clsName(rec.cls)} ${rec.n}회 문자 ${on ? '발송 완료 표시' : '발송 완료 취소'}`); render(); };
-ACT['aca-send'] = async () => {
-  const { rec } = curCtx(); const W = acaWhen(rec); if (!S.ui.acaOk) return;
-  const items = recStudents(rec).filter(s => ((S.ui.acaSel || {})[rec.id] || {})[s.id] !== false); if (!items.length) return;
-  if (items.some(s => buildMsg(rec, s.id).missing.length || acaBytes(buildMsg(rec, s.id).text) > 2000)) { toast('확인이 필요한 문자가 있어서 보내지 않았어요'); return; }
+ACT['aca-send'] = async b => {
+  const x = acaX(acaKey(b)); if (!x || S.ui.acaOpen !== x.ui) return; const rec = x.rec; const W = acaWhen(x); if (!S.ui.acaOk) return;
+  const items = x.list.filter(s => ((S.ui.acaSel || {})[x.id] || {})[s.id] !== false); if (!items.length) return;
+  if (items.some(s => x.msg(s.id).missing.length || acaBytes(x.msg(s.id).text) > 2000)) { toast('확인이 필요한 문자가 있어서 보내지 않았어요'); return; }
   const when = new Date(W.d + 'T' + W.t + ':00'), now = new Date(); if (!(when > now && when < new Date(now.getTime() + 14 * 864e5))) { toast('예약 시간이 지났거나 너무 멀어요'); return; }
-  const at = Date.now(), job = { cls: clsName(rec.cls), date: rec.d || todayStr(), label: `${cn(rec.c)} ${rec.n}회 ${rec.d || ''}`.trim(), text: items.map(s => '[' + s.name + ']\n' + buildMsg(rec, s.id).text.trim()).join('\n--------------------\n'), at, when: `${W.d}T${W.t}:00`, roster: (clsById(rec.cls) ? studentsOf(rec.cls).map(x => x.name) : []) };
+  const at = Date.now(), job = { cls: clsName(rec.cls), date: rec.d || todayStr(), label: x.label, text: items.map(s => '[' + s.name + ']\n' + x.msg(s.id).text.trim()).join('\n--------------------\n'), at, when: `${W.d}T${W.t}:00`, roster: (clsById(rec.cls) ? studentsOf(rec.cls).map(x => x.name) : []) };
   const json = JSON.stringify(job); let state = 'wait';
   if (acaCan()) {
     const dir = await acaGetDir(true); if (!dir) { toast('먼저 [폴더 고르기]로 ACA_도우미 › 보낼문자 폴더를 골라 주세요'); render(); return; }
@@ -3364,21 +3386,21 @@ ACT['aca-send'] = async () => {
   } else {
     const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([json], { type: 'application/json' })); a.download = 'aca_' + at + '.json'; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 5000); state = 'file';
   }
-  rec.aca = { at, when: job.when, n: items.length, state }; delete rec.aca.res; rec.aca.ids = items.map(s => s.id); delete S.ui.acaResend; acaStatus().then(acaBanner); autoRec(rec, `${clsName(rec.cls)} ${rec.n}회 ACA 예약 ${items.length}명`);
+  rec[x.slot] = { at, when: job.when, n: items.length, state, ids: items.map(s => s.id) }; delete S.ui.acaResend; acaStatus().then(acaBanner); autoRec(rec, `${x.title} ACA 예약 ${items.length}명`);
   S.ui.acaOk = false; S.ui.acaOpen = false; render(); toast(state === 'file' ? '예약 파일을 받았어요. 도우미가 가져가서 보내요' : `도우미 폴더에 넣었어요. 도우미가 ${items.length}명을 예약으로 보내요`);
 };
-function acaBanner() { const el = document.getElementById('aca-res'); if (!el) return; const { rec } = curCtx(); const h = acaResHtml(rec); if (h && el.outerHTML !== h) el.outerHTML = h; }
+function acaBanner() { document.querySelectorAll('.aca-panel').forEach(p => { const el = p.querySelector('.aca-res'); if (!el) return; const x = acaX(p.dataset.ak); if (!x) return; const h = acaResHtml(x); if (h && el.outerHTML !== h) el.outerHTML = h; }); }
 ACT['aca-status'] = async () => { await acaGetDir(true); await acaStatus(); render(); };
-ACT['aca-stop'] = async () => {
-  const { rec } = curCtx(); const a = rec.aca; if (!a) return;
+ACT['aca-stop'] = async b => {
+  const x = acaX(acaKey(b)); if (!x) return; const rec = x.rec; const a = rec[x.slot]; if (!a) return;
   const dir = await acaGetDir(true); if (!dir) { toast('도우미 폴더를 연결해 주세요'); return; }
   try { const w = await (await dir.getFileHandle('stop_' + a.at + '.txt', { create: true })).createWritable(); await w.write('stop'); await w.close(); }
   catch (e) { toast('중지 표시를 남기지 못했어요: ' + (e.message || e)); return; }
-  a.stopAsked = true; autoRec(rec, `${clsName(rec.cls)} ${rec.n}회 ACA 예약 중지`); render();
+  a.stopAsked = true; autoRec(rec, `${x.title} ACA 예약 중지`); render();
 };
 /* 다시 보내기: 예전 묶음은 중지 표시를 남기고 지운 뒤, 안 보낸 학생을 골라 보내기 칸을 열어요 */
-ACT['aca-resend'] = async () => {
-  const { rec } = curCtx(); const a = rec.aca; if (!a) return;
+ACT['aca-resend'] = async b => {
+  const x = acaX(acaKey(b)); if (!x) return; const rec = x.rec; const a = rec[x.slot]; if (!a) return;
   const dir = a.state === 'file' ? null : await acaGetDir(true);
   if (!a.res && a.state !== 'file') {
     if (!dir) { toast('도우미 폴더를 연결해 주세요'); return; }
@@ -3388,25 +3410,29 @@ ACT['aca-resend'] = async () => {
     try { await dir.removeEntry('aca_' + a.at + '.json'); } catch (e) { }
   }
   const left = a.res ? new Set(a.res.left || []) : null; const sel = {};
-  recStudents(rec).forEach(x => { sel[x.id] = left ? left.has(x.name) : !a.ids || a.ids.includes(x.id); });
-  (S.ui.acaSel = S.ui.acaSel || {})[rec.id] = sel; if (S.ui.acaW) delete S.ui.acaW[rec.id];
-  S.ui.acaResend = rec.id; S.ui.acaOpen = true; S.ui.acaOk = false; render();
+  x.list.forEach(s => { sel[s.id] = left ? left.has(s.name) : !a.ids || a.ids.includes(s.id); });
+  (S.ui.acaSel = S.ui.acaSel || {})[x.id] = sel; if (S.ui.acaW) delete S.ui.acaW[x.id];
+  S.ui.acaResend = x.id; S.ui.acaOpen = x.ui; S.ui.acaOk = false; render();
 };
-setInterval(async () => { if (!document.getElementById('aca-res')) return; const { rec } = curCtx(); if (!rec.aca || rec.aca.res || rec.aca.state !== 'wait') return; await acaStatus(); acaBanner(); }, 5000);
+/* 지금 화면에 결과를 기다리는 칸이 있으면 5초마다 새로 그려요 */
+setInterval(async () => { const wait = [...document.querySelectorAll('.aca-panel')].some(p => { if (!p.querySelector('.aca-res')) return false; const x = acaX(p.dataset.ak); const a = x && x.rec[x.slot]; return a && !a.res && a.state === 'wait'; }); if (!wait) return; await acaStatus(); acaBanner(); }, 5000);
 /* 도우미가 남긴 결과 파일(결과/result_<번호>.json)을 읽어 문자 화면에 보여 줘요. 전부 예약되면 발송 완료로 표시해요 */
 async function acaPoll() {
   try {
-    if (!S.loaded) return; const waits = Object.values(S.sess).filter(r => r && r.aca && r.aca.state === 'wait'); if (!waits.length) return;
+    if (!S.loaded) return; const waits = []; Object.values(S.sess).forEach(r => { if (!r) return; if (r.aca && r.aca.state === 'wait') waits.push([r, 'aca']); if (r.faca && r.faca.state === 'wait') waits.push([r, 'faca']); }); if (!waits.length) return;
     const dir = await acaGetDir(false); if (!dir) return; let rd; try { rd = await dir.getDirectoryHandle('결과'); } catch (e) { return; }
     let ch = false;
-    for (const rec of waits) {
-      let r; try { r = JSON.parse(await (await (await rd.getFileHandle('result_' + rec.aca.at + '.json')).getFile()).text()); } catch (e) { continue; }
-      rec.aca.res = { ok: r.ok || [], skip: r.skip || [], already: r.already || [], fail: r.fail || null, left: r.left || [] }; rec.aca.state = 'done';
-      const full = !r.fail && !(r.skip || []).length; if (full) { rec.sent = true; rec.written = true; rec.sentOn = todayStr(); }
-      autoRec(rec, `${clsName(rec.cls)} ${rec.n}회 ACA 예약 결과 ${full ? '(전체 완료)' : '(확인 필요)'}`); ch = true;
-      if (full) toast(`${clsName(rec.cls)} ${rec.n}회 문자 ACA 예약이 끝났어요`); else toast(`${clsName(rec.cls)} ${rec.n}회 ACA 예약에 확인이 필요해요`);
+    for (const [rec, slot] of waits) {
+      const a = rec[slot];
+      let r; try { r = JSON.parse(await (await (await rd.getFileHandle('result_' + a.at + '.json')).getFile()).text()); } catch (e) { continue; }
+      a.res = { ok: r.ok || [], skip: r.skip || [], already: r.already || [], fail: r.fail || null, left: r.left || [] }; a.state = 'done';
+      const full = !r.fail && !(r.skip || []).length;
+      if (full) { if (slot === 'faca') { rec.fsent = true; rec.fsentOn = todayStr(); } else { rec.sent = true; rec.written = true; rec.sentOn = todayStr(); } }
+      const title = slot === 'faca' ? `${clsName(rec.cls)} ${(finOf(rec) || {}).name || '총괄'} 결과` : `${clsName(rec.cls)} ${rec.n}회`;
+      autoRec(rec, `${title} ACA 예약 결과 ${full ? '(전체 완료)' : '(확인 필요)'}`); ch = true;
+      toast(full ? `${title} 문자 ACA 예약이 끝났어요` : `${title} ACA 예약에 확인이 필요해요`);
     }
-    if (ch) softRender();
+    if (ch) { acaBanner(); softRender(); }
   } catch (e) { }
 }
 setInterval(acaPoll, 8000);
@@ -4148,7 +4174,7 @@ function spRangeHtml(cls) {
 }
 CH['sp-range'] = el => { const c = clsById(el.dataset.id); if (!c) return; const v = spCfgOf(c); v[el.dataset.f] = el.value || v[el.dataset.f]; if (v.end < v.start) { toast('종료일이 시작일보다 빨라요'); render(); return; } spRegen(c, v.start, v.end); commit('cfg', `${c.name} 수업 기간 변경`); render(); };
 FORM['sp-hol'] = f => { const c = clsById(f.dataset.id); const d = f.querySelector('input[type=date]').value; if (!c || !d) { toast('휴강일을 선택해 주세요'); return; } c.hol = c.hol || []; if (c.hol.includes(d)) { toast('이미 있는 휴강일이에요'); return; } c.hol.push(d); const v = spCfgOf(c); spRegen(c, v.start, v.end); commit('cfg', `${c.name} 휴강일 추가: ${md(d)}`); render(); };
-ACT['sp-hol-del'] = b => { const c = clsById(b.dataset.id); if (!c) return; holExempt(c.id, b.dataset.d); c.hol = (c.hol || []).filter(x => x !== b.dataset.d); const v = spCfgOf(c); spRegen(c, v.start, v.end); commit('cfg', `${c.name} 휴강일 취소`); render(); };
+ACT['sp-hol-del'] = b => { const c = clsById(b.dataset.id); if (!c || !holAsk(c.name, b.dataset.d)) return; holExempt(c.id, b.dataset.d); c.hol = (c.hol || []).filter(x => x !== b.dataset.d); const v = spCfgOf(c); spRegen(c, v.start, v.end); commit('cfg', `${c.name} 휴강일 취소`); render(); };
 ACT['sp-archive'] = b => { const c = clsById(b.dataset.id); if (!c) return; if (!confirm(`${c.name}을(를) 지금 종료하고 보관할까요?\n학생과 수업 기록은 [종료한 특강반]에 남고, 언제든 복원할 수 있어요.`)) return; archiveClass(c, '종료·보관'); S.ui.rosCls = 'all'; render(); };
 ACT['sp-restore'] = b => { const a = (S.cfg.archive || []).find(x => x.id === b.dataset.id); if (!a) return; S.cfg.classes.push(a.cls); a.students.forEach(x => { if (!S.roster.students.some(y => y.id === x.id)) S.roster.students.push(x); }); S.cfg.archive = S.cfg.archive.filter(x => x.id !== a.id); commit('cfg', `${a.name} 복원`); commit('roster', `${a.name} 학생 복원`); S.ui.rosCls = a.id; render(); toast(`${a.name}을 명단으로 되돌렸어요. 종료일이 지났으면 7일 뒤 다시 보관돼요`); };
 ACT['arch-open'] = b => { S.ui.archOpen = S.ui.archOpen === b.dataset.id ? null : b.dataset.id; render(); };
@@ -4425,8 +4451,8 @@ function fixedCard() {
       ${f.cat === 'custom' ? `<input type="text" style="width:90px" placeholder="항목 이름" aria-label="항목 이름" data-ch="fxc" data-id="${f.id}" data-f="catTxt" value="${esc(f.catTxt || '')}">` : ''}
       <input type="text" class="grow" style="min-width:200px" placeholder="업무 내용" aria-label="업무 내용" data-ch="fxc" data-id="${f.id}" data-f="text" value="${esc(f.text || '')}"></div></td><td class="c"><button class="btn sm danger" data-act="fxc-del" data-id="${f.id}">삭제</button></td></tr>`).join('') + ghostsOf('cfg', d => d.fixedCustom, S.cfg.fixedCustom).map(f => `<tr class="done-row"><td></td><td colspan="2">${esc(f.text || '')} <span class="pill bad" style="text-decoration:none">삭제 예정</span></td><td class="c" style="text-decoration:none">${ghUndoBtn('fxc', f.id)}</td></tr>`).join('');
   const ov = Object.entries(S.work.ov || {}).filter(([k, o]) => o && (o.hide || o.text)).sort((a, b) => a[0].localeCompare(b[0]));
-  return `<section class="card stack"><div class="card-h" style="margin:0"><h3>고정업무 관리</h3><span class="sub">업무보고에 자동으로 생기는 업무 · 수정, 끄기, 새로 만들기</span></div>
-    <div class="small muted">반별 수업 일정에 맞춰 날마다 자동으로 생기는 업무예요. 정규반·특강반·개별진도반별로 켜고 끌 수 있고, 특강반·개별진도반은 문구를 따로 정할 수도 있어요. 이름·항목을 바꿀 수 있고, 왼쪽 ⠿를 끌어서 순서를 바꿀 수 있어요. 순서는 업무보고와 달력에서 같은 날 업무가 나열되는 순서예요. 문구를 고치면 앞으로 생기는 업무와 아직 남은 업무에 모두 바뀌고, 체크를 끄면 그 종류의 업무가 더 이상 생기지 않아요. 바꾼 뒤 [저장]을 눌러야 기록돼요.</div>
+  return `<section class="card stack"><div class="card-h" style="margin:0"><h3>고정업무 관리</h3><span class="sub">홈 할 일·업무 달력·메뉴 알림에 쓰는 자동 업무 · 수정, 끄기, 새로 만들기</span></div>
+    <div class="small muted">반별 수업 일정에 맞춰 날마다 자동으로 생기는 업무예요. 정규반·특강반·개별진도반별로 켜고 끌 수 있고, 특강반·개별진도반은 문구를 따로 정할 수도 있어요. 이름·항목을 바꿀 수 있고, 왼쪽 ⠿를 끌어서 순서를 바꿀 수 있어요. 순서는 홈 할 일과 달력에서 같은 날 업무가 나열되는 순서예요. 문구를 고치면 앞으로 생기는 업무와 아직 남은 업무에 모두 바뀌고, 체크를 끄면 그 종류의 업무가 더 이상 생기지 않아요. 바꾼 뒤 [저장]을 눌러야 기록돼요.</div>
     <div class="tbl-wrap"><table><thead><tr><th></th><th class="c">정규반</th><th class="c">특강반</th><th class="c">개별진도반</th><th>업무 이름</th><th>항목</th><th>문구</th><th></th></tr></thead><tbody>${rows}</tbody></table></div>
     <div class="card-h" style="margin:8px 0 0"><h3 style="font-size:15px">내가 만든 고정업무</h3><span class="sub">정해진 요일마다 반복돼요 (만든 날부터)</span></div>
     ${cu ? `<div class="tbl-wrap"><table><thead><tr><th>사용</th><th colspan="2">요일 · 반 · 시간 · 구분 · 항목 · 내용</th><th></th></tr></thead><tbody>${cu}</tbody></table></div>` : '<div class="muted small">아직 없어요. 아래에서 추가해 보세요. 예: 매주 월요일 "주간 계획 확인"</div>'}
@@ -4880,6 +4906,13 @@ function ntSess(cls, clinic, hw) {
 function lastLabel(cls, clinic) {
   const last = ntSess(cls, clinic); if (!last.length) return '';
   const a = last[0], b = last[last.length - 1];
+  /* 총괄평가가 있는 회차는 누테를 안 보므로 번호 대신 '기본총괄'·'심화총괄'로 적어요 */
+  const finOfE = e => { const r = planRow(e.c, e.n); return r && r.fin ? (r.blk || '기본') + '총괄' : ''; };
+  if (last.some(finOfE)) {
+    const multi = last.some(e => e.c !== a.c), segs = []; let cur = null;
+    last.forEach(e => { const fin = finOfE(e); if (fin) { segs.push({ c: e.c, fin }); cur = null; } else if (cur && cur.c === e.c) cur.ns.push(e.n); else { cur = { c: e.c, ns: [e.n] }; segs.push(cur); } });
+    return segs.map(g => (multi ? cn(g.c) + ' ' : '') + (g.fin || (g.ns.length === 1 ? g.ns[0] : g.ns[0] + (g.ns.length > 2 ? '~' : '·') + g.ns[g.ns.length - 1]) + '회')).join('·');
+  }
   const sep = last.length > 2 ? '~' : '·'; return last.length === 1 ? `${b.n}회` : (a.c === b.c ? `${a.n}${sep}${b.n}회` : `${cn(a.c)} ${a.n}회${sep}${cn(b.c)} ${b.n}회`);
 }
 function printDateFor(cls, clinic) {
@@ -5647,6 +5680,7 @@ function posterItems(date, c, fresh) {
       const nm = lab === '누적테스트' ? line.match(/^\s*(\d+(?:\s*[·,]\s*\d+)+)\s*회(.*)$/) : null;
       const put = (key, text, extra) => { let po = ps[key] != null ? ps[key] : (extra && ps[base] != null ? ps[base] : r.on); let so = ss[key] != null ? ss[key] : (extra && ss[base] != null ? ss[base] : po); if (fresh) { po = r.on; so = r.on; } out.push(Object.assign({ key, base, lab, text, on: po, son: so }, extra || {})); };
       if (nm) nm[1].split(/[·,]/).map(x => x.trim()).filter(Boolean).forEach(n => { let fin = ''; try { const es = tl(c).filter(e => e.n === +n && planRow(e.c, e.n) && planRow(e.c, e.n).fin).sort((a, b) => Math.abs(dayDiff(a.d, date)) - Math.abs(dayDiff(b.d, date))); if (es.length && Math.abs(dayDiff(es[0].d, date)) <= 21) fin = (planRow(es[0].c, es[0].n).blk || '기본') + '총괄'; } catch (e) { } put(`${base}.${n}`, fin || n + '회', { part: true, num: n, fin, rest: nm[2] || '' }); });
+      else if (lab === '누적테스트' && /(기본|심화)총괄/.test(line) && line.includes('·') && !/중\d-\d/.test(line)) line.split('·').map(x => x.trim()).filter(Boolean).forEach(tok => { const m = tok.match(/^(\d+(?:~\d+)?)\s*회?$/); let n = m ? m[1] : tok; if (!m) { try { const e = ntSess(c, date).find(x => { const r = planRow(x.c, x.n); return r && r.fin && (r.blk || '기본') + '총괄' === tok; }); if (e) n = String(e.n); } catch (er) { } } /* 선택 표시는 예전처럼 회차 번호로 저장해요 */ put(`${base}.${n}`, m ? n + '회' : tok, { part: true, num: n, fin: m ? '' : tok, rest: '' }); })
       else if (lab === '누적테스트' && /중\d-\d\s*\d+회/.test(line)) { /* 과정이 바뀌는 구간(중2-2 32회 ~ 중3-1 1회): 총괄 회차는 '심화총괄'처럼 이름으로, 나머지는 과정별로 묶어요 */
         let segs = []; try { const es = ntSess(c, date); let cur = null; es.forEach(e => { const pr = planRow(e.c, e.n); if (pr && pr.fin) { segs.push({ fin: (pr.blk || '기본') + '총괄' }); cur = null; } else if (cur && cur.c === e.c) cur.ns.push(e.n); else { cur = { c: e.c, ns: [e.n] }; segs.push(cur); } }); } catch (e) { segs = []; }
         if (segs.length) segs.forEach((g, j) => put(base + '.x' + j, g.fin || (cn(g.c) + ' ' + (g.ns.length === 1 ? g.ns[0] : g.ns[0] + (g.ns.length > 2 ? '~' : '·') + g.ns[g.ns.length - 1]) + '회'), {}));
@@ -7256,6 +7290,9 @@ function holSync() { if (_holSyncing || !S.campus || !S.campus.classes) return; 
     Object.keys(fx).forEach(id => { const c = clsById(id); if (c) cfgRegen(c, fx[id].sort()[0]); }); if (Object.keys(fx).length) commit('cfg', '내 반 휴강 자동 반영');
     if (!n) return; autoCommit('campus', `휴강 자동 반영 ${n}건`); setTimeout(() => toast(`휴강과 안 맞던 일정 ${n}건을 자동으로 맞췄어요`), 300); }
   catch (e) { console.warn(e); } finally { _holSyncing = false; } }
+/* 공통 휴강일을 한 반만 취소·이동하면 그 반이 계속 휴강에서 빠지므로, 먼저 물어봐요 */
+const holCommon = d => (S.campus.holLog || []).some(h => h.d === d && (h.scope === 'all' || String(h.scope || '').startsWith('t:')));
+const holAsk = (name, d) => !holCommon(d) || confirm(`${mdw(d)}은 공통 휴강일이에요.\n${name}만 이 날 수업하는 것으로 바꿀까요?\n(취소를 누르면 휴강이 그대로 남아요)`);
 function holExempt(kid, d) { S.campus.holLog.forEach(h => { if (h.d === d && h.scope !== undefined) { h.ex = h.ex || []; if (!h.ex.includes(kid)) h.ex.push(kid); } }); }
 ACT['k-hol-fix'] = () => { const g = holGaps(); if (!g.length) return; holFixApply(g);
   commit('campus', `휴강 누락 ${g.length}건 바로잡기`); const y = window.scrollY; render(); window.scrollTo(0, y); saveAll(true).then(() => toast(`${g.length}건을 휴강으로 바로잡고 저장했어요`)); };
@@ -7713,6 +7750,7 @@ CH['kc-scope'] = el => { const v = el.dataset.s; let a = kcScopes().slice(); if 
 CH['kc-pick'] = el => { const a = kcSel(); const d = el.dataset.d; const i = a.indexOf(d); if (el.checked && i < 0) a.push(d); else if (!el.checked && i >= 0) a.splice(i, 1); const y = window.scrollY; render(); window.scrollTo(0, y); };
 ACT['kc-imp'] = b => { const d = b.dataset.d; S.ui.kcImp = d && S.ui.kcImp !== d ? d : null; const y = window.scrollY; render(); window.scrollTo(0, y); };
 ACT['kc-imp-del'] = b => { const d = b.dataset.d; const L = b.dataset.k ? [{ t: b.dataset.t, id: b.dataset.k }] : kcImpList(d); let n = 0, dc = false, dk = false, dl = false;
+  if (L.some(x => x.t !== 'cl') && !holAsk(L.length === 1 ? ((L[0].t === 'k' ? kById(L[0].id) : clsById(L[0].id)) || {}).name : `${L.length}개 반`, d)) return;
   L.forEach(x => { if (x.t === 'k') { const k = kById(x.id); if (!k || !k.hol.includes(d)) return; holExempt(k.id, d); k.hol = k.hol.filter(y => y !== d); regenFrom(k, d); n++; dk = true; }
     else if (x.t === 'c') { const c = clsById(x.id); if (!c) return; holExempt(c.id, d); cfgHolDel(c, d); n++; dc = true; }
     else { S.clinic.hol = S.clinic.hol || {}; S.clinic.hol[d] = false; n++; dl = true; } });
@@ -7723,6 +7761,7 @@ CH['kc-imp-mv'] = el => { const { t, k: id, d } = el.dataset, nd = el.value; if 
   const c = t === 'k' ? kById(id) : clsById(id); if (!c) return;
   if (!classDows(c).includes(dowOf(nd))) { toast(`${c.name}은(는) ${mdw(nd)}에 수업이 없는 요일이에요`); el.value = d; return; }
   if ((c.hol || []).includes(nd)) { toast('그 날은 이미 휴강이에요'); el.value = d; return; }
+  if (!holAsk(c.name, d)) { el.value = d; return; }
   holExempt(c.id, d); c.hol = c.hol.filter(x => x !== d).concat(nd); if (t === 'k') regenFrom(c, d < nd ? d : nd); else cfgRegen(c, d < nd ? d : nd); commit(t === 'k' ? 'campus' : 'cfg', `${c.name} 휴강 이동: ${md(d)} → ${md(nd)}`); done(`${c.name} 휴강을 ${mdw(nd)}로 옮기고 회차를 다시 계산했어요`); };
 ACT['kc-clear'] = () => { S.ui.kcSel = []; const y = window.scrollY; render(); window.scrollTo(0, y); };
 CH['kc-go'] = el => { const p = el.dataset.p; let ym = kcMon();
@@ -7782,7 +7821,7 @@ FORM['k-hol'] = () => {
   const k = kById(S.ui.campCls); const dd = $('#kh-d').value; if (!k || !dd) return;
   if (!k.hol.includes(dd)) k.hol.push(dd); regenFrom(k, dd); commit('campus', `${k.name} 휴강: ${md(dd)}`); render(); toast('휴강을 담았어요. 밀린 일정을 확인하고 저장을 눌러 주세요');
 };
-ACT['k-hol-del'] = b => { const k = kById(S.ui.campCls); if (!k) return; holExempt(k.id, b.dataset.d); k.hol = k.hol.filter(x => x !== b.dataset.d); regenFrom(k, b.dataset.d); commit('campus', `${k.name} 휴강 취소: ${md(b.dataset.d)}`); render(); toast('휴강 취소를 담았어요. 저장을 눌러야 기록돼요'); };
+ACT['k-hol-del'] = b => { const k = kById(S.ui.campCls); if (!k || !holAsk(k.name, b.dataset.d)) return; holExempt(k.id, b.dataset.d); k.hol = k.hol.filter(x => x !== b.dataset.d); regenFrom(k, b.dataset.d); commit('campus', `${k.name} 휴강 취소: ${md(b.dataset.d)}`); render(); toast('휴강 취소를 담았어요. 저장을 눌러야 기록돼요'); };
 CH['k-date'] = el => {
   const k = kById(S.ui.campCls); const i = +el.dataset.i; const v = el.value; if (!k || !v) { render(); return; }
   const t = k.tl; if ((i > 0 && v <= t[i - 1][2]) || (i < t.length - 1 && v >= t[i + 1][2])) { toast('앞뒤 회차 날짜 사이여야 해요'); render(); return; }
@@ -9193,7 +9232,7 @@ function wzSend(rec, W) {
     <div class="row" style="gap:8px;flex-wrap:wrap;align-items:center"><b>발송</b><span class="small muted">${all.length}명${miss ? ` · 진도·점수 확인이 필요한 문자 ${miss}명` : ''}</span><span class="grow"></span>
       ${rec.sent ? `<span class="pill good">발송 완료${rec.sentOn ? ' ' + md(rec.sentOn) : ''}</span><button type="button" class="btn sm" data-act="aca-mark" data-v="0">완료 해제</button>` : ''}
       <button type="button" class="btn pri" data-act="aca-open" ${all.length ? '' : 'disabled'}>ACA 예약 보내기</button><button type="button" class="btn" data-act="wz-copyall" ${ok ? '' : 'disabled'}>문자 전체 복사</button>${rec.sent ? '' : `<button type="button" class="btn" data-act="aca-mark" data-v="1" ${ok ? '' : 'disabled'}>직접 발송함 표시</button>`}</div>
-    ${acaPanel(rec)}</div></div></section>`;
+    ${finNoticeHtml(rec)}${acaPanel(acaX(''))}</div></div></section>`;
 }
 
 /* ---- 과제 체크표 ---- */
@@ -9491,13 +9530,38 @@ const hmOrigHome = R.home, hmOrigReport = R.report;
   document.head.appendChild(st);
 }
 const hmPart = html => { const t = document.createElement('template'); t.innerHTML = html; return t.content; };
-const hmUnsent = date => { const out = []; liveCls().filter(c => !isIndiv(c)).forEach(c => tl(c).forEach(e => { if (e.d < date && e.d >= addDays(date, -14)) { const r = getRec(c, e); if (!(r && r.sent)) out.push({ c, e }); } })); return out.sort((a, b) => b.e.d.localeCompare(a.e.d)); };
+const hmUnsent = date => { const out = []; liveCls().filter(c => !isIndiv(c)).forEach(c => tl(c).forEach(e => { if (e.d < date && e.d >= addDays(date, -14) && !(planRow(e.c, e.n) || {}).fin) { const r = getRec(c, e); if (!(r && r.sent)) out.push({ c, e }); } })); return out.sort((a, b) => b.e.d.localeCompare(a.e.d)); };
+/* ===== 왼쪽 메뉴 알림: 완료되지 않은 일이 있으면 메뉴 이름 옆에 떠요 ===== */
+const MB_ICO = { mail: '<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 7l9 6 9-6"/>', calOk: '<rect x="4" y="5" width="16" height="16" rx="2"/><path d="M8 3v4M16 3v4M4 10h16M9 15.5l2 2 4-4"/>', calNo: '<path d="M9 5h9a2 2 0 0 1 2 2v9M19 20a2 2 0 0 1-1 .3H6a2 2 0 0 1-2-2V7a2 2 0 0 1 1.2-1.8M8 3v4M16 3v3M4 10h6M14 10h6M3 3l18 18"/>', pen: '<path d="M4 20h4L19 9a2.8 2.8 0 0 0-4-4L4 16v4M13.5 6.5l4 4"/>', userX: '<circle cx="9" cy="7" r="4"/><path d="M3 21v-2a4 4 0 0 1 4-4h4a4 4 0 0 1 3.5 2M17 9l4 4M21 9l-4 4"/>', check: '<path d="M4 7l2 2 3-3M4 17l2 2 3-3M13 8h7M13 17h7"/>' };
+const mbPill = (ico, n, cls, tip) => !n ? '' : `<span class="pill ${cls} mb" title="${tip} ${n}건">${ico ? `<svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${MB_ICO[ico]}</svg>` : ''}<span class="sr-mb">${tip} </span>${n}</span>`;
+/* 홈에서 직접 체크하는 업무 (문자·결석·보강·총괄 문자는 각 메뉴 알림이 맡아요) */
+const HOME_KINDS = new Set(['print', 'review', 'range', 'weekly', 'manual', 'fixed']);
+const hmTodoList = date => openTasksUpTo(date).filter(t => HOME_KINDS.has(t.kind) && !t.ghost && (!taskDone(t) || keepToday(t)) && (!taskPassed(t) || (S.work.passOn || {})[t.key] === todayStr())).sort((a, b) => (a.date === date ? 0 : 1) - (b.date === date ? 0 : 1) || a.date.localeCompare(b.date));
+const mbAbs = date => attList().filter(x => x.v === 'abs' && x.e.d <= date && x.e.d >= addDays(date, -14) && !attSent(x.cls, x.e, x.s, x.r)).length;
+const mbUndated = () => BG().filter(x => !x.done && !x.d && S.roster.students.some(s => s.id === x.sid && isLive(s))).length;
+const mbExamSoon = date => liveCls().reduce((n, c) => n + tl(c).filter(e => { const pr = planRow(e.c, e.n); return pr && pr.fin && e.d >= date && e.d <= addDays(date, 14); }).length, 0);
+const mbFinDue = date => finEntries().filter(x => (x.rec.resultDate || addDays(x.e.d, 1)) <= date).length;
+function menuBadge(k) {
+  const d = S.ui.date; let h = '';
+  if (k === 'home') h = mbPill('check', hmTodoList(d).filter(t => t.date < d && !taskDone(t)).length, 'warn', '밀린 업무');
+  else if (k === 'wrap') h = mbPill('mail', hmUnsent(d).length, 'warn', '수업 문자 미발송');
+  else if (k === 'att') h = mbPill('userX', mbAbs(d), 'bad', '결석 안내 안 한 학생');
+  else if (k === 'makeup') h = mbPill('calOk', bgAlertCount(), 'bad', '당일 보강') + mbPill('calNo', mbUndated(), 'warn', '보강 일정 미정');
+  else if (k === 'fin') h = mbPill('pen', mbExamSoon(d), 'acc', '2주 내 총괄평가') + mbPill('mail', mbFinDue(d), 'warn', '총괄 문자 미발송');
+  else if (k === 'student') h = mbPill('', cnsAlertCount(), 'bad', '상담 알림');
+  return h ? `<span class="mbs">${h}</span>` : '';
+}
+(() => { if (document.getElementById('mb-css')) return; const st = document.createElement('style'); st.id = 'mb-css'; st.textContent = '#tabs .mbs{display:inline-flex;gap:3px;margin-left:auto;padding-left:3px;flex:none}#tabs .pill.mb{display:inline-flex;align-items:center;gap:2px;padding:1px 6px;font-size:11.5px;white-space:nowrap}.sr-mb{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}.todo-row{display:flex;gap:8px;align-items:center;padding:6px 0;border-top:1px solid var(--line)}.todo-row:first-of-type{border-top:0}.todo-row.done>.grow{text-decoration:line-through;opacity:.6}'; document.head.appendChild(st); })();
+/* 총괄평가 10회 전 수업: 문자를 보낼 때 총괄 안내를 넣으라고 알려줘요 */
+function finNoticeHtml(rec) {
+  const cls = clsById(rec.cls); if (!cls || !fxOn('review') || !fxOnCls('review', cls.id)) return '';
+  return planRows(rec.c).filter(r => r.fin && r.n - 10 >= 1 && rec.n === r.n - 10).map(f => { const fe = tl(cls).find(x => x.c === rec.c && x.n === f.n); return `<div class="banner small" role="status"><b>이번 문자에 ${esc(f.blk || '기본')}총괄 안내를 넣어 주세요</b>${fe ? ` · 평가 ${mdw(fe.d)}` : ''}</div>`; }).join('');
+}
 const hmList = (title, rows) => `<section class="card"><h3>${title}</h3>${rows.join('') || '<div class="empty">없어요 🎉</div>'}</section>`;
-R.report = () => { S.ui.tab = 'home'; S.ui.hm = 'work'; return R.home(); };
+R.report = () => { S.ui.tab = 'home'; S.ui.hm = 'cal'; return R.home(); };
 R.home = () => {
-  const date = S.ui.date; const sec = S.ui.hm || 'cal';
-  const open = openTasksUpTo(date).filter(t => !t.ghost && !taskDone(t) && (!taskPassed(t) || (S.work.passOn || {})[t.key] === todayStr()));
-  const late = open.filter(t => t.date < date).length; const todays = open.filter(t => t.date === date);
+  const date = S.ui.date; const sec = S.ui.hm && S.ui.hm !== 'class' && S.ui.hm !== 'work' ? S.ui.hm : 'cal';
+  const todo = hmTodoList(date); const left0 = todo.filter(t => !taskDone(t)); const late = left0.filter(t => t.date < date).length;
   const today = classToday(date); const unsent = hmUnsent(date);
   let bgL = []; try { bgL = BG().filter(x => !x.done && x.d === bgRef() && S.roster.students.some(s => s.id === x.sid)); } catch (e) { }
   let cd = date; while (dowOf(cd) !== 6) cd = addDays(cd, -1); let ab = []; try { ab = clAbsList(cd); } catch (e) { }
@@ -9511,22 +9575,16 @@ R.home = () => {
   const notes = (S.work.notes || []).filter(n => !n.done);
   const inbN = rptCfg().SUPABASE_URL ? inbNewCount() : 0;
   const left = `<div class="hm-al">${al('unsent', '✉️', '문자 미발송', unsent.length, 4)}${al('bg', '🔁', '보강', bgN, 3)}${al('clabs', '🙋', '클리닉 결석', ab.length, 1)}${al('cns', '📈', '상담 알림', cnsN, 5)}</div>
-    ${card('work', '업무', open.length + '건', todays.length ? todays.slice(0, 4).map(t => '· ' + esc(t.text)) : ['오늘 새 업무는 없어요'], (late ? `<span class="pill bad">지난 것 ${late}</span>` : '') + (dcL.length ? `<span class="pill warn">점검 ${dcL.length}</span>` : ''))}
-    ${card('class', '오늘 수업·과제 안내', today.length + '개 반', today.length ? esc(today.map(x => x.cls.name + ' ' + x.e.n + '회').join(' · ')) : '오늘은 수업이 없어요')}
+    ${card('cal', '업무 달력', left0.length ? '할 일 ' + left0.length : +date.slice(5, 7) + '월', left0.length ? left0.slice(0, 3).map(t => '· ' + esc(t.text)) : '날짜를 눌러 업무 보기·추가', (late ? `<span class="pill bad">지난 것 ${late}</span>` : '') + (dcL.length ? `<span class="pill warn">점검 ${dcL.length}</span>` : ''))}
     ${card('camp', '초등관 개강·총괄', campN + '건', esc(campSub))}
-    ${card('cal', '업무 달력', +date.slice(5, 7) + '월', '날짜를 눌러 업무 보기·추가')}
     ${card('memo', '메모', notes.length + '건', notes.length ? esc(String(notes[0].text).split('\n')[0]) : '새 메모 붙이기')}
     ${card('oe', '오답이음 연결', inbN ? '대기 ' + inbN : '', WN.err ? '마지막 전송 실패' : '명단 받기 · 받은 분석 확인')}`;
   let right = '';
-  if (sec === 'work' || sec === 'class') {
-    const f = hmPart(hmOrigReport()); const head = f.querySelector('.row'); const secs = Array.from(f.children).filter(x => x.tagName === 'SECTION');
-    if (sec === 'class') right = secs[1] ? secs[1].outerHTML : '';
-    else {
-      /* 한 반(열)에 30줄까지만 먼저 보여요 */
-      const max = S.ui.hmMore || 30; let cut = 0; if (secs[0]) secs[0].querySelectorAll('tbody').forEach(tb => Array.from(tb.rows).slice(max).forEach(tr => { tr.remove(); cut++; }));
-      right = (head ? head.outerHTML : '') + dcHtml(dcL) + (secs[0] ? secs[0].outerHTML : '') + (cut ? `<div class="row" style="justify-content:center"><button class="btn sm" data-act="hm-more">${cut}건 더 보기</button></div>` : '') + (secs[2] ? secs[2].outerHTML : '');
-    }
-  } else if (sec === 'cal') { const c = hmPart(hmOrigHome()).querySelector('.cal-sec'); right = c ? c.outerHTML : ''; }
+  if (sec === 'cal') {
+    const c = hmPart(hmOrigHome()).querySelector('.cal-sec');
+    const row = t => { const done = taskDone(t); return `<div class="todo-row${done ? ' done' : ''}"><input type="checkbox" aria-label="완료" data-ch="task" data-key="${esc(t.key)}" data-text="${esc(t.text)}"${done ? ' checked' : ''}>${t.cls ? cchip(t.cls) : ''}<span class="grow">${esc(t.text)}</span>${t.date < date ? `<span class="pill warn">${md(t.date)} 밀림</span>` : ''}<button class="btn sm" data-act="task-pass" data-key="${esc(t.key)}" data-text="${esc(t.text)}">${taskPassed(t) ? '패스 취소' : '패스'}</button></div>`; };
+    right = `<section class="card"><div class="card-h"><h3>할 일</h3><span class="sub">${left0.length}건</span><span class="grow"></span><button class="btn sm" data-act="copy-report">보고 내용 복사</button></div>${todo.map(row).join('') || '<div class="empty">남은 업무가 없어요 🎉</div>'}</section>` + (c ? c.outerHTML : '') + dcHtml(dcL);
+  }
   else if (sec === 'camp') right = campDash(date) || '<section class="card empty">초등관에 등록된 반이 없어요.</section>';
   else if (sec === 'memo') right = memoCard();
   else if (sec === 'oe') right = oeCard();
@@ -9595,6 +9653,8 @@ ACT['sm-tab'] = b => { const k = b.dataset.t; if (k === 'roster') S.ui.tab = 'ro
 const cpEvents = () => { const by = {}; ((S.campus || {}).classes || []).forEach(k => tl(k).forEach(e => { const pr = planRow(e.c, e.n); const kind = e.n === 1 ? 'open' : null; const fin = pr && pr.fin ? 'fin' : null; [kind, fin].forEach(x => { if (x) (by[e.d] = by[e.d] || { open: 0, fin: 0 })[x]++; }); })); return by; };
 const cpHead = cur => `<div class="seg tabx" role="group" aria-label="보기">${[['board', '과정 보드'], ['ops', '운영 현황'], ['plan', '강의계획서'], ['hol', '학원일정']].map(([k, l]) => `<button type="button" data-act="cp-view" data-v="${k}" aria-pressed="${cur === k}">${l}</button>`).join('')}</div>`;
 ACT['cp-view'] = b => { const v = b.dataset.v; S.ui.campCls = null; S.ui.campArm = null; if (v === 'plan') S.ui.tab = 'sched'; else { S.ui.tab = 'campus'; S.ui.campV = v; if (v === 'ops') S.ui.opsV = 'tt'; } render(); window.scrollTo(0, 0); };
+/* 공통 휴강에서 빠진 반은 학원일정뿐 아니라 홈과 클리닉 화면에서도 바로 알려요 */
+{ const warn = () => S.campus && S.campus.holLog ? holGapBar() + holExBar() : ''; const h1 = R.home, c1 = R.clinic; R.home = () => warn() + h1(); R.clinic = () => warn() + c1(); }
 { const camp0 = R.campus, sched0 = R.sched;
   R.campus = () => { const html = camp0(); const v = S.ui.campV || 'board'; return smDom(html, f => {
       const h = f.querySelector('h2'); if (h) h.textContent = '초등관운영';
